@@ -26,6 +26,13 @@
     .bar nav a { font-size:.8rem; font-weight:650; color:#3b4a63; padding:5px 9px; border-radius:999px; }
     .bar nav a:hover { background:#fff; color:var(--blue); }
     .bar nav a.on { background:var(--ink); color:#fff; }
+    .subs { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:-8px 0 18px; font-size:.8rem; }
+    .subs .lbl { color:var(--muted); margin-right:4px; }
+    .subs button { font:inherit; font-size:.76rem; font-weight:700; letter-spacing:.04em; padding:4px 10px; border:1px solid #cfd8e6; border-radius:999px; background:#fff; color:#3b4a63; cursor:pointer; }
+    .subs button:hover { border-color:#9fb8f5; color:var(--blue); }
+    .subs button.on { background:var(--blue); border-color:var(--blue); color:#fff; }
+    .subs .clr { border:0; background:none; color:var(--muted); text-decoration:underline; font-weight:500; letter-spacing:0; }
+    .subs.empty { display:none; }
     .bar nav a.on:hover { background:var(--ink); color:#fff; }
     .group-title.hide, .recent.hide { display:none; }
     .bar nav .sep { color:#c3cbd8; padding:5px 2px; font-size:.8rem; }
@@ -118,6 +125,7 @@
       </nav>
       <div class="search"><input id="q" type="search" placeholder="搜尋標題、摘要或標籤…" autocomplete="off"><span class="hint">/</span></div>
     </div>
+    <div class="subs" id="subs" aria-label="子分類篩選"></div>
 
     <section class="recent" aria-label="最近更新">
       <h2>最近更新</h2>
@@ -210,18 +218,27 @@
       function run(){
         var v=q.value.trim().toLowerCase(),hits=0;
         document.body.classList.toggle('filtering',!!v);
-        rows.forEach(function(r){var on=!v||r.dataset.t.indexOf(v)>-1;r.classList.toggle('hide',!on);if(on&&!r.closest('.collection').classList.contains('off'))hits++;});
-        secs.forEach(function(s){s.classList.toggle('hide',s.classList.contains('off')||(!!v&&!s.querySelector('.row:not(.hide)')));});
-        nohit.classList.toggle('show',!!v&&hits===0);
-        document.body.classList.toggle('filtering',!!v);
+        var S=Object.keys(subSel).filter(function(k){return subSel[k]});
+        rows.forEach(function(r){var on=(!v||r.dataset.t.indexOf(v)>-1)&&(!S.length||S.indexOf(r.dataset.sub)>-1);r.classList.toggle('hide',!on);if(on&&!r.closest('.collection').classList.contains('off'))hits++;});
+        var f=!!v||S.length>0;
+        secs.forEach(function(s){s.classList.toggle('hide',s.classList.contains('off')||(f&&!s.querySelector('.row:not(.hide)')));});
+        nohit.classList.toggle('show',f&&hits===0);
+        document.body.classList.toggle('filtering',f);
       }
-      var tabs=[].slice.call(document.querySelectorAll('#tabs a[data-tab]')),cur='all';
+      var tabs=[].slice.call(document.querySelectorAll('#tabs a[data-tab]')),cur='all',subsEl=document.getElementById('subs'),subSel={};
+      rows.forEach(function(r){var e=r.querySelector('.sub');r.dataset.sub=e?e.textContent.trim():'';});
+      function buildSubs(){subSel={};var seen={},list=[];rows.forEach(function(r){if(r.closest('.collection').classList.contains('off'))return;var v=r.dataset.sub;if(v&&!seen[v]){seen[v]=1;list.push(v);}});
+        subsEl.innerHTML='';subsEl.classList.toggle('empty',list.length<2);if(list.length<2)return;
+        var l=document.createElement('span');l.className='lbl';l.textContent='篩選：';subsEl.appendChild(l);
+        list.forEach(function(v){var b=document.createElement('button');b.textContent=v;b.onclick=function(){subSel[v]=!subSel[v];b.classList.toggle('on',!!subSel[v]);run();};subsEl.appendChild(b);});
+        var c=document.createElement('button');c.className='clr';c.textContent='清除';c.onclick=function(){subSel={};[].slice.call(subsEl.querySelectorAll('button.on')).forEach(function(x){x.classList.remove('on');});run();};subsEl.appendChild(c);}
       var groupOf={aidms:'products',rtxpack:'products',vast:'products',gpu:'products',infra:'topics',coding:'topics',research:'topics'};
       function applyTab(){
         tabs.forEach(function(t){t.classList.toggle('on',t.dataset.tab===cur);});
         secs.forEach(function(s){s.classList.toggle('off',cur!=='all'&&s.id!==cur);});
         [].slice.call(document.querySelectorAll('.group-title')).forEach(function(g){g.classList.toggle('hide',cur!=='all'&&groupOf[cur]!==g.dataset.group);});
         document.querySelector('.recent').classList.toggle('hide',cur!=='all');
+        buildSubs();
         run();
       }
       tabs.forEach(function(t){t.addEventListener('click',function(e){e.preventDefault();cur=t.dataset.tab;history.replaceState(null,'',cur==='all'?location.pathname:'#'+cur);applyTab();window.scrollTo({top:0});});});
