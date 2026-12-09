@@ -1,0 +1,8 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AI 基礎設施研究</title><style>body{font-family:Segoe UI,Microsoft JhengHei,sans-serif;max-width:900px;margin:50px auto;padding:20px;line-height:1.9;background:#f5f8fc;color:#172033}a{color:#1756b9}article{padding:25px;background:white;border-radius:16px;margin-bottom:18px}</style></head><body>
+<a href="../../index.html">知識庫首頁</a>
+<h1>AI 基礎設施研究</h1>
+<p>GPU 叢集的網路、儲存與機房層面的通用知識。針對特定產品的評估放在 <a href="../../products/">products/</a>，這裡放跨產品都適用的原理與做法。</p>
+<article><h2><a href="dgx-b300-network/index.html">DGX B300 的三套網路：前端、儲存、後端</a></h2>
+<p>一台 DGX B300 怎麼接上三個網路：ConnectX-8 的後端 /31 點對點與 RoCEv2 無損設定、BlueField-3 的儲存雙 IP 與前端 bond0、VLAN 與位址規劃。附 12 步互動導覽頁。</p>
+<p>核心結論：三套網路各走各的線，一台機器 20 條 400G；四台機器規則相同、只有編號在變。來源核對：2026-12-08，未實測。</p></article>
+</body></html>

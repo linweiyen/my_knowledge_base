@@ -39,19 +39,24 @@ MyKnowledgeBase/
 │   │   ├── agents/
 │   │   ├── evaluation/
 │   │   └── inference-and-training/
-│   └── ai-coding/
+│   ├── ai-coding/
+│   │   ├── index.html
+│   │   ├── tools/
+│   │   ├── harness-engineering/
+│   │   └── workflows/
+│   └── ai-infrastructure/          # AI 基礎設施：GPU 叢集的網路、儲存、機房
 │       ├── index.html
-│       ├── tools/
-│       ├── harness-engineering/
-│       └── workflows/
+│       └── dgx-b300-network/
 ├── radar/                          # 有時效性的動態與追蹤線索
 │   └── 2026/
 │       └── 2026-09.md
 ├── _templates/                     # 空白寫作範本，非研究成果
+├── _tools/                         # 生成流程與技能（例如 step-guide 導覽頁），非研究成果
+├── .claude/skills/                 # 給 Claude Code 的技能指向檔，主版本在 _tools/
 └── archive/                        # 已停止維護或被取代的內容
 ```
 
-只有供閱讀的內容目錄需要 `index.html`。`assets/`、`_templates/` 等輔助目錄不需要入口。
+只有供閱讀的內容目錄需要 `index.html`。`assets/`、`_templates/`、`_tools/` 等輔助目錄不需要入口。
 新增長期領域用 `topics/<主題>/`，新產品用 `products/<產品>/`，只在有內容時擴充分類。
 分類依研究內容決定，不受匯入時的原始目錄限制。
 
@@ -66,6 +71,9 @@ MyKnowledgeBase/
 - 只有 commit HTML 到 GitHub 不會自動建立網站；如需線上瀏覽，須另外設定 GitHub Pages 或其他靜態網站服務。
 - 原有 HTML 可以保留為現存原始報告並加入導覽，不要求立刻全部轉成 Markdown。
 - 需要獨立完整排版閱讀版時可用 `report.html`；不要無必要地產生重複版本。
+- 有先後流程或有數字可互動的主題，可另做**導覽頁**（逐步出場、可調參數的單一自含 HTML，含導覽與閱讀兩種模式、每步說明抽屜與「關於」頁），檔名與研究目錄同名（例如 `dgx-b300-network.html`）。導覽頁是研究的第三種閱讀視角，不是新的內容型態，也不是教材；用語一律是「筆記」「導覽頁」。做法見 `_tools/step-guide/SKILL.md`。**只在使用者明確指名（呼叫 step-guide 或要求做導覽頁）時才製作，代理不得自行決定做導覽頁。**
+- 導覽頁的來源分三份、各管一件事：`research.md` 管事實與出處、`core.js` 管數字與公式、`guide.src.html`＋`notes.js` 管步驟劇本與說明。事實與數字以前兩者為準，頁面文字只能引用，不能另寫一個版本。內容錯誤先改來源再用 `_tools/step-guide/build.py` 重產，與下列修改流程一致。
+- 資料驅動的圖（由 `core.js` 計算座標與數值的 SVG）可以輸出成靜態檔放進 `assets/` 給 `research.md` 與入口頁用；這類圖不直接改 SVG，改資料或畫圖程式再重產。
 
 ### 閱讀 HTML 時發現錯誤的修改流程
 
@@ -124,6 +132,13 @@ tags: [gpu-sharing, mps, mig, multi-tenancy]
 - 被取代的研究保留指向新研究的說明；必要時移入 `archive/`，並修復引用連結。
 - 初期以導覽與文字搜尋為基礎；未來可擴充全文或語意搜尋，但不在此規劃階段預設建立搜尋服務。
 
+## 內部資料的去識別
+
+- 凡取自內部文件的設定值（IP、VLAN 編號、主機與交換器名稱、埠位、廠商與產品名稱、版本、日期、檔名、工作表名、人員與案件名稱）進入知識庫時，一律重新設計成「示範設定」：自成一套、有內在邏輯、不對應任何實際環境，且不只換其中一組數字。
+- 研究正文、入口頁與導覽頁不得提及內部來源檔案（檔名、路徑、工作表、欄位），也不加「已去識別化」之類的標示。出處只寫「本筆記的示範配置（依 ○○ 參考架構的典型做法）」與公開文件。
+- 廠商專有名稱若非公開標準或公開產品，改成通用說法。
+- 內部文件本身留在 `inbox/` 或 repo 之外，不隨研究目錄提交。
+
 ## 寫作範本
 
 `_templates/` 只放可複用的空白格式，不放完成的研究筆記：
@@ -149,6 +164,28 @@ tags: [gpu-sharing, mps, mig, multi-tenancy]
 若可重建的網站工具產生輸出，仍須依當次網站規劃決定是否提交；目前既有及規劃中的 HTML 閱讀頁面都應提交。
 
 ## 目前落實範圍
+
+2026-12-09：依使用者指示記錄 `products/aidms/competitors/run-ai/`（status draft、verified null）：Run:ai 於 2026-10-13 整個開源、四個元件、AIDMS「取代 Run:ai」的兩種做法（建議內嵌開源元件）、差異化、與 GPU／Network／NIM／DPU Operator 的關係及安裝前提；同篇記錄「DPU Operator（DPF）不實作」與重新評估條件。同日另記錄 `products/aidms/requirements/inference-deploy/`（自封裝 vLLM 與 NIM／NIM Operator）。首頁、README 已加入口。未 commit。 後續同日補入第 3b 節「Run:ai（商業版）vs AIDMS v2.2.3-rc.1 功能比較表」（五欄：功能、Run:ai、AIDMS、優勢、LLM 推論必要性；AIDMS 欄依 v2.2.3-rc.1 規格書功能編號）、操作門檻、排程在推論場景的權重、內建映像庫與模型庫的評價；該目錄的 `index.html` 改由 `build.py`（與 vast-data 同版型）自 `research.md` 產生，修改內容時改 Markdown 再重跑。
+
+2026-12-09：依使用者要求重新設計根目錄 `index.html`：由卡片牆改為「分類區塊＋逐列清單」，每列含子分類、標題、一句摘要、狀態標籤（草稿／研究筆記／進行中／已採用／部分被取代／舊報告／導覽頁）與 `updated` 日期；新增置頂分類導覽列、標題與摘要的即時搜尋（`/` 聚焦）、「最近更新」區；分為「產品」與「主題」兩群。補列先前未在首頁的 RTX Software Pack 2.0 開發計畫與兩份決策；僅有 HTML 的早期報告標為「舊報告」且不標日期。新增研究時在對應區塊加一列並更新篇數、最近更新與頁首統計。未 commit。
+
+2026-12-09：依使用者指示，將討論中形成的需求判斷記為待研究事項 `products/aidms/requirements/storage-access/`（status draft、verified null）：Pod 走儲存埠的路由、權限兩道關卡、靜態掛載 vs CSI／PVC、AIDMS 要新增的功能；未查證、未決策。root `index.html` 與 README 已加入口。
+
+2026-12-09：使用者以 step-guide 指名重做 `products/vast-data/architecture`：重新核對六個官方來源並更新 `research.md`（updated／verified 2026-12-09，補充 SCM 寫入緩衝、146+4 與 36+4、5.5 版術語、AI OS 執行引擎）；新增導覽頁 `vast-data-architecture.html` 與三份來源檔（`core.js`、`notes.js`、`guide.src.html`），主線為「一次讀取 vs 一次寫入」、讀者設定為完全外行；新增 `build.py`（python-markdown，與 `build.ps1` 同版型）重產閱讀頁。`_tools/step-guide/scaffold.html` 小修（空公式列隱藏）。未 commit。
+
+2026-12-08：使用者核定「導覽頁」為研究的第三種閱讀視角（非教材），並建立 `_tools/step-guide/`（SKILL.md、scaffold.html、core.sample.js、notes.sample.js、build.py、check.py）與 `.claude/skills/step-guide/` 指向檔；新增「內部資料的去識別」規則。第一份導覽頁為 `topics/ai-infrastructure/dgx-b300-network/`（新主題 ai-infrastructure），含 research.md、index.html、導覽頁與三份來源檔；其中的位址、VLAN、埠位與設備名稱皆為示範設定。root `index.html` 與 README 已加入口。未 commit。
+
+2026-11-19：使用者指示開發計畫只寫目標，不寫實作細節，不限制 RD 的實作方式。`products/agent-pack/development-plan/` 已整份改寫：正文只留產品目標、範圍、各模組目標與完成定義、里程碑順序、驗收項目、風險與 M0 待定事項；先前討論過的做法全部移到文末「附錄：技術參考（非實作規定）」。日後修改此計畫時維持這個分工。
+
+2026-11-03（補記）：同日後續核定與釐清，已反映於開發計畫與 10-28 決策紀錄：第一版 rtxpack 傾向單一程式、不做常駐管理服務（取代 10-29 記錄中「授權檢查放在常駐管理服務」）；模型沿用 AIDMS 已封裝的模型 image（vLLM 引擎加權重、endpoint 已內建）；授權為仿照 AIDMS 2.0 的機制自行實作，不共用 License Server（取代 10-29 記錄中「沿用 AIDMS 2.0 License Server」）；rtxpack 的目的為使用者不需輸入 docker 與 nvidia-smi 指令即可選擇 image、CPU、RAM 與 GPU；升級 AIDMS 的方式為重新佈署為節點並搬遷資產。
+
+2026-11-03：使用者核定作業系統採 Ubuntu 24.04 LTS；開發計畫新增 3.2 系統更新策略（驅動與 Docker 鎖版本、核心以預編簽章模組跟隨安全更新、禁止發行版升級、離線更新包）、3.3 災難復原候選方案、模組 I 改為 USB 安裝（autoinstall 為主）、架構圖改為 HTML 排版；授權是否在工廠啟用列為 M0 待定。
+
+2026-11-03：使用者核定第一版產品名稱為 RTX Software Pack 2.0（RTX Software Pack 1.0 提供 framework 開發環境，2.0 提供 LLM 推論模型），程式代號 `rtxpack`；「Agent Pack」保留給日後加入 Agent 能力的版本。開發計畫開頭新增五項產品目標。入口頁、決策清單、10-28 決策、開發計畫、README 與首頁已改名；簡報僅改封面標題並於備註說明；研究目錄 `products/agent-pack/` 與 GitLab 研究庫名稱 agentpack 不改。
+
+2026-10-29：依使用者要求建立 `products/agent-pack/development-plan/` 第一版開發計畫（只排里程碑順序，不含工時與日期），依據同日補充核定：推論引擎 vLLM、保留自製 image 以 TUI 匯入、授權沿用 AIDMS 2.0 License Server、授權檢查放在常駐管理服務、綁定依據待定。
+
+2026-10-29：記錄 2026-10-28 啟動會議結論為決策 `products/agent-pack/decisions/v1-scope-tui-model-launcher/`：第一版縮為 Docker 架構、TUI 模型啟動器、模型服務與 Flowise image（取代 Open WebUI），不含任何 Agent，不管理 MPS／MIG；待定事項（推論引擎、模型取得、自製 image 接入、Flowise 設定等）由開發計畫回答。2026-10-22 決策標示為部分被取代，原則保留。Agent Pack 入口頁、決策清單與全庫閱讀研究已加上狀態說明；`kick-off/` 簡報保留為會議當天版本不修改（僅更正備註中 MIG 支援的事實：RTX PRO 6000 Blackwell 支援 4 個實例、PRO 5000／4500 支援 2 個）。`repository-review/build-report.mjs` 不再產生 Agent Pack 入口頁，入口頁改為手動維護。
 
 2026-10-28：使用者檢視啟動會議簡報後核定對外說法：產品名稱標示為「Agent Pack (RTX Pack 2.0)」，與 RTX Pack 的關係由「取代」改為「升級」，GDMS 後續整併方向另行規劃；「不建立產品帳號」改稱「免帳號管理」。簡報、Agent Pack 入口頁、決策清單、首頁與 README 已同步；2026-10-21 的記錄保留為當時的討論脈絡。簡報另新增使用者自助災難復原的範圍與驗收、以工廠／夥伴預裝為前提的交付成本驗收，Open WebUI 列為待評估。
 

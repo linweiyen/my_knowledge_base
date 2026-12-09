@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>看懂 VAST 這種儲存：櫃檯、走道與共用倉庫</title>
+<meta name="claude:search" content="個人知識庫的互動導覽頁，共 12 步，用白話解釋 VAST Data 的 DASE 架構：CNode、NVMe fabric、共享 SSD、讀寫路徑、寫入緩衝、無狀態、多協定共享、獨立擴充、erasure coding 與容量估算。白底、含示意圖與可調參數的探索區，可切換「一次讀取／一次寫入」兩個範例與導覽／閱讀模式。類似互動講義或圖解筆記。">
+<style>
+:root{--acc:#3b6fb6;--ink:#262a30;--mut:#7a828c;--line:#e4e7eb;--spd:1;--teal:rgb(38,128,120);--red:rgb(214,96,77);--amb:rgb(160,110,20);
+  --cfe:#3b6fb6;--cst:rgb(38,128,120);--cbe:rgb(196,140,40);--cbe2:#8a6bb0;--cmg:#9aa3ad;
+  --mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,"Noto Sans Mono CJK TC","Noto Sans TC",monospace}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;color:var(--ink);background:#fff;display:flex;flex-direction:column;overflow:hidden;font-size:14px}
+header{display:flex;align-items:center;gap:16px;padding:6px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+h1{font-size:15px;margin:0;font-weight:700;white-space:nowrap}
+.seg{display:inline-flex;border:1px solid #cfd5dc;border-radius:8px;overflow:hidden}
+.seg button{border:0;background:#fff;padding:4px 10px;font:inherit;font-size:12.5px;cursor:pointer;color:#4a525c;border-right:1px solid #e1e5e9}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--acc);color:#fff}
+.tog{display:inline-flex;align-items:center;gap:5px;font-size:13px;color:#4a525c;cursor:pointer;user-select:none}
+.tog input{accent-color:var(--acc);margin:0}
+.flex1{flex:1}
+#stepper{display:flex;gap:16px;padding:0;overflow-x:auto;min-width:0}
+.sg{display:flex;flex-direction:column;gap:3px;flex:none}
+.sg .gl{font-size:11px;color:#8a9099;white-space:nowrap}
+.sg .bs{display:flex;gap:4px}
+.sb{width:26px;height:26px;border-radius:50%;border:1px solid #d5d9de;background:#fff;font-size:12px;cursor:pointer;color:#59616b;padding:0}
+.sb.done{border-color:#a9bedc;color:var(--acc)}
+.sb.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+#stephead{padding:7px 22px;display:flex;flex-direction:column;gap:5px;border-bottom:1px solid #f1f3f5}
+#stephead .r1{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+#stephead .r2{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+#stephead .sn{color:var(--acc);font-weight:700;font-size:13px;white-space:nowrap}
+#stephead .st{font-size:17.5px;font-weight:700}
+#stephead .sf{background:#f3f4f6;padding:3px 10px;border-radius:5px;font-size:13px;color:#3e454e}
+.iob{display:inline-flex;align-items:center;background:#e9f0f9;border-radius:4px;font-size:13px;height:28px}
+.iob .c{display:flex;gap:7px;padding:0 11px;white-space:nowrap;height:100%;align-items:center}
+.iob .c.f{border-left:1px dashed #b7c7dc;border-right:1px dashed #b7c7dc;color:#5a636e;font-size:12px}
+.iob .lab{font-size:11px;color:#7a8696;font-weight:700}
+.iob .v{color:#1d4f96;font-weight:700}.iob .c.o .v{color:rgb(28,100,94)}
+body.noshape .iob .v{color:transparent;background:repeating-linear-gradient(45deg,#c9d2dd 0 2px,transparent 2px 6px);border-radius:3px}
+#stage{flex:1;position:relative;overflow:hidden;overflow:clip;cursor:default;min-height:0}
+.scene{position:absolute;inset:0;padding:14px 20px 92px;display:flex;justify-content:center;align-items:center;justify-content:safe center;align-items:safe center;overflow:auto;
+  transition:transform calc(.6s * var(--spd,1)) cubic-bezier(.2,.7,.2,1),opacity calc(.5s * var(--spd,1))}
+.scene.from-right{transform:translateX(70px);opacity:0}
+.scene.from-left{transform:translateX(-70px);opacity:0}
+.scene.exit-left{transform:translateX(-70px);opacity:0;pointer-events:none}
+.scene.exit-right{transform:translateX(70px);opacity:0;pointer-events:none}
+.fitbox{position:relative;flex:none}
+.content{position:absolute;left:0;top:0;width:max-content;transform-origin:0 0;display:flex;flex-direction:column;gap:14px}
+#readout{position:absolute;left:18px;right:18px;bottom:10px;min-height:56px;max-height:78px;overflow:hidden;background:#f6f8fb;border:1px solid #dbe3ee;border-radius:10px;padding:8px 14px;font-size:13px;line-height:1.6;color:#2c3440;opacity:0;transition:opacity .15s;pointer-events:none;z-index:30}
+#readout.on{opacity:1}
+#readout b{color:#1d4f96}
+footer{display:flex;align-items:center;gap:10px;padding:7px 18px;border-top:1px solid var(--line);flex-wrap:wrap}
+.btn{border:1px solid #cfd5dc;background:#fff;border-radius:8px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer;color:#3e454e}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.sm{padding:3px 10px;font-size:12.5px}
+.btn.sel{border-color:var(--acc);color:var(--acc);background:#f1f5fb}
+.btn:disabled{opacity:.4;cursor:default}
+#count{font-family:var(--mono);font-size:13px;color:#59616b;min-width:56px;text-align:center}
+.hint{font-size:12px;color:#9aa1a9;margin-left:auto}
+.a{opacity:0;animation-duration:calc(.55s * var(--spd,1));animation-fill-mode:forwards;animation-name:fadeUp;animation-delay:calc(var(--d,0s) * var(--k,1) * var(--spd,1));animation-timing-function:cubic-bezier(.2,.7,.2,1)}
+.a.fade{animation-name:fadeIn}.a.pop{animation-name:pop}
+.a.draw{animation-name:draw;animation-duration:calc(.7s * var(--spd,1));stroke-dasharray:1}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes pop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+@keyframes draw{from{stroke-dashoffset:1;opacity:1}to{stroke-dashoffset:0;opacity:1}}
+.row{display:flex}.col{display:flex;flex-direction:column}.ac{align-items:center}.as{align-items:flex-start}.jc{justify-content:center}.jb{justify-content:space-between}
+.g4{gap:4px}.g6{gap:6px}.g10{gap:10px}.g14{gap:14px}.g20{gap:20px}.g28{gap:28px}
+.mono{font-family:var(--mono)}.small{font-size:12px}.muted{color:#7a828c}.b{font-weight:700}
+.card{border:1px solid #e1e5e9;border-radius:10px;background:#fff;padding:10px 12px}
+.card .ct{font-size:12px;color:#5f6771;font-weight:600;margin-bottom:6px}
+.chip{display:inline-flex;align-items:center;gap:5px;border:1px solid #cfd5dc;border-radius:14px;padding:3px 10px;font-size:12.5px;background:#fff;white-space:nowrap}
+.chip.ok{border-color:rgba(38,128,120,.55);color:rgb(28,100,94);background:rgba(38,128,120,.07)}
+.chip.bad{border-color:rgba(214,96,77,.6);color:rgb(170,70,55);background:rgba(214,96,77,.07)}
+.chip.mute{color:#7a828c;background:#f5f6f8}
+.chip.acc{border-color:var(--acc);color:var(--acc);background:#f1f5fb}
+.chip.amb{border-color:rgba(196,140,40,.6);color:var(--amb);background:#fff8e8}
+.ok-t{color:rgb(28,110,100)}.bad-t{color:rgb(185,75,58)}.acc-t{color:#1d4f96}.amb-t{color:var(--amb)}
+.grp{border:1px dashed #cdd4dc;border-radius:12px;padding:16px 16px 12px;position:relative}
+.glab{position:absolute;top:-10px;left:12px;background:#fff;padding:0 6px;font-size:12px;color:#5f6771;font-weight:600}
+.src{align-self:stretch;width:0;min-width:100%;border-top:1px solid #e4e7eb;padding-top:7px;font-size:11.5px;color:#8a9099;line-height:1.6}
+.src a{color:#6b87ad}
+.tbl{display:grid;width:max-content;border:1px solid #e1e5e9;border-radius:10px;overflow:hidden;background:#fff}
+.tbl>div{padding:7px 12px;border-bottom:1px solid #eef0f2;display:flex;align-items:center;font-size:13px;gap:6px}
+.tbl .th{background:#f6f7f9;font-size:12px;color:#5f6771;font-weight:600}
+.tbl .rh{font-weight:600;color:#3e454e;background:#fbfcfd}
+.ctrl{display:flex;gap:18px;align-items:center;flex-wrap:wrap;border:1px solid #e1e5e9;border-radius:10px;padding:8px 14px;background:#fafbfc}
+.ctrl label{font-size:13px;color:#3e454e;display:flex;align-items:center;gap:8px}
+.ctrl input[type=range]{width:170px;accent-color:var(--acc)}
+.ctrl .v{font-family:var(--mono);font-size:13px;min-width:44px;color:var(--acc);font-weight:700}
+.stat{display:flex;flex-direction:column;gap:2px;padding:8px 14px;border:1px solid #e1e5e9;border-radius:10px;min-width:170px;background:#fff}
+.stat .l{font-size:12px;color:#5f6771}
+.big-n{font-size:24px;font-weight:700;font-family:var(--mono);line-height:1.15}
+.hl{outline:2.5px solid var(--acc)!important;outline-offset:1px}
+[data-r]{cursor:default}
+.warn{color:var(--amb);font-weight:700;cursor:default}
+body.nowarn .warn{display:none}
+.note{font-size:11.5px;color:#9aa1a9}
+.num{width:20px;height:20px;border-radius:50%;background:#fff;border:1.5px solid var(--acc);color:var(--acc);font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.cell{border:1.5px solid #c6ced8;border-radius:8px;background:#fff;padding:6px 10px;font-size:12.5px;line-height:1.45}
+.cell .k{font-size:11px;color:#7a828c;font-weight:600}
+.cell .v{font-family:var(--mono);font-weight:700;color:#262a30}
+.oct{width:84px;height:46px;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--mono);font-weight:700;font-size:18px;border:1.5px solid #c6ced8}
+.oct.n{background:rgba(59,111,182,.12);border-color:var(--acc)}.oct.h{background:rgba(38,128,120,.12);border-color:var(--teal)}
+.oct small{font-size:10px;font-weight:400;color:#7a828c}
+.bit{width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:12px;border:1px solid #c6ced8;border-radius:4px;background:#fff}
+.bit.diff{background:rgba(214,96,77,.18);border-color:var(--red);font-weight:700}
+.port{width:17px;height:17px;border-radius:3px;border:1px solid #fff;font-size:8.5px;display:flex;align-items:center;justify-content:center;color:#fff;font-family:var(--mono);cursor:default}
+.z-fe{background:var(--cfe)}.z-ebi{background:#7a9c6f}.z-ebe{background:var(--cst)}.z-ds{background:#1d6a63}.z-sp{background:#c9d0d8;color:#59616b}.z-up{background:#8a6bb0}
+.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:#4a525c}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px}
+svg text{font-family:inherit}
+.node{border:1.5px solid #c3cbd5;border-radius:10px;background:#fff;padding:8px 10px;text-align:center}
+.node .nt{font-weight:600;font-size:13px}.node .ns{font-size:11px;color:#7a828c;margin-top:2px}
+.cmp{display:grid;grid-template-columns:170px 330px 330px 230px 110px;width:max-content;border:1px solid #e1e5e9;border-radius:10px;overflow:hidden;background:#fff}
+.cmp>div{padding:7px 12px;border-bottom:1px solid #eef0f2;font-size:12.5px;line-height:1.5;display:flex;align-items:center;gap:6px}
+.cmp .th{background:#f6f7f9;color:#5f6771;font-weight:600;font-size:12px}
+.cmp .rh{background:#fbfcfd;font-weight:600;color:#3e454e}
+#readout{position:fixed;left:18px;right:18px;bottom:10px}
+body.reading #readout{bottom:10px}
+#drawer{position:absolute;top:0;right:0;bottom:0;width:400px;background:#fff;border-left:1px solid #dbe3ee;box-shadow:-6px 0 18px rgba(30,45,70,.08);padding:12px 18px 100px;overflow:auto;z-index:20;transform:translateX(100%);transition:transform .25s;font-size:13.5px;line-height:1.7}
+body.drawer #drawer{transform:none}
+.dh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
+.notes .nk,#drawer .nk{font-size:12px;color:#5f6771;font-weight:700;margin-top:12px}
+.notes ul,#drawer ul{margin:4px 0 0 18px;padding:0}.notes li,#drawer li{margin:3px 0}
+.notes .ans,#drawer .ans{color:#1c655f;padding:2px 0 4px}.notes summary,#drawer summary{cursor:pointer;color:#1d4f96}
+.notes h3{font-size:15px;margin:18px 0 6px}.notes table{border-collapse:collapse;width:100%;font-size:13px;margin:6px 0}.notes th,.notes td{border:1px solid #e1e5e9;padding:5px 9px;vertical-align:top;text-align:left}.notes th{background:#f6f7f9;color:#5f6771;font-weight:600}
+#about{position:fixed;inset:0;background:rgba(30,40,55,.35);z-index:40;display:none;align-items:center;justify-content:center}
+body.about #about{display:flex}
+#about .abox{width:900px;max-height:86vh;overflow:auto;background:#fff;border-radius:12px;padding:18px 26px;font-size:13.5px;line-height:1.7}
+#reading{display:none;flex:1;overflow:auto;padding:0 0 60px}
+body.reading #reading{display:block}
+body.reading #stage,body.reading #stephead,body.reading #stepper,body.reading #drawerBtn{display:none!important}
+.rsec{max-width:1200px;margin:0 auto;padding:26px 24px 10px;border-bottom:1px solid #e4e7eb}
+.rsec .rg{font-size:12px;color:#8a9099}.rsec h2{font-size:19px;margin:2px 0 8px}
+.rsec .rfig{position:relative;overflow:hidden;margin:12px 0;padding-top:14px}
+.rsec .sf{background:#f3f4f6;padding:3px 10px;border-radius:5px;font-size:13px;color:#3e454e}
+.rsec .rfig .content{position:absolute;left:0;top:14px;width:max-content;transform-origin:0 0;display:flex;flex-direction:column;gap:14px}
+.rsec .notes{border:1px solid #e1e5e9;border-radius:10px;padding:8px 18px 12px;background:#fbfcfd}
+body.reading .a{opacity:1;animation:none;transform:none}
+body.reading .a.draw{stroke-dashoffset:0}
+body.reading .scene{display:none}
+@media print{body{overflow:visible;height:auto}#reading{overflow:visible}header,#readout{display:none}.rsec{page-break-inside:avoid}}
+@media (max-height:760px){header{padding:5px 14px}#stephead{padding:5px 18px}#stephead .st{font-size:16px}.scene{padding-bottom:78px}#readout{min-height:46px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>看懂 VAST 這種儲存</h1>
+  <span class="small muted" style="white-space:nowrap">範例</span><div class="seg" id="exseg"><button data-ex="A">A｜一次讀取</button><button data-ex="B">B｜一次寫入</button></div>
+  <span class="small muted" style="white-space:nowrap;margin-left:6px">模式</span><div class="seg" id="modeseg"><button data-mode="guide" class="on">導覽</button><button data-mode="read">閱讀</button></div>
+  <button class="btn sm" id="aboutBtn">關於這份筆記</button>
+  <span class="flex1"></span>
+  <label class="tog"><input type="checkbox" id="tgShape" checked>顯示型別／形狀</label>
+  <label class="tog"><input type="checkbox" id="tgWarn" checked>顯示 ⚠ 需確認</label>
+</header>
+<nav id="stepper" style="padding:6px 18px;border-bottom:1px solid var(--line)"></nav>
+<div id="stephead"><div class="r1"><span class="sn" id="sn"></span><span class="st" id="st"></span><span class="flex1"></span><button class="btn sm" id="drawerBtn">說明 ▸</button></div><div class="r2"><div id="iobar"></div><span class="sf" id="sf"></span></div></div>
+<main id="stage"><aside id="drawer"><div class="dh"><b id="dtitle"></b><button class="btn sm" id="drawerClose">收起 ✕</button></div><div id="dbody"></div></aside></main>
+<section id="reading"></section>
+<div id="about"><div class="abox"><div class="dh"><b style="font-size:16px">關於這份筆記</b><button class="btn sm" id="aboutClose">關閉 ✕</button></div><div id="abody" class="notes"></div></div></div>
+<div id="readout"></div>
+<svg width="0" height="0" style="position:absolute"><defs>
+  <marker id="arG" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9aa3ad"/></marker>
+  <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#f1f3f5"/><line x1="0" y1="0" x2="0" y2="6" stroke="#c9d0d8" stroke-width="2"/></pattern>
+</defs></svg>
+<script>
+// core.js — VAST 架構導覽頁的數字與公式；瀏覽器與 node 共用（node core.js 可直接驗證）
+// 架構事實取自 research.md 所列的官方文件；流量、延遲、容量、成本等數字皆為示範設定，不是實測。
+const Core=(()=>{
+  // 範例 A＝一次讀取、B＝一次寫入：經過的站
+  const ITEMS=[
+    {id:'A',name:'一次讀取',verb:'讀',stations:[['送出請求','主機說：我要某個檔案'],['櫃檯查帳本','CNode 到共享 SCM 查 metadata，找到資料放在哪幾顆 SSD'],['到倉庫取貨','CNode 經 NVMe fabric 直接從 SSD 讀資料塊'],['交回去','資料回傳主機'],['（沒有背景工作）','讀取不改任何東西']],buffer:false},
+    {id:'B',name:'一次寫入',verb:'寫',stations:[['送出請求','主機說：把這段資料存起來'],['先放進保險箱','CNode 把資料寫到兩顆 SCM SSD 的寫入緩衝'],['登記帳本','更新 metadata，交易要嘛全做、要嘛不做'],['回覆「存好了」','此時資料已在兩顆 SCM 上，不是只在記憶體'],['背景整理','之後再縮減、編碼、搬到容量 flash，釋放緩衝']],buffer:true}];
+  // 示範叢集：示範設定
+  const DEMO={cnodeGBs:20, dboxGBs:60, fabricGBs:400, cnodes:4, dboxes:3};
+  // 擴充模型：吞吐 = min(CNode 總能力, SSD 機箱總頻寬, fabric 上限)
+  const throughput=(c,d)=>{const a=c*DEMO.cnodeGBs,b=d*DEMO.dboxGBs,f=DEMO.fabricGBs;const t=Math.min(a,b,f);return {t,a,b,f,bottleneck:t===f?'fabric':t===a?'cnode':'ssd'}};
+  // 寫入緩衝模型（示範）：緩衝 100 單位；水位(t) = min(100, (rin − rout)·t)；穩態吞吐 = min(rin, rout)
+  const BUF=100;
+  const bufferLevel=(rin,rout,t)=>Math.max(0,Math.min(BUF,(rin-rout)*t));
+  const fillTime=(rin,rout)=>rin>rout?BUF/(rin-rout):Infinity;
+  const steady=(rin,rout)=>Math.min(rin,rout);
+  // Erasure coding：D 個資料 + P 個校驗 → 額外負擔 = P/D；可承受 P 顆壞掉
+  const EC=[{n:'VAST 白皮書例子',d:146,p:4},{n:'DBox-HA 配置',d:36,p:4},{n:'常見 RAID 6',d:8,p:2},{n:'三副本',d:1,p:2}];
+  const overhead=(d,p)=>p/d;
+  // 容量估算（示範比例）：可用 = raw × 縮減比 × (1 − EC) × (1 − 保留) ；保留 = metadata＋快照＋重建餘裕
+  const CAP={meta:0.03,snap:0.10,rebuild:0.10};
+  const usable=(raw,ratio,ecOverhead,reserve)=>raw*ratio*(1-ecOverhead/(1+ecOverhead))*(1-reserve);
+  const naive=(raw,ratio)=>raw*ratio;
+  // 多協定：傳統＝每種協定一份副本、每換一次協定搬一次；共享＝一份、零搬運
+  const copies=(steps,shared)=>shared?{copies:1,moves:0}:{copies:steps,moves:steps-1};
+  // 共享一切 vs shared-nothing：n 個節點，資料平均分散，命中本機的機率 1/n
+  const forwardProb=n=>1-1/n;
+  const f=x=>x;
+  return {ITEMS,DEMO,throughput,BUF,bufferLevel,fillTime,steady,EC,overhead,CAP,usable,naive,copies,forwardProb,f};
+})();
+if(typeof module!=='undefined')module.exports=Core;
+
+</script>
+<script>
+'use strict';
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const C=Core;
+const S={step:0,ex:'A',spd:1,busy:false};
+const stops=[];
+const num=n=>n.toLocaleString('en-US');
+const pct=x=>(x*100).toFixed(1)+'%';
+const W=t=>`<span class="warn" data-r="${esc(t)}">⚠</span>`;
+const arrow=(l='',w=54,d=0)=>`<div class="col ac a fade" data-d="${d}" style="gap:1px;min-width:${w}px;flex:none"><span class="small" style="color:#59616b;white-space:nowrap">${l}</span><svg width="${w}" height="10"><line x1="0" y1="5" x2="${w-2}" y2="5" stroke="#9aa3ad" stroke-width="1.6" marker-end="url(#arG)"/></svg></div>`;
+const col={a:'#3b6fb6',b:'rgb(38,128,120)',c:'rgb(196,140,40)',d:'#8a6bb0',mg:'#9aa3ad'};   // 類別色：每一種網路／類別一個，全頁一致
+const U={wp:'https://www.vastdata.com/whitepaper',dase:'https://www.vastdata.com/platform/how-it-works',term:'https://kb.vastdata.com/documentation/docs/vast-cluster-concepts-and-terminology',ebox:'https://www.vastdata.com/blog/mixing-cnodes-eboxes-power-future-ai-infrastructure',share:'https://www.vastdata.com/blog/vasts-datastore-and-the-case-for-true-shared-everything-architecture',meta:'https://www.vastdata.com/features/metadata-indexing'};
+const L=(t,u)=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
+const SRC='本筆記的示範設定（流量、時間、容量為說明用的數值，不是實測）';
+const sn=t=>STEPS.findIndex(x=>x.t.startsWith(t))+1;   // 交叉引用用：sn('步驟標題開頭') → 步驟編號
+const N=()=>C.ITEMS[S.ex==='A'?0:1];                   // 目前範例的資料（core.js 提供 ITEMS[0]、ITEMS[1]）
+
+// ---- 共用畫圖：示範叢集 ----
+const CO={cli:'rgb(196,140,40)',cn:'#3b6fb6',fab:'#9aa3ad',ssd:'rgb(38,128,120)',meta:'#8a6bb0'};
+const box=(x,y,w,h,t,s,c,d,tip,cls='pop')=>`<g class="a ${cls}" data-d="${d}" style="transform-box:fill-box;transform-origin:center" data-r="${esc(tip)}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="9" fill="${c}" fill-opacity=".10" stroke="${c}" stroke-width="1.5"/><text x="${x+w/2}" y="${y+h/2-(s?4:-5)}" text-anchor="middle" font-size="12.5" font-weight="700" fill="#262a30">${t}</text>${s?`<text x="${x+w/2}" y="${y+h/2+13}" text-anchor="middle" font-size="10.5" fill="#59616b">${s}</text>`:''}</g>`;
+const line=(x1,y1,x2,y2,c,d,w=2,dash='')=>`<path class="a draw" data-d="${d}" pathLength="1" d="M${x1},${y1} L${x2},${y2}" fill="none" stroke="${c}" stroke-width="${w}" ${dash?`stroke-dasharray="${dash}"`:''}/>`;
+// 叢集全貌：主機 → 用戶端網路 → CNode ×c → fabric → SSD 機箱 ×d
+function clusterSVG(o={}){const c=o.c||C.DEMO.cnodes,d=o.d||C.DEMO.dboxes,W=o.w||760,H=o.h||330,dead=o.dead||-1,hl=o.hl||{};let g=`<svg width="${W}" height="${H}">`;
+  g+=box(W/2-120,10,240,46,'GPU 主機／應用程式','送出讀寫請求的一方',CO.cli,.1,'<b>主機</b>：訓練或推論的 GPU 伺服器、或任何應用程式。它只跟「櫃檯」講話，不知道資料實際放在哪顆 SSD。');
+  g+=`<text class="a fade" data-d=".3" x="${W/2}" y="78" text-anchor="middle" font-size="10.5" fill="#59616b">用戶端網路（NFS、S3、SMB…）</text>`;
+  const cw=Math.min(120,(W-40)/c-10),cx=k=>W/2+(k-(c-1)/2)*(cw+10)-cw/2;
+  for(let k=0;k<c;k++){const dd=k===dead;g+=line(W/2,56,cx(k)+cw/2,96,CO.fab,.3+k*.05,1.4)+box(cx(k),96,cw,50,dd?'CNode '+(k+1)+'（停機）':'CNode '+(k+1),dd?'':'櫃檯：無狀態',dd?'#c9d0d8':CO.cn,.4+k*.1,'<b>CNode（處理節點）</b>：執行儲存軟體的伺服器，負責接請求、查帳本、搬資料。它<b>不保存</b>任何需要長久記住的東西（無狀態），所以壞一台由別台接手即可。')}
+  g+=`<text class="a fade" data-d=".9" x="${W/2}" y="172" text-anchor="middle" font-size="10.5" fill="#59616b" style="paint-order:stroke" stroke="#fff" stroke-width="5">NVMe fabric（倉庫走道：每個櫃檯都能走到每一格）</text>`;
+  const bw=Math.min(150,(W-40)/d-10),bx=k=>W/2+(k-(d-1)/2)*(bw+10)-bw/2;
+  for(let k=0;k<c;k++)for(let j=0;j<d;j++)g+=line(cx(k)+cw/2,146,bx(j)+bw/2,190,hl.k===k&&hl.j===j?CO.cn:CO.fab,.95+(k*d+j)*.02,hl.k===k&&hl.j===j?2.6:1,hl.k===k&&hl.j===j?'':'3 3');
+  for(let j=0;j<d;j++)g+=box(bx(j),190,bw,66,'SSD 機箱 '+(j+1),'資料＋帳本（metadata）',CO.ssd,1.3+j*.1,'<b>SSD 機箱（DBox 或 EBox 的儲存部分）</b>：真正放資料和帳本的地方。所有 CNode 都能直接讀寫每一顆 SSD，資料不屬於任何一台 CNode。');
+  g+=`<text class="a fade" data-d="1.7" x="${W/2}" y="${H-14}" text-anchor="middle" font-size="10.5" fill="#8a9099">示範叢集：${c} 台 CNode、${d} 個 SSD 機箱；數量與線路為示意</text></svg>`;return g}
+const demoChip=`<span class="chip amb" data-r="畫面上的流量、時間、容量、成本都是為了說明而設定的示範數值，不是任何實際系統的量測結果。架構事實（誰做什麼、資料放哪裡）依官方文件。">示範設定</span>`;
+
+const STEPS=[
+{g:'一、這套儲存長什麼樣',t:'全貌：櫃檯、倉庫走道、共用倉庫',io:['一台要讀寫檔案的主機','經過三層','資料在共用的 SSD 上'],f:'主機 → 櫃檯（CNode）→ 走道（NVMe fabric）→ 倉庫（共享 SSD）',
+ src:`元件角色：${L('官方術語文件',U.term)}與${L('DASE 概覽',U.dase)}。比喻（櫃檯、走道、倉庫）是本筆記為了說明採用的，正式名稱見說明抽屜。${SRC}。`,
+ render(){return `<div class="row g20 as">${clusterSVG({w:760,h:300})}<div class="col g10" style="width:400px">
+   <div class="card a" data-d="1.8" style="line-height:1.75;font-size:13px"><div class="ct">一句話</div>處理請求的人（CNode）和放東西的地方（SSD）是<b>分開</b>的，而且<b>每個 CNode 都能直接到每一顆 SSD</b>。這個設計官方叫 DASE。</div>
+   <div class="card a" data-d="2.1" style="line-height:1.75;font-size:13px"><div class="ct">為什麼這樣設計</div>要加處理能力就加 CNode，要加容量就加 SSD 機箱，兩者各自增加（步驟 ${sn('運算與容量')}）；CNode 壞了沒有資料跟著壞（步驟 ${sn('CNode 不記東西')}）。</div>
+   <div class="row g6 a" data-d="2.3">${demoChip}<span class="note">滑鼠移到任一個方塊看它的正式名稱與角色</span></div></div></div>`}},
+
+{g:'一、這套儲存長什麼樣',t:'兩種機箱：倉庫（DBox）與「櫃檯＋倉庫」（EBox）',io:['硬體機箱','拆開看裡面有什麼','CNode 與 SSD 的組合方式'],f:'EBox 裡的 CNode 不獨占自己箱子裡的 SSD；所有 SSD 仍是大家共用',
+ src:`DBox、DNode、EBox、CBox 的定義：${L('官方術語文件',U.term)}；EBox 的 CNode 不擁有本機 SSD、可與獨立 CNode 混用：${L('Mixing CNodes and EBoxes（2025-05-29，頁面註明可能過時）',U.ebox)}。${SRC}。`,
+ render(){const inner=(x,y,w,h,t,c,d,tip)=>`<g class="a pop" data-d="${d}" style="transform-box:fill-box;transform-origin:center" data-r="${esc(tip)}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="${c}" fill-opacity=".14" stroke="${c}" stroke-width="1.2"/><text x="${x+w/2}" y="${y+h/2+4}" text-anchor="middle" font-size="11" fill="#262a30">${t}</text></g>`;
+  const ssds=(x,y,c,d)=>[...Array(8)].map((_,i)=>`<rect class="a fade" data-d="${d+i*.03}" x="${x+i*24}" y="${y}" width="20" height="30" rx="3" fill="${c}" fill-opacity=".18" stroke="${c}" stroke-width="1"/>`).join('');
+  return `<div class="row g20 as"><svg width="820" height="330">
+   <g class="a fade" data-d=".1"><rect x="10" y="20" width="250" height="120" rx="10" fill="#fff" stroke="#c3cbd5" stroke-width="1.5" stroke-dasharray="5 4"/><text x="135" y="40" text-anchor="middle" font-size="12.5" font-weight="700">CBox：一箱四個櫃檯</text></g>
+   ${[0,1,2,3].map(i=>inner(22+i*60,52,52,36,'CNode',CO.cn,.3+i*.1,'<b>CNode</b>裝在 CBox 裡，一箱四個。只有處理能力，沒有放資料的 SSD。'))}
+   <text class="a fade" data-d=".7" x="135" y="118" text-anchor="middle" font-size="10.5" fill="#59616b">只有處理能力</text>
+   <g class="a fade" data-d=".9"><rect x="290" y="20" width="250" height="120" rx="10" fill="#fff" stroke="#c3cbd5" stroke-width="1.5" stroke-dasharray="5 4"/><text x="415" y="40" text-anchor="middle" font-size="12.5" font-weight="700">DBox：只有倉庫</text></g>
+   ${inner(302,52,110,24,'DNode 控制卡',CO.ssd,1.1,'<b>DNode</b>：DBox 裡的 NVMe-oF 控制卡，把箱子裡的 SSD 接上走道。它不是整個 DBox，只是「門口的收發員」。')}${inner(418,52,110,24,'DNode 控制卡',CO.ssd,1.2,'<b>DNode</b>：通常有兩張，一張壞了另一張還在。')}
+   ${ssds(302,84,CO.ssd,1.3)}<text class="a fade" data-d="1.6" x="415" y="130" text-anchor="middle" font-size="10.5" fill="#59616b">SCM（帳本與保險箱）＋大容量 flash</text>
+   <g class="a fade" data-d="1.8"><rect x="570" y="20" width="240" height="120" rx="10" fill="#fff" stroke="#c3cbd5" stroke-width="1.5" stroke-dasharray="5 4"/><text x="690" y="40" text-anchor="middle" font-size="12.5" font-weight="700">EBox：櫃檯＋倉庫同一台</text></g>
+   ${inner(582,52,100,36,'CNode 容器',CO.cn,2,'<b>EBox 裡的 CNode</b>：和 CBox 裡的一樣是無狀態的處理單元，只是和 SSD 裝在同一台伺服器。')}${inner(690,52,108,36,'DNode 容器',CO.ssd,2.1,'<b>EBox 裡的 DNode</b>：把這台伺服器的 SSD 開放給<b>叢集裡所有</b> CNode。')}
+   ${ssds(582,96,CO.ssd,2.2)}
+   <text class="a fade" data-d="2.6" x="410" y="178" text-anchor="middle" font-size="11.5" fill="#59616b">不管裝在哪種箱子，走道都把它們接成一個大倉庫：</text>
+   <rect class="a fade" data-d="2.8" x="60" y="196" width="700" height="34" rx="8" fill="${CO.fab}" fill-opacity=".15" stroke="${CO.fab}"/><text class="a fade" data-d="2.8" x="410" y="218" text-anchor="middle" font-size="12" font-weight="700" fill="#4a525c">NVMe fabric：任何 CNode ↔ 任何 SSD</text>
+   ${[0,1,2].map(i=>line(135+i*275,140,135+i*275,196,CO.fab,2.9+i*.1,1.6)).join('')}
+   <text class="a fade" data-d="3.3" x="410" y="262" text-anchor="middle" font-size="12.5" fill="#262a30">EBox 裡的 CNode <tspan font-weight="700">不獨占</tspan>自己箱子裡的 SSD；它和別台 CNode 一樣要走走道去拿。</text>
+   <text class="a fade" data-d="3.5" x="410" y="284" text-anchor="middle" font-size="11.5" fill="#59616b">所以「櫃檯和倉庫裝同一台」只是硬體擺法，不是把資料切回每台自己管（那會變回 shared-nothing，下一步）。</text>
+   <text class="a fade" data-d="3.7" x="410" y="310" text-anchor="middle" font-size="11" fill="#8a9099">官方 2025 年起支援 EBox 叢集再加獨立 CNode，只加處理能力不加倉庫。</text></svg></div>`}},
+
+{g:'一、這套儲存長什麼樣',t:'「共享一切」跟「各管各的」差在哪',io:['一個讀取請求','落到某一台節點','要不要轉送給別人'],f:'各管各的：資料在別台的機率 = 1 − 1/n　　共享一切：永遠直接拿',
+ src:`shared-nothing 與 DASE 的概念比較依 ${L('DASE 概覽',U.dase)} 與 ${L('True Shared-Everything（2026-05-13）',U.share)}；「不需要互相溝通」是官方宣稱。轉送機率為均勻分散的簡化模型。${SRC}。`,
+ render(){return `<div class="row g28 as"><div class="grp a" data-d=".2" style="width:640px"><span class="glab">探索：請求落到節點 1，資料放在哪一格？</span>
+   <div class="ctrl"><label>節點數 <input type="range" id="sn_n" min="2" max="8" step="1" value="4"><span class="v" id="sn_nv"></span></label><label>資料在第 <input type="range" id="sn_k" min="1" max="4" step="1" value="3"><span class="v" id="sn_kv"></span> 格</label></div>
+   <svg id="sn_svg" width="600" height="250" style="margin-top:8px"></svg>
+   <div id="sn_msg" class="small" style="line-height:1.7;color:#3e454e;min-height:44px"></div></div>
+  <div class="col g10" style="width:440px"><div class="row g10"><div class="stat a" data-d=".6" style="flex:1;min-width:0" data-r="各管各的（shared-nothing）：每台節點只管自己那一份資料；請求落錯台就要轉送。n 台均勻分散時，轉送機率 = 1 − 1/n。"><span class="l">各管各的：要轉送的機率</span><span class="big-n bad-t" id="sn_p"></span></div><div class="stat a" data-d=".8" style="flex:1;min-width:0" data-r="共享一切（DASE）：任何 CNode 都能直接到任何 SSD，不需要轉送。"><span class="l">共享一切：要轉送的機率</span><span class="big-n ok-t">0%</span></div></div>
+   <div class="card a" data-d="1" style="line-height:1.75;font-size:13px"><div class="ct">各管各的（shared-nothing）</div>每台節點有自己的硬碟、自己的一份帳本，資料切成幾份分給各台。好處是每台獨立；壞處是請求常常落錯台要轉送，加減機器時資料要「重新分配」（rebalance），而且每台要記住自己管哪些。</div>
+   <div class="card a" data-d="1.3" style="line-height:1.75;font-size:13px"><div class="ct">共享一切（DASE）</div>資料和帳本放在大家都碰得到的 SSD 上，CNode 不擁有任何一份。官方的說法是讀寫期間「沒有任何兩台 CNode 需要互相講話」。<span class="muted">這是廠商宣稱；研究判斷：鎖與故障協調仍存在，不宜解讀為任何情況下都零溝通。</span></div></div></div>`},
+ init(r){const n=$('#sn_n',r),k=$('#sn_k',r),up=()=>{const N=+n.value;k.max=N;if(+k.value>N)k.value=N;const K=+k.value;$('#sn_nv',r).textContent=N;$('#sn_kv',r).textContent=K;$('#sn_p',r).textContent=pct(C.forwardProb(N));
+   const w=Math.min(110,520/N),x=i=>40+i*(w+8);let g='';
+   for(let i=0;i<N;i++){const me=i===0,tgt=i===K-1;g+=`<rect x="${x(i)}" y="30" width="${w}" height="40" rx="6" fill="${me?'rgba(59,111,182,.15)':'#fff'}" stroke="${me?CO.cn:'#c3cbd5'}" stroke-width="1.4"/><text x="${x(i)+w/2}" y="54" text-anchor="middle" font-size="11">節點 ${i+1}</text><rect x="${x(i)}" y="86" width="${w}" height="34" rx="5" fill="${tgt?'rgba(38,128,120,.25)':'rgba(38,128,120,.07)'}" stroke="${CO.ssd}" stroke-width="${tgt?2:1}"/><text x="${x(i)+w/2}" y="107" text-anchor="middle" font-size="10.5">格 ${i+1}${tgt?' ★':''}</text><line x1="${x(i)+w/2}" y1="70" x2="${x(i)+w/2}" y2="86" stroke="#c3cbd5"/>`}
+   g+=`<text x="40" y="20" font-size="11" fill="#59616b">各管各的：節點 ${1} 收到請求${K===1?'，資料就在自己這格':'，但資料在節點 '+K+' 那格 → 轉送'}</text>`;
+   if(K>1)g+=`<path d="M${x(0)+w/2},30 C${x(0)+w/2},5 ${x(K-1)+w/2},5 ${x(K-1)+w/2},30" fill="none" stroke="rgb(214,96,77)" stroke-width="2" marker-end="url(#arG)"/>`;
+   g+=`<text x="40" y="160" font-size="11" fill="#59616b">共享一切：任何 CNode 都直接走走道到那一格</text><rect x="40" y="170" width="${N*(w+8)-8}" height="22" rx="6" fill="${CO.fab}" fill-opacity=".15"/><text x="${40+(N*(w+8)-8)/2}" y="185" text-anchor="middle" font-size="10.5" fill="#4a525c">NVMe fabric</text><rect x="${x(0)}" y="205" width="${w}" height="34" rx="6" fill="rgba(59,111,182,.15)" stroke="${CO.cn}"/><text x="${x(0)+w/2}" y="226" text-anchor="middle" font-size="11">CNode 1</text><path d="M${x(0)+w/2},205 L${x(0)+w/2},192 L${x(K-1)+w/2},192 L${x(K-1)+w/2},120" fill="none" stroke="${CO.cn}" stroke-width="2" marker-end="url(#arG)"/>`;
+   $('#sn_svg',r).innerHTML=g;$('#sn_msg',r).innerHTML=`${N} 台節點、資料均勻分散：各管各的設計，請求落錯台的機率是 1 − 1/${N} = <b>${pct(C.forwardProb(N))}</b>；節點越多，轉送越常發生。共享一切則不管幾台都直接拿。`;
+   readout.innerHTML=`轉送機率 = 1 − 1/n = 1 − 1/${N} = <b>${pct(C.forwardProb(N))}</b>`;readout.classList.add('on')};n.oninput=up;k.oninput=up;up()}},
+
+{g:'二、一次讀取、一次寫入',t:'一次讀取與一次寫入各經過哪些站',io:['主機的一個請求','五站','資料回來、或資料存好'],f:'讀：查帳本 → 取貨 → 交回　　寫：進保險箱 → 登記 → 回覆 →（背景）整理',
+ src:`讀寫流程依 ${L('VAST AI OS 白皮書',U.wp)}（CNode 先查共享 SCM 上的 metadata 再直接讀 SSD；寫入先進兩顆 SCM 的寫入緩衝再回覆，資料縮減在回覆後進行，CNode 不在 DRAM 快取寫入）。${SRC}。`,
+ render(){const it=N(),B=it.buffer;const st=it.stations;const X=k=>100+k*175;
+  const pick=k=>B?[CO.cli,CO.meta,CO.meta,CO.cli,CO.ssd][k]:[CO.cli,CO.meta,CO.ssd,CO.cli,'#c9d0d8'][k];
+  const where=B?[['主機',CO.cli],['CNode → SCM 保險箱',CO.meta],['CNode → SCM 帳本',CO.meta],['主機',CO.cli],['CNode → 容量 flash',CO.ssd]]:[['主機',CO.cli],['CNode → SCM 帳本',CO.meta],['CNode → SSD',CO.ssd],['主機',CO.cli],['—','#c9d0d8']];
+  return `<div class="row g20 as"><svg width="900" height="260">
+   ${st.map((s,k)=>box(X(k)-75,30,150,54,s[0],'',pick(k),.2+k*.45,'<b>'+s[0]+'</b>　'+s[1])).join('')}
+   ${st.slice(0,-1).map((s,k)=>line(X(k)+75,57,X(k+1)-75,57,k===3?(B?CO.ssd:'#c9d0d8'):CO.fab,.45+k*.45,k===3&&B?2:1.6,k===3?'5 4':'')).join('')}
+   ${where.map((w,k)=>`${line(X(k),84,X(k),126,w[1],.5+k*.45,1.4,'3 3')}<g class="a fade" data-d="${.6+k*.45}"><rect x="${X(k)-75}" y="126" width="150" height="34" rx="6" fill="${w[1]}" fill-opacity=".12" stroke="${w[1]}" stroke-width="1.2"/><text x="${X(k)}" y="148" text-anchor="middle" font-size="11" fill="#262a30">${w[0]}</text></g>`).join('')}
+   <text class="a fade" data-d="2.3" x="100" y="200" font-size="11" fill="#59616b">上排＝這一站做什麼；下排＝碰到哪個元件</text>
+   ${B?`<text class="a fade" data-d="2.4" x="${X(4)}" y="200" text-anchor="middle" font-size="10.5" fill="rgb(28,100,94)">虛線＝回覆之後才做，主機不用等</text>`:`<text class="a fade" data-d="2.4" x="${X(4)}" y="200" text-anchor="middle" font-size="10.5" fill="#9aa1a9">讀取沒有這一站</text>`}
+   <text class="a fade" data-d="2.6" x="100" y="236" font-size="11.5" fill="#262a30">${B?'回覆時資料已在兩顆 SCM SSD 上（非揮發），不是只在記憶體。':'查帳本和取貨都是 CNode 直接做，不經過任何「擁有資料的那一台」。'}</text></svg>
+  <div class="col g10" style="width:330px"><div class="stat a" data-d="2.8"><span class="l">主機要等幾站才拿到回覆</span><span class="big-n">${B?4:4}</span><span class="note">${B?'第 5 站在回覆之後，主機不用等':'一共就四站'}</span></div>
+   <div class="card a" data-d="3" style="line-height:1.75;font-size:13px"><div class="ct">${B?'寫入為什麼能很快回覆':'讀取為什麼不經過任何「中介」'}</div>${B?'資料一進到<b>兩顆 SCM SSD</b> 的保險箱、帳本登記完，就回覆「存好了」。縮減、編碼、搬到大容量 flash 這些慢工，留到背景做。保險箱是真的非揮發儲存，不是記憶體，停電也不會不見。':'CNode 查到資料在哪幾顆 SSD 後，直接經 fabric 讀，不用問別台 CNode、也不用經過擁有者。這就是「共享一切」在讀取上的好處。'}</div>
+   <div class="row g6 a" data-d="3.2"><span class="chip acc">切換上方「範例 A／B」比較讀取與寫入</span></div></div></div>`}},
+
+{g:'二、一次讀取、一次寫入',t:'保險箱會滿：短時間測速為什麼會失真',io:['持續寫入的速度','保險箱的水位怎麼變','撐得住多久、穩態速度是多少'],f:'水位(t) = (進 − 出) × t；滿了以後 穩態速度 = min(進, 出)',
+ src:`寫入緩衝與背景整理的機制依 ${L('VAST AI OS 白皮書',U.wp)}；緩衝大小、進出速度為示範設定，用來說明「短測測到的是緩衝，長測才測到背景整理」。${SRC}。`,
+ render(){return `<div class="row g28 as"><div class="grp a" data-d=".2" style="width:640px"><span class="glab">探索：持續寫入時，保險箱的水位</span>
+   <div class="ctrl" style="gap:14px"><label>寫入速度（進）<input type="range" id="wb_in" min="5" max="60" step="1" value="30"><span class="v" id="wb_inv"></span></label><label>背景整理速度（出）<input type="range" id="wb_out" min="5" max="60" step="1" value="20"><span class="v" id="wb_outv"></span></label></div>
+   <svg id="wb_svg" width="600" height="230" style="margin-top:8px"></svg>
+   <div id="wb_msg" class="small" style="line-height:1.7;color:#3e454e;min-height:44px"></div></div>
+  <div class="col g10" style="width:420px"><div class="row g10"><div class="stat a" data-d=".6" style="flex:1;min-width:0" data-r="測 10 秒：保險箱還沒滿，看到的是進的速度。"><span class="l">短測（10 秒）看到的速度</span><span class="big-n" id="wb_s"></span></div><div class="stat a" data-d=".8" style="flex:1;min-width:0" data-r="測到保險箱滿了之後：進多少要等出多少，速度掉到「出」的速度。"><span class="l">穩態速度</span><span class="big-n" id="wb_l"></span></div></div>
+   <div class="stat a" data-d="1" data-r="滿的時間 = 100 ÷ (進 − 出)。出 ≥ 進時永遠不會滿。"><span class="l">多久會滿</span><span class="big-n amb-t" id="wb_t"></span></div>
+   <div class="card a" data-d="1.2" style="line-height:1.75;font-size:13px"><div class="ct">為什麼要測長一點</div>短測只看到保險箱的速度；真正的上限是背景整理追不追得上。驗收要測<b>超過保險箱容量的持續寫入</b>、觀察 p95／p99 延遲，以及讀取和整理同時發生時的表現；剛寫進去、還沒整理的資料也要測讀取。</div>
+   <div class="row">${demoChip}</div></div></div>`},
+ init(r){const a=$('#wb_in',r),b=$('#wb_out',r),up=()=>{const ri=+a.value,ro=+b.value;$('#wb_inv',r).textContent=ri;$('#wb_outv',r).textContent=ro;const T=20,W=560,H=160,X=t=>30+t/T*W,Y=v=>190-v/C.BUF*H;let p='';for(let t=0;t<=T;t+=.25)p+=(t?'L':'M')+X(t).toFixed(1)+','+Y(C.bufferLevel(ri,ro,t)).toFixed(1);const ft=C.fillTime(ri,ro);
+   $('#wb_svg',r).innerHTML=`<line x1="30" y1="190" x2="590" y2="190" stroke="#b8c0c9"/><line x1="30" y1="30" x2="590" y2="30" stroke="rgb(214,96,77)" stroke-dasharray="4 3"/><text x="586" y="24" text-anchor="end" font-size="10.5" fill="rgb(185,75,58)">保險箱滿（100）</text><path d="${p}" fill="none" stroke="${CO.meta}" stroke-width="2.4"/><rect x="30" y="30" width="${X(10)-30}" height="160" fill="rgba(59,111,182,.06)"/><text x="${(30+X(10))/2}" y="210" text-anchor="middle" font-size="10.5" fill="#1d4f96">短測（前 10 秒）</text>${isFinite(ft)&&ft<=T?`<line x1="${X(ft)}" y1="30" x2="${X(ft)}" y2="190" stroke="rgb(214,96,77)" stroke-width="1.4"/><text x="${X(ft)+4}" y="60" font-size="10.5" fill="rgb(185,75,58)">第 ${ft.toFixed(1)} 秒滿</text>`:''}<text x="590" y="210" text-anchor="end" font-size="10.5" fill="#7a828c">時間（秒）</text><text x="20" y="190" text-anchor="end" font-size="10" fill="#7a828c">0</text>`;
+   $('#wb_s',r).textContent=ri;$('#wb_l',r).textContent=C.steady(ri,ro);$('#wb_t',r).textContent=isFinite(ft)?ft.toFixed(1)+' 秒':'不會滿';
+   $('#wb_msg',r).innerHTML=ri>ro?`進 ${ri} > 出 ${ro}：保險箱每秒多 ${ri-ro}，<b>${ft.toFixed(1)} 秒後滿</b>。滿了以後主機每秒只能寫 ${ro}。10 秒的短測${ft>10?'還沒滿，量到的是 '+ri+'，比穩態高 '+Math.round((ri/ro-1)*100)+'%':'已經滿了，才量得到真實的 '+ro}。`:`進 ${ri} ≤ 出 ${ro}：背景整理追得上，保險箱不會滿，短測和穩態一樣是 ${ri}。這是<b>邊界</b>：寫入不超過整理能力時，短測不失真。`;
+   readout.innerHTML=`滿的時間 = ${C.BUF} ÷ (${ri} − ${ro}) = <b>${isFinite(ft)?ft.toFixed(1)+' 秒':'∞'}</b>　　穩態速度 = min(${ri}, ${ro}) = <b>${C.steady(ri,ro)}</b>`;readout.classList.add('on')};a.oninput=up;b.oninput=up;up()}},
+
+{g:'二、一次讀取、一次寫入',t:'CNode 不記東西：壞一台，別台直接接手',io:['正在服務的 CNode 突然停機','帳本在共享的 SCM 上','另一台 CNode 接手，不用重建'],f:'無狀態 = 需要長久記住的東西（資料、帳本、鎖）都不在 CNode 身上',
+ src:`metadata 放在共享非揮發媒體、交易整筆成立或整筆不成立、不在 DRAM 快取寫入：${L('Metadata Indexing',U.meta)}與${L('VAST AI OS 白皮書',U.wp)}。「無狀態」的精確意義為本筆記的研究判斷。${SRC}。`,
+ render(){return `<div class="row g20 as"><div class="col g10"><div id="hs_svg">${clusterSVG({w:760,h:300,c:3,d:2,hl:{k:1,j:0}})}</div>
+   <div class="ctrl a" data-d="1.8"><span class="small b" style="color:#4a525c">試試看</span><button class="btn sm" data-dead="1">讓 CNode 2 停機</button><button class="btn sm" data-dead="-1">全部恢復</button></div></div>
+  <div class="col g10" style="width:420px"><div class="stat a" data-d=".4"><span class="l">狀態</span><span id="hs_st" style="font-size:15px;font-weight:700">三台 CNode 正常；請求由 CNode 2 服務</span></div>
+   <div class="card a" data-d=".8" style="line-height:1.75;font-size:13px"><div class="ct">「無狀態」到底是什麼意思</div>是指<b>重要的、要長久記住的東西</b>——資料本身、帳本、鎖——都不綁在某一台 CNode 上，而在共享的 SCM 上。它<b>不是</b>說 CNode 連程式記憶體、連線都沒有，也不是說任何情況下節點之間都不講話。</div>
+   <div class="card a" data-d="1.1" style="line-height:1.75;font-size:13px"><div class="ct">所以壞一台會怎樣</div>正在服務的連線會中斷一下、由別台接手；因為帳本的每一筆更新都是「整筆成立或整筆不成立」，接手的 CNode 看到的是一致的帳本，不需要像傳統檔案系統那樣重建或重播日誌。</div>
+   <div class="card a" data-d="1.4" style="line-height:1.75;font-size:13px;border-color:rgba(196,140,40,.6);background:#fff8e8"><div class="ct">邊界</div>這保護的是 CNode 故障。SSD 或整個機箱壞掉是另一回事，靠的是下一段的資料保護（步驟 ${sn('壞掉幾顆')}）。</div></div></div>`},
+ init(r){const draw=dead=>{$('#hs_svg',r).innerHTML=clusterSVG({w:760,h:300,c:3,d:2,dead,hl:{k:dead===1?2:1,j:0}});$$('[data-d]',$('#hs_svg',r)).forEach(e=>e.style.setProperty('--d','0s'));$('#hs_st',r).innerHTML=dead<0?'三台 CNode 正常；請求由 CNode 2 服務':'<span class="amb-t">CNode 2 停機：請求改由 CNode 3 服務，讀的是同一份資料與帳本，沒有重建</span>'};$$('button[data-dead]',r).forEach(b=>b.onclick=()=>draw(+b.dataset.dead))}},
+
+{g:'二、一次讀取、一次寫入',t:'同一份資料、三種講法：S3 放進去、NFS 處理、SMB 讀出來',io:['一張照片','經過三個用不同協定的程式','幾份副本、搬了幾次'],f:'傳統：副本數 = 協定數，搬運 = 協定數 − 1　　共享：1 份、0 次',
+ src:`S3 上傳、NFS 處理、SMB 讀取同一份資料的示範，以及「element 是所有協定的超集合」：${L('True Shared-Everything（2026-05-13）',U.share)}；Element Store 同時以物件與檔案呈現：${L('官方術語文件',U.term)}。副本與搬運次數為概念計算。${SRC}。`,
+ render(){const P=['S3（物件）','NFS（檔案）','SMB（檔案）','資料庫查詢'];return `<div class="row g28 as"><div class="grp a" data-d=".2" style="width:640px"><span class="glab">探索：流程經過幾種協定</span>
+   <div class="ctrl"><label>協定數 <input type="range" id="mp_n" min="2" max="4" step="1" value="3"><span class="v" id="mp_nv"></span></label></div>
+   <svg id="mp_svg" width="600" height="230" style="margin-top:8px"></svg></div>
+  <div class="col g10" style="width:420px"><div class="row g10"><div class="stat a" data-d=".6" style="flex:1;min-width:0" data-r="傳統做法：每種協定一套系統，各存一份，換協定就要搬一次。"><span class="l">傳統：副本 ／ 搬運</span><span class="big-n bad-t" id="mp_t"></span></div><div class="stat a" data-d=".8" style="flex:1;min-width:0" data-r="共享：同一個 element 可以同時當物件、當檔案、當資料表。"><span class="l">共享：副本 ／ 搬運</span><span class="big-n ok-t" id="mp_s"></span></div></div>
+   <div class="card a" data-d="1" style="line-height:1.75;font-size:13px"><div class="ct">為什麼做得到</div>底層存的不是「檔案」也不是「物件」，而是一個叫 <b>element</b> 的東西，它同時能用資料夾階層看（檔案）、也能用平的名字看（物件）。所以用 S3 放進去的東西，NFS 立刻看得到，不用轉換、不用複製。</div>
+   <div class="card a" data-d="1.3" style="line-height:1.75;font-size:13px;border-color:rgba(196,140,40,.6);background:#fff8e8"><div class="ct">邊界</div>少了副本不代表什麼都能通用：權限（ACL）在檔案和物件世界的語意不同、應用程式相容性也要驗。官方示範裡的「處理」步驟是外部腳本輪詢觸發的，細節沒公開。</div></div></div>`},
+ init(r){const P=['S3 放進去','NFS 處理','SMB 讀出來','資料庫查詢'];const sl=$('#mp_n',r),up=()=>{const n=+sl.value;$('#mp_nv',r).textContent=n;const t=C.copies(n,false),s=C.copies(n,true);$('#mp_t',r).textContent=t.copies+' / '+t.moves;$('#mp_s',r).textContent=s.copies+' / '+s.moves;const w=120,x=i=>40+i*(w+20);let g=`<text x="40" y="20" font-size="11" fill="#59616b">傳統：每種協定一套系統</text>`;
+   for(let i=0;i<n;i++){g+=`<rect x="${x(i)}" y="30" width="${w}" height="44" rx="6" fill="#fff" stroke="#c3cbd5"/><text x="${x(i)+w/2}" y="48" text-anchor="middle" font-size="11">${P[i]}</text><text x="${x(i)+w/2}" y="64" text-anchor="middle" font-size="10" fill="rgb(185,75,58)">副本 ${i+1}</text>`;if(i<n-1)g+=`<line x1="${x(i)+w}" y1="52" x2="${x(i+1)}" y2="52" stroke="rgb(214,96,77)" stroke-width="2" marker-end="url(#arG)"/><text x="${x(i)+w+10}" y="44" text-anchor="middle" font-size="9.5" fill="rgb(185,75,58)">搬</text>`}
+   g+=`<text x="40" y="120" font-size="11" fill="#59616b">共享：同一個 element</text>`;for(let i=0;i<n;i++)g+=`<rect x="${x(i)}" y="130" width="${w}" height="34" rx="6" fill="rgba(59,111,182,.08)" stroke="${CO.cn}"/><text x="${x(i)+w/2}" y="151" text-anchor="middle" font-size="11">${P[i]}</text><line x1="${x(i)+w/2}" y1="164" x2="${x(i)+w/2}" y2="190" stroke="${CO.ssd}" stroke-width="1.6"/>`;
+   g+=`<rect x="40" y="190" width="${n*(w+20)-20}" height="30" rx="8" fill="rgba(38,128,120,.12)" stroke="${CO.ssd}" stroke-width="1.5"/><text x="${40+(n*(w+20)-20)/2}" y="209" text-anchor="middle" font-size="11.5" font-weight="700" fill="rgb(28,100,94)">同一份資料（1 個 element）</text>`;$('#mp_svg',r).innerHTML=g;
+   readout.innerHTML=`${n} 種協定：傳統 副本 = ${n}、搬運 = ${n} − 1 = <b>${t.moves}</b>；共享 副本 = <b>1</b>、搬運 = <b>0</b>`;readout.classList.add('on')};sl.oninput=up;up()}},
+
+{g:'三、擴充與容量',t:'運算與容量分開加：瓶頸會跑來跑去',io:['CNode 數、SSD 機箱數','算三個上限取最小','整體速度與誰是瓶頸'],f:'速度 = min(CNode 數 × 每台能力, 機箱數 × 每箱頻寬, fabric 上限)',
+ src:`「運算與容量可分別擴充」依 ${L('DASE 概覽',U.dase)}；每台 CNode ${C.DEMO.cnodeGBs}、每箱 ${C.DEMO.dboxGBs}、fabric 上限 ${C.DEMO.fabricGBs}（單位 GB/s）皆為示範設定。${SRC}。`,
+ render(){return `<div class="row g28 as"><div class="grp a" data-d=".2" style="width:600px"><span class="glab">探索：加 CNode 或加 SSD 機箱，速度怎麼變</span>
+   <div class="ctrl" style="gap:14px"><label>CNode <input type="range" id="sc_c" min="1" max="24" step="1" value="4"><span class="v" id="sc_cv"></span> 台</label><label>SSD 機箱 <input type="range" id="sc_d" min="1" max="10" step="1" value="3"><span class="v" id="sc_dv"></span> 箱</label></div>
+   <svg id="sc_svg" width="560" height="200" style="margin-top:8px"></svg>
+   <div id="sc_msg" class="small" style="line-height:1.7;color:#3e454e;min-height:44px"></div></div>
+  <div class="col g10" style="width:420px"><div class="row g10"><div class="stat a" data-d=".6" style="flex:1;min-width:0"><span class="l">整體速度（GB/s）</span><span class="big-n" id="sc_t"></span></div><div class="stat a" data-d=".8" style="flex:1;min-width:0"><span class="l">現在卡在</span><span class="big-n" id="sc_b" style="font-size:19px"></span></div></div>
+   <div class="card a" data-d="1" style="line-height:1.75;font-size:13px"><div class="ct">分開擴充的意思</div>要處理能力就加 CNode，要容量或 SSD 頻寬就加機箱，不必像「各管各的」設計那樣兩者綁在一起買。</div>
+   <div class="card a" data-d="1.3" style="line-height:1.75;font-size:13px;border-color:rgba(196,140,40,.6);background:#fff8e8"><div class="ct">邊界（研究判斷）</div>「可以分開加」不等於「加了就一定更快」。瓶頸在 SSD 或 fabric 時，再加 CNode 沒有用；把 CNode 拉到很多台，會撞到 fabric 的上限。官方說可以「無限擴充」，實際要用自己的負載驗證。</div>
+   <div class="row">${demoChip}</div></div></div>`},
+ init(r){const c=$('#sc_c',r),d=$('#sc_d',r),up=()=>{const cc=+c.value,dd=+d.value,t=C.throughput(cc,dd);$('#sc_cv',r).textContent=cc;$('#sc_dv',r).textContent=dd;$('#sc_t',r).textContent=t.t;const nm={cnode:'CNode 處理能力',ssd:'SSD 機箱頻寬',fabric:'fabric 上限'};$('#sc_b',r).innerHTML=`<span class="${t.bottleneck==='cnode'?'acc-t':t.bottleneck==='ssd'?'ok-t':'bad-t'}">${nm[t.bottleneck]}</span>`;
+   const mx=Math.max(t.a,t.b,t.f),W=380,bar=(y,v,c,l,on)=>`<text x="10" y="${y+15}" font-size="11" fill="#3e454e">${l}</text><rect x="140" y="${y}" width="${W}" height="22" rx="4" fill="#f1f3f5"/><rect x="140" y="${y}" width="${v/mx*W}" height="22" rx="4" fill="${c}" fill-opacity="${on?.9:.35}"/><text x="${145+v/mx*W}" y="${y+15}" font-size="11" font-family="var(--mono)" font-weight="${on?700:400}">${v}</text>`;
+   $('#sc_svg',r).innerHTML=bar(20,t.a,CO.cn,`CNode ${cc} × ${C.DEMO.cnodeGBs}`,t.bottleneck==='cnode')+bar(70,t.b,CO.ssd,`機箱 ${dd} × ${C.DEMO.dboxGBs}`,t.bottleneck==='ssd')+bar(120,t.f,'rgb(214,96,77)','fabric 上限',t.bottleneck==='fabric')+`<text x="10" y="180" font-size="10.5" fill="#7a828c">整體速度取三者最小；深色＝目前的瓶頸</text>`;
+   $('#sc_msg',r).innerHTML=t.bottleneck==='cnode'?'卡在 CNode：加 CNode 有效，加機箱沒用。':t.bottleneck==='ssd'?'卡在 SSD 機箱：再加 CNode 也不會更快，要加機箱。':'<b>撞到 fabric 上限</b>：加什麼都沒用，要升級網路。這是「分開擴充」的邊界。';
+   readout.innerHTML=`速度 = min(${cc} × ${C.DEMO.cnodeGBs} = ${t.a}, ${dd} × ${C.DEMO.dboxGBs} = ${t.b}, ${t.f}) = <b>${t.t}</b> GB/s`;readout.classList.add('on')};c.oninput=up;d.oninput=up;up()}},
+
+{g:'三、擴充與容量',t:'壞掉幾顆都不怕：校驗塊的數量與代價',io:['D 個資料塊 ＋ P 個校驗塊','壞掉 ≤ P 個仍可算回來','額外占的空間 = P ÷ D'],f:'額外負擔 = P / D；可承受 P 個單位同時壞掉',
+ src:`146+4（約 2.7%）與 DBox-HA 36+4（約 10%）的條帶例子：${L('VAST AI OS 白皮書',U.wp)}；RAID 6 與三副本為一般對照。可承受的故障單位（SSD、DNode、整箱）依配置不同，本頁以「單位」泛稱。${SRC}。`,
+ render(){return `<div class="row g28 as"><div class="grp a" data-d=".2" style="width:620px"><span class="glab">探索：一組條帶裡放幾個資料塊</span>
+   <div class="ctrl"><label>資料塊 D <input type="range" id="ec_d" min="1" max="150" step="1" value="146"><span class="v" id="ec_dv"></span></label><label>校驗塊 P <input type="range" id="ec_p" min="1" max="4" step="1" value="4"><span class="v" id="ec_pv"></span></label></div>
+   <div class="row g6" style="margin-top:8px">${C.EC.map(e=>`<button class="btn sm" data-d="${e.d}" data-p="${e.p}">${e.n} ${e.d}+${e.p}</button>`).join('')}</div>
+   <svg id="ec_svg" width="580" height="150" style="margin-top:8px"></svg>
+   <div id="ec_msg" class="small" style="line-height:1.7;color:#3e454e;min-height:44px"></div></div>
+  <div class="col g10" style="width:420px"><div class="row g10"><div class="stat a" data-d=".6" style="flex:1;min-width:0"><span class="l">額外占的空間</span><span class="big-n" id="ec_o"></span></div><div class="stat a" data-d=".8" style="flex:1;min-width:0"><span class="l">可同時壞掉</span><span class="big-n ok-t" id="ec_f"></span></div></div>
+   <div class="card a" data-d="1" style="line-height:1.75;font-size:13px"><div class="ct">白話</div>把資料切成 D 塊，再多算 P 塊「校驗」放在不同的 SSD；任何 P 塊不見了都能算回來。D 越大，校驗占的比例越小——146+4 只多用 2.7%，而「存三份」要多用 200%。</div>
+   <div class="card a" data-d="1.3" style="line-height:1.75;font-size:13px;border-color:rgba(196,140,40,.6);background:#fff8e8"><div class="ct">邊界（研究判斷）</div>D 很大時，重建一塊要讀很多塊，共享一切的設計讓所有 CNode 一起算才撐得住。「可承受 P 個單位」裡的「單位」是 SSD、控制卡還是整箱，要看配置，不能混為一談。</div></div></div>`},
+ init(r){const d=$('#ec_d',r),p=$('#ec_p',r),up=()=>{const D=+d.value,P=+p.value,o=C.overhead(D,P);$('#ec_dv',r).textContent=D;$('#ec_pv',r).textContent=P;$('#ec_o',r).textContent=(o*100).toFixed(1)+'%';$('#ec_f',r).textContent=P+' 個';$$('button[data-d]',r).forEach(b=>b.classList.toggle('sel',+b.dataset.d===D&&+b.dataset.p===P));
+   const tot=D+P,cw=Math.max(2,Math.min(24,560/tot)),g=[...Array(tot)].map((_,i)=>`<rect x="${10+i*cw}" y="30" width="${cw-1}" height="40" fill="${i<D?'rgba(38,128,120,.45)':'rgba(214,96,77,.6)'}"/>`).join('');
+   $('#ec_svg',r).innerHTML=g+`<text x="10" y="20" font-size="11" fill="#59616b">一組條帶：綠＝資料 ${D} 塊，紅＝校驗 ${P} 塊（每塊放在不同的 SSD）</text><text x="10" y="100" font-size="11" fill="#3e454e">額外負擔 = ${P} ÷ ${D} = <tspan font-weight="700">${(o*100).toFixed(1)}%</tspan>；壞掉 ${P} 塊以內都算得回來</text>`;
+   $('#ec_msg',r).innerHTML=D>=100?'像白皮書例子這麼寬的條帶，校驗只占不到 3%，但一次重建要讀上百塊。':D<=8?'窄條帶（像 RAID 6 或副本）：重建快、但空間代價大。':'中等寬度：空間與重建成本的折衷。';
+   readout.innerHTML=`額外負擔 = P ÷ D = ${P} ÷ ${D} = <b>${(o*100).toFixed(1)}%</b>`;readout.classList.add('on')};d.oninput=up;p.oninput=up;$$('button[data-d]',r).forEach(b=>b.onclick=()=>{d.value=b.dataset.d;p.value=b.dataset.p;up()});up()}},
+
+{g:'三、擴充與容量',t:'容量能買多少：raw × 縮減比 是最常見的陷阱',io:['raw SSD 容量','乘縮減比，再扣掉保護、帳本、快照、重建餘裕','真正可用的容量'],f:'可用 = raw × 縮減比 × (1 − 校驗占比) × (1 − 保留比例)',
+ src:`縮減比「全球機隊加權平均 3:1」為廠商宣稱：${L('DASE 概覽',U.dase)}；保護與縮減的機制：${L('VAST AI OS 白皮書',U.wp)}。帳本 3%、快照 10%、重建餘裕 10% 為示範比例，各環境不同。${SRC}。`,
+ render(){return `<div class="row g28 as"><div class="grp a" data-d=".2" style="width:620px"><span class="glab">探索：同樣 1,000 TB raw，兩種算法差多少</span>
+   <div class="ctrl" style="gap:14px"><label>縮減比 <input type="range" id="cp_r" min="1" max="3" step="0.1" value="3"><span class="v" id="cp_rv"></span></label><label>保留（帳本＋快照＋重建餘裕）<input type="range" id="cp_k" min="0" max="40" step="1" value="23"><span class="v" id="cp_kv"></span></label></div>
+   <div class="row g6" style="margin-top:8px"><button class="btn sm" data-r="3" data-k="0">銷售算法</button><button class="btn sm" data-r="1.5" data-k="23">保守估計</button><button class="btn sm" data-r="1" data-k="23">資料壓不動（已壓縮的影片）</button></div>
+   <svg id="cp_svg" width="600" height="140" style="margin-top:8px"></svg>
+   <div id="cp_msg" class="small" style="line-height:1.7;color:#3e454e;min-height:44px"></div></div>
+  <div class="col g10" style="width:420px"><div class="row g10"><div class="stat a" data-d=".6" style="flex:1;min-width:0" data-r="raw × 縮減比，什麼都不扣。"><span class="l">raw × 縮減比</span><span class="big-n bad-t" id="cp_n"></span></div><div class="stat a" data-d=".8" style="flex:1;min-width:0" data-r="扣掉 146+4 的校驗占比（約 2.7%）與保留比例之後。"><span class="l">真正可用（TB）</span><span class="big-n ok-t" id="cp_u"></span></div></div>
+   <div class="card a" data-d="1" style="line-height:1.75;font-size:13px"><div class="ct">為什麼要用自己的資料測</div>縮減比取決於資料長什麼樣：文字、原始量測資料縮得多；已壓縮的影片、加密檔幾乎縮不動。官方的 3:1 是全球平均，不是你的資料。</div>
+   <div class="card a" data-d="1.3" style="line-height:1.75;font-size:13px;border-color:rgba(196,140,40,.6);background:#fff8e8"><div class="ct">採購時要扣的東西</div>校驗塊、帳本（metadata）、快照、以及壞掉後重建需要的空檔。這些加起來常常比校驗塊本身大得多。高可用也不等於備份。</div>
+   <div class="row">${demoChip}</div></div></div>`},
+ init(r){const a=$('#cp_r',r),b=$('#cp_k',r),ec=C.overhead(146,4),up=()=>{const R=+a.value,K=+b.value/100,raw=1000,n=C.naive(raw,R),u=C.usable(raw,R,ec,K);$('#cp_rv',r).textContent=R.toFixed(1)+' : 1';$('#cp_kv',r).textContent=Math.round(K*100)+'%';$('#cp_n',r).textContent=num(Math.round(n));$('#cp_u',r).textContent=num(Math.round(u));$$('button[data-r]',r).forEach(x=>x.classList.toggle('sel',+x.dataset.r===R&&+x.dataset.k===Math.round(K*100)));
+   const mx=3000,W=380,bar=(y,v,c,l)=>`<text x="10" y="${y+15}" font-size="11" fill="#3e454e">${l}</text><rect x="130" y="${y}" width="${W}" height="22" rx="4" fill="#f1f3f5"/><rect x="130" y="${y}" width="${v/mx*W}" height="22" rx="4" fill="${c}"/><text x="${135+v/mx*W}" y="${y+15}" font-size="11" font-family="var(--mono)">${num(Math.round(v))} TB</text>`;
+   $('#cp_svg',r).innerHTML=bar(20,raw,'#c9d0d8','raw')+bar(60,n,'rgba(214,96,77,.55)','× 縮減比')+bar(100,u,'rgba(38,128,120,.6)','真正可用');
+   $('#cp_msg',r).innerHTML=`差距 ${num(Math.round(n-u))} TB（${Math.round((1-u/n)*100)}%）。${R<=1?'<b>資料壓不動時</b>，可用容量比 raw 還少，因為保護與保留照扣。':K===0?'什麼都不扣的算法，只適合當上限。':''}`;
+   readout.innerHTML=`可用 = ${raw} × ${R.toFixed(1)} × (1 − ${(ec/(1+ec)*100).toFixed(1)}%) × (1 − ${Math.round(K*100)}%) = <b>${num(Math.round(u))}</b> TB`;readout.classList.add('on')};a.oninput=up;b.oninput=up;$$('button[data-r]',r).forEach(x=>x.onclick=()=>{a.value=x.dataset.r;b.value=x.dataset.k;up()});up()}},
+
+{g:'四、整理',t:'比較：一次讀取與一次寫入哪裡一樣、哪裡不一樣',io:['範例 A 讀取、範例 B 寫入','逐項並排','驗收時各要測什麼'],f:'',
+ get src(){return `依步驟 ${sn('一次讀取與一次寫入')}、${sn('保險箱')} 的內容整理；驗收項目對應 research.md 第 10 節。${SRC}。`},
+ render(){const rows=[['經過的站','查帳本 → 取貨 → 交回','進保險箱 → 登記 → 回覆 → 背景整理','不一樣'],['主機要等幾站','4','4（第 5 站不用等）','完全一樣'],['有沒有動到保險箱','沒有','有：先寫兩顆 SCM 才回覆','不一樣'],['有沒有背景工作','沒有','有：縮減、編碼、搬到容量 flash','不一樣'],['短測能不能代表','大致可以','不行：要測到保險箱滿','不一樣'],['帳本怎麼用','查','改（整筆成立或整筆不成立）','不一樣'],['CNode 壞了','別台接手','別台接手（已回覆的資料在 SCM 上）','完全一樣'],['誰的資料','所有 CNode 共用','所有 CNode 共用','完全一樣'],['驗收要測','大檔串流、小檔、剛寫入的資料','持續寫入、p99 延遲、與讀取同時','不一樣']];
+  return `<div class="cmp a" data-d=".2" style="grid-template-columns:170px 300px 360px 130px"><div class="th">項目</div><div class="th">A｜一次讀取</div><div class="th">B｜一次寫入</div><div class="th">A、B 一樣？</div>
+   ${rows.map((x,k)=>`<div class="rh a" data-d="${.3+k*.12}">${x[0]}</div><div class="a small" data-d="${.3+k*.12}">${x[1]}</div><div class="a small" data-d="${.3+k*.12}">${x[2]}</div><div class="a" data-d="${.3+k*.12}"><span class="chip ${x[3]==='完全一樣'?'ok':'acc'}" style="font-size:12px;padding:1px 9px">${x[3]}</span></div>`).join('')}</div>
+  <div class="a" data-d="1.6" style="align-self:center;width:960px;border:2px solid var(--acc);background:#f6f9fd;border-radius:10px;padding:10px 20px;text-align:center;font-size:15px;line-height:1.7"><b>結論：讀和寫走的是同一套「櫃檯＋共用倉庫」，差別全在寫入多了保險箱和背景整理。</b><br><span style="font-size:13.5px">所以評估這種儲存，讀取看的是共享帶來的直接路徑，寫入看的是背景整理追不追得上。</span></div>`}},
+
+{g:'四、整理',t:'全貌與驗收：看懂之後，該測什麼',io:['整套架構','對照八個驗收項目','哪些宣稱要自己驗'],f:'',
+ src:`驗收項目整理自 research.md 第 10 節；常見說法與解讀整理自第 8 節。${SRC}。`,
+ render(){const T=[['GPU 是否等資料','同模型、同資料、同 GPU，比吞吐與資料等待時間'],['穩態寫入','超過保險箱的持續寫入，看 p95／p99 延遲'],['小檔與帳本','大量建立、列目錄、stat，混入讀寫'],['混合負載','訓練讀取＋checkpoint＋查詢同時跑'],['故障恢復','隔離環境測 CNode、路徑、儲存故障'],['多租戶','協定間身分與 ACL、配額、資源競爭'],['多站點','冷資料首次讀取、WAN 中斷、衝突'],['成本','有效可用容量、網路、授權、維護、成長空間']];
+  const S=[['運算與容量獨立擴充','可以分開加，不代表加了就更快（步驟 '+sn('運算與容量')+'）'],['全域共享','可見性仍受權限控制；也不等於單一故障域'],['線性擴充','官方主張，要用自己的負載驗證'],['高資料縮減率','用自己的資料測（步驟 '+sn('容量能買')+'）'],['無 east-west 流量','讀寫路徑的主張；鎖與故障協調仍在']];
+  return `<div class="row g20 as">${clusterSVG({w:600,h:300,c:4,d:3})}<div class="col g10" style="width:620px"><div class="tbl a" data-d="1.8" style="grid-template-columns:150px 440px"><div class="th">驗收項目</div><div class="th">怎麼測</div>${T.map((x,k)=>`<div class="rh a small" data-d="${1.9+k*.1}">${x[0]}</div><div class="a small" data-d="${1.9+k*.1}">${x[1]}</div>`).join('')}</div></div></div>
+  <div class="row g10 as"><div class="tbl a" data-d="2.8" style="grid-template-columns:180px 560px"><div class="th">常聽到的說法</div><div class="th">怎麼解讀</div>${S.map((x,k)=>`<div class="rh a small" data-d="${2.9+k*.1}">${x[0]}</div><div class="a small" data-d="${2.9+k*.1}">${x[1]}</div>`).join('')}</div>
+   <div class="card a" data-d="3.4" style="width:480px;line-height:1.8;font-size:13px;border-color:var(--acc);background:#f6f9fd"><div class="ct">三句話記住</div>① <b>櫃檯不記東西</b>，資料和帳本在共用的 SSD 上，所以加櫃檯、換櫃檯都不動資料。② <b>寫入先進保險箱再慢慢整理</b>，所以要測長時間、不要只測短跑。③ <b>容量和速度的宣稱都要自己驗</b>：縮減比用自己的資料算，擴充用自己的負載跑。</div></div>`}},
+];
+
+/* ---------- 每一步的說明（抽屜與閱讀模式共用）；順序對應 STEPS ---------- */
+const NOTES=(()=>{const D=C.DEMO,t4=C.throughput(4,3),t12=C.throughput(12,3),ec=(C.overhead(146,4)*100).toFixed(1),ec2=(C.overhead(36,4)*100).toFixed(1),u=Math.round(C.usable(1000,1.5,C.overhead(146,4),0.23));return [
+{key:['正式名稱：櫃檯 = CNode（處理節點，執行 VAST OS 的伺服器或容器）；走道 = NVMe fabric（NVMe-oF 網路）；倉庫 = DBox／EBox 裡的 SSD；帳本 = metadata。','這個設計官方叫 DASE：處理邏輯和持久狀態分開，每個 CNode 都能直接存取所有 SSD 與 metadata。','主機只跟 CNode 講話，用的是 NFS、S3、SMB 這類一般協定。'],
+ ask:[['如果把 CNode 全部關掉，資料還在嗎？','在。資料和帳本在 SSD 上，CNode 只是處理單元。'],['主機知道資料放在哪顆 SSD 嗎？','不知道，那是 CNode 查帳本後才知道的事。']],
+ mis:['「VAST 就是一堆伺服器各自存一份」——不是，資料是共用的，沒有任何一台「擁有」它。']},
+{key:['CBox：裝四個 CNode 的機箱，只有處理能力。DBox：只有 SSD 與 DNode 控制卡，沒有處理能力。EBox：同一台伺服器同時跑 CNode 容器與 DNode 容器。','EBox 裡的 CNode 不獨占本機 SSD；DNode 容器把本機 SSD 開放給叢集所有 CNode。','官方 2025 年起支援 EBox 叢集再加獨立 CNode，用來只增加處理能力。頁面註明內容可能過時，部署前要再核對支援矩陣。'],
+ ask:[['EBox 是不是「超融合」？','硬體上是把運算和儲存放同一台，但資料不是依本機切割，所有 CNode 仍共享全部 SSD，所以不是傳統意義的超融合。'],['DNode 是整個 DBox 嗎？','不是，DNode 只是 DBox 裡的 NVMe-oF 控制卡。']],
+ mis:['「加一台 EBox 就是加一台獨立的儲存伺服器」——它加的是整個叢集共用的 SSD 和一個處理單元。']},
+{key:['各管各的（shared-nothing）：節點管自己那份資料，請求落錯台要轉送；n 台均勻分散時轉送機率 = 1 − 1/n（4 台 = 75%）。','共享一切（DASE）：任何 CNode 直接到任何 SSD，沒有轉送、沒有重新分配。','官方宣稱讀寫期間沒有任何兩台處理器需要互相溝通，並以此主張消除 east-west 流量。研究判斷：鎖與故障協調仍存在，不宜解讀為零溝通。'],
+ ask:[['節點從 4 台加到 8 台，各管各的設計轉送機率變多少？','從 75% 變 87.5%；越多台越常轉送。'],['共享一切的代價是什麼？','所有節點都要能走到所有 SSD，fabric 的頻寬與設計變成關鍵；也要有共享的鎖機制。']],
+ mis:['「shared-nothing 一定比較差」——它每台獨立、故障域清楚，是不同的取捨，不是劣質設計。']},
+{key:['讀取：CNode 到共享 SCM 查 metadata 找到資料塊位置，經 fabric 直接讀 SSD，回傳；不改任何東西。','寫入：資料先寫到兩顆 SCM SSD 的寫入緩衝、更新 metadata（整筆成立或不成立）才回覆；縮減、編碼、搬到容量 flash 在回覆之後做。','白皮書寫明 CNode 不在 DRAM 快取寫入與 metadata 更新，所以回覆時資料已在非揮發媒體上。'],
+ ask:[['寫入回覆「存好了」的時候，資料在哪裡？','在兩顆 SCM SSD 的寫入緩衝上，不是只在記憶體。'],['讀取會不會改到帳本？','不會，讀取只查不改。']],
+ mis:['「先回覆再處理」代表資料還沒安全——不對，回覆時已在兩顆 SCM 上；之後的是整理，不是存檔。']},
+{key:[`示範：緩衝 ${C.BUF} 單位，進 30、出 20 → 每秒多 10，${C.fillTime(30,20).toFixed(0)} 秒後滿；之後穩態速度 = min(30, 20) = 20。10 秒的短測量到 30，比穩態高 50%。`,'邊界：進 ≤ 出時緩衝不會滿，短測與穩態一致；超過整理能力才會失真。','驗收要測：超過緩衝容量的持續寫入、p95／p99 延遲、讀取與整理同時發生、剛寫入未整理資料的讀取。'],
+ ask:[['為什麼廠商的 benchmark 常常很漂亮？','短時間的寫入測試大多只測到緩衝；要看測了多久、資料量有沒有超過緩衝。'],['背景整理速度由什麼決定？','CNode 的處理能力、容量 flash 的寫入速度、以及同時間的讀取負載；要實測。']],
+ mis:['「有緩衝所以寫入永遠很快」——只在緩衝沒滿之前。']},
+{key:['無狀態的精確意義：資料、metadata、鎖這些需要長久保存的狀態不綁在某台 CNode 上，而在共享的非揮發媒體（SCM）上。','metadata 的每筆交易整筆成立或整筆不成立，所以接手的 CNode 看到一致的帳本，官方因此宣稱不需 fsck 或 journal 重播。','邊界：這保護的是 CNode 故障；SSD、DNode、整箱故障靠資料保護（步驟 9）。'],
+ ask:[['CNode 停機時正在進行的連線會怎樣？','會中斷一下並重新連到別台；已回覆的寫入都在 SCM 上，不會遺失。'],['「無狀態」等於 CNode 之間永遠不講話嗎？','不等於；官方主張讀寫路徑上不需要，但鎖與故障協調仍有機制。']],
+ mis:['「無狀態 = 沒有記憶體、沒有連線」——不是，是沒有需要長久保存的狀態。']},
+{key:['底層存的是 element，同時能以檔案階層（NFS、SMB）和平面物件（S3）呈現，也能存資料表；官方說它是所有協定的超集合。','傳統做法：n 種協定 n 份副本、n − 1 次搬運；共享：1 份、0 次。','邊界：權限（ACL）在檔案與物件語意不同、應用相容性要驗；官方示範裡的「處理」是外部腳本輪詢觸發的。'],
+ ask:[['S3 上傳的東西，NFS 什麼時候看得到？','同一個 element，寫入回覆後就看得到，不用轉換。'],['少了副本就一定省空間嗎？','省的是跨協定的重複副本；快照、保護等該占的空間還是要占。']],
+ mis:['「多協定共享 = 任何資料都能用任何協定操作」——資料表或某些物件語意不一定能用檔案協定操作，要看支援矩陣。']},
+{key:[`示範模型：速度 = min(CNode × ${D.cnodeGBs}, 機箱 × ${D.dboxGBs}, fabric ${D.fabricGBs})。4 台 CNode、3 箱 → ${t4.t} GB/s，卡在 CNode；12 台 CNode、3 箱 → ${t12.t} GB/s，卡在 SSD。`,'分開擴充的意思：要處理能力加 CNode、要容量或 SSD 頻寬加機箱，不必綁在一起買。','邊界：瓶頸在 SSD 或 fabric 時加 CNode 無效；CNode 很多時撞到 fabric 上限。官方「無限擴充」是主張，要用自己的負載驗證。'],
+ ask:[['12 台 CNode、3 箱的時候再加 CNode 會更快嗎？','不會，瓶頸已經是 SSD 機箱頻寬。'],['什麼時候會撞到 fabric？','CNode 與機箱都加到總能力超過 fabric 上限時；示範裡是 400 GB/s。']],
+ mis:['「可以分開加 = 加什麼都會變快」——只有加到瓶頸那一項才有效。']},
+{key:[`額外負擔 = P ÷ D：白皮書例子 146+4 ≈ ${ec}%；DBox-HA 36+4 ≈ ${ec2}%；RAID 6 的 8+2 = 25%；三副本 = 200%。`,'任何 P 塊不見都能算回來；每塊放在不同的 SSD。','邊界：條帶越寬、重建要讀的塊越多；「可承受 P 個單位」的單位是 SSD、控制卡還是整箱，依配置不同，不能混為一談。'],
+ ask:[['為什麼 VAST 可以用這麼寬的條帶？','所有 CNode 共享所有 SSD，重建可以由很多 CNode 一起算。'],['146+4 和 36+4 哪個比較安全？','都可承受 4 塊壞掉；差在空間代價與重建成本，以及「塊」對應的故障單位。']],
+ mis:['「校驗少 = 不安全」——安全性看可承受幾塊壞掉（P），不看占比。']},
+{key:[`示範：1,000 TB raw。銷售算法 raw × 3 = 3,000 TB；保守估計（縮減 1.5、扣 ${ec}% 校驗與 23% 保留）≈ ${u.toLocaleString('en-US')} TB。`,'縮減比取決於資料：文字、原始量測資料縮得多；已壓縮影片、加密檔幾乎不縮。官方 3:1 是全球平均（廠商宣稱）。','採購時要扣：校驗、metadata、快照、重建餘裕；高可用不等於備份或異地災難復原。'],
+ ask:[['資料全是已壓縮的影片，可用容量會比 raw 多還是少？','少：縮減比 1，再扣掉保護與保留。'],['保留比例 23% 從哪來？','示範比例：帳本 3%、快照 10%、重建餘裕 10%；各環境要自己定。']],
+ mis:['「raw × 縮減比就是能用的容量」——這是上限，不是可用容量。']},
+{key:['讀與寫走同一套櫃檯＋共用倉庫；差別全在寫入多了保險箱（SCM 寫入緩衝）與背景整理。','主機要等的站數一樣是四站；寫入的第五站在回覆之後。','驗收：讀取測大檔、小檔、剛寫入的資料；寫入測持續寫入、p99、與讀取同時發生。'],
+ ask:[['為什麼「剛寫入的資料」要特別測讀取？','它可能還在緩衝、尚未整理，路徑和已整理到容量 flash 的資料不同。']],mis:[]},
+{key:['八個驗收項目：GPU 是否等資料、穩態寫入、小檔與帳本、混合負載、故障恢復、多租戶、多站點、成本。','常聽到的說法都要拆開解讀：獨立擴充 ≠ 加了就快；全域共享 ≠ 單一故障域；線性擴充與縮減率要自己驗。','三句話：櫃檯不記東西；寫入先進保險箱再整理；容量與速度的宣稱都要自己驗。'],
+ ask:[['目前公開資料足夠核定採購規模嗎？','不夠：還缺目標版本、硬體與交換器清單、部署規模、協定支援矩陣、故障域設計、授權、資料集特徵與實測。']],mis:[]}]})();
+const notesHTML=i=>{const n=NOTES[i];const w=t=>esc(t).replace(/⚠/g,'<span class="warn">⚠</span>');return `<div class="nk">重點</div><ul>${n.key.map(k=>`<li>${w(k)}</li>`).join('')}</ul>${n.ask.length?`<div class="nk">問問自己</div><ul class="qa">${n.ask.map(a=>`<li><details><summary>${esc(a[0])}</summary><div class="ans">→ ${esc(a[1])}</div></details></li>`).join('')}</ul>`:''}${n.mis.length?`<div class="nk">常見誤解</div><ul>${n.mis.map(m=>`<li>${esc(m)}</li>`).join('')}</ul>`:''}`};
+const aboutHTML=()=>`<h3>主線</h3><p>這套儲存把「處理請求的櫃檯（CNode）」和「放東西的共用倉庫（SSD）」分開，而且每個櫃檯都能直接到每一格；讀取靠這個直接路徑，寫入多了保險箱與背景整理。看懂這一點，就能判斷廠商的擴充、速度、容量宣稱哪些要自己驗。</p>
+<h3>範例</h3><table><tr><th>範例</th><th>內容</th><th>用途</th></tr><tr><td>A</td><td>一次讀取</td><td>主線：共享一切帶來的直接路徑</td></tr><tr><td>B</td><td>一次寫入</td><td>對照：同一套架構，多了保險箱與背景整理</td></tr></table>
+<h3>本筆記 vs 真實</h3><table><tr><th>項目</th><th>本筆記</th><th>真實</th></tr><tr><td>元件角色、讀寫流程、metadata 與保護機制</td><td>依官方文件（research.md 第 2、4、5、8 節）</td><td>同；版本差異需對照目標版本</td></tr><tr><td>叢集大小、每台能力、fabric 上限（步驟 8）</td><td>示範設定（${C.DEMO.cnodes} 台 CNode、${C.DEMO.dboxes} 箱；${C.DEMO.cnodeGBs}／${C.DEMO.dboxGBs}／${C.DEMO.fabricGBs} GB/s）</td><td>依硬體與網路，需實測</td></tr><tr><td>寫入緩衝大小與速度（步驟 5）</td><td>示範：100 單位、進出速度可調</td><td>依 SCM 容量與背景整理能力</td></tr><tr><td>縮減比與保留比例（步驟 10）</td><td>示範：3:1 為廠商宣稱的機隊平均；保留 23% 為示範</td><td>用自己的資料測</td></tr><tr><td>櫃檯、倉庫、走道、保險箱、帳本</td><td>為了說明採用的比喻</td><td>正式名稱見各步驟說明</td></tr></table>
+<h3>數值來源總覽</h3><table><tr><th>類別</th><th>步驟</th></tr><tr><td>官方文件的事實</td><td>1、2、4、6、7 的流程與元件；9 的 146+4、36+4</td></tr><tr><td>依公式計算（core.js）</td><td>3（轉送機率）、5（緩衝水位）、8（瓶頸）、9（額外負擔）、10（可用容量）</td></tr><tr><td>示範設定</td><td>5、8、10 的參數；所有圖的機箱數量與線路</td></tr><tr><td>研究判斷</td><td>3、6、8、9、10 的「邊界」卡；11、12 的解讀</td></tr></table>
+<h3>需要在實機確認的地方（⚠）</h3><ul><li>目標 VAST OS 版本的協定支援矩陣與 EBox／CNode 混用支援。</li><li>寫入緩衝容量與背景整理的實際速度（決定穩態寫入）。</li><li>自己資料的縮減比，以及快照、保留比例的實際配置。</li><li>故障域：一組條帶的「塊」對應 SSD、DNode 還是整箱。</li></ul>
+<h3>建議閱讀流程（約 35 分鐘）</h3><table><tr><th>時間</th><th>內容</th></tr><tr><td>0–8 分</td><td>步驟 1–3：先認識櫃檯、走道、倉庫，再看兩種機箱，最後玩「各管各的 vs 共享一切」的轉送機率。</td></tr><tr><td>8–18 分</td><td>步驟 4–7：切換範例 A／B 看讀寫路徑；步驟 5 把「進」拉超過「出」看保險箱滿掉；步驟 6 按停機；步驟 7 調協定數。</td></tr><tr><td>18–28 分</td><td>步驟 8–10：拉 CNode 到 12 台看瓶頸換成 SSD；按三種條帶預設；按「銷售算法」與「保守估計」比較容量。</td></tr><tr><td>28–35 分</td><td>步驟 11–12：比較表與驗收清單；回頭看「常聽到的說法」。</td></tr></table>
+<h3>延伸：真實系統還多了什麼</h3><ul><li><b>資料縮減的細節</b>：相似度縮減（similarity）與全域壓縮字典放在 SCM，是縮減比的來源之一，但對已壓縮資料無效。</li><li><b>DataBase、DataEngine、DataSpace</b>：同一個 element store 上的資料表、事件處理與跨站點命名空間，本筆記未展開（research.md 第 6 節）。</li><li><b>GPU 端的路徑</b>：NFS over RDMA、GPUDirect Storage 讓資料不經過 CPU 進 GPU 記憶體；與儲存網路的接法見 DGX B300 的三套網路。</li><li><b>多站點</b>：DataSpace 的寫入租約與一致性，牽涉 WAN 延遲與衝突處理。</li></ul>
+<h3>來源</h3><ul><li>${esc(SRC)}</li><li>${L('VAST AI OS White Paper',U.wp)}（讀寫流程、SCM 寫入緩衝、交易、146+4 與 36+4）</li><li>${L('DASE：How It Works',U.dase)}（獨立擴充、east-west 宣稱、3:1 縮減宣稱）</li><li>${L('Cluster Concepts and Terminology',U.term)}（CNode、CBox、DBox、DNode、EBox、Element Store、View、VMS）</li><li>${L('Mixing CNodes and EBoxes（2025-05-29）',U.ebox)}</li><li>${L('True Shared-Everything Architecture（2026-05-13）',U.share)}（多協定示範、element 超集合）</li><li>${L('Metadata Indexing',U.meta)}（metadata 位置、ACID、無 DRAM 寫入快取）</li></ul><div class="small muted">來源核對日期：2026-12-09；均為廠商第一手資料，非獨立評測。</div>`;
+
+/* ---------- 框架 ---------- */
+const stage=$('#stage'),readout=$('#readout');
+function buildStepper(){const gs=[];STEPS.forEach((s,i)=>{let g=gs[gs.length-1];if(!g||g.n!==s.g){g={n:s.g,it:[]};gs.push(g)}g.it.push(i)});
+  $('#stepper').innerHTML=gs.map(g=>`<div class="sg"><span class="gl">${g.n}</span><div class="bs">${g.it.map(i=>`<button class="sb" data-i="${i}" title="${esc(STEPS[i].t)}">${i+1}</button>`).join('')}</div></div>`).join('');
+  $('#stepper').style.display='flex';$('#stepper').style.gap='18px';$$('.sb').forEach(b=>b.onclick=()=>{b.blur();go(+b.dataset.i)})}
+function fit(sc){const c=$('.content',sc),fb=$('.fitbox',sc);if(!c)return;c.style.transform='none';const cw=c.offsetWidth,ch=c.offsetHeight,cs=getComputedStyle(sc);
+  const aw=sc.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),ah=sc.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
+  const z=Math.max(.35,Math.min(1.25,aw/cw,ah/ch));c.style.transform=`scale(${z})`;fb.style.width=cw*z+'px';fb.style.height=ch*z+'px'}
+function render(dir){const st=STEPS[S.step];stops.splice(0).forEach(f=>f());readout.classList.remove('on');
+  $$('.scene',stage).forEach(o=>{$$('[id]',o).forEach(e=>e.removeAttribute('id'));o.classList.add(dir<0?'exit-right':'exit-left');setTimeout(()=>o.remove(),620*S.spd)});
+  $('#sn').textContent='步驟 '+(S.step+1)+' / '+STEPS.length;$('#st').textContent=st.t;
+  $('#iobar').innerHTML=`<div class="iob"><div class="c i"><span class="lab">輸入</span><span class="v">${st.io[0]}</span></div><div class="c f">${st.io[1]}</div><div class="c o"><span class="lab">輸出</span><span class="v">${st.io[2]}</span></div></div>`;$('#sf').innerHTML=st.f;$('#sf').style.display=st.f?'':'none';
+  $$('.sb').forEach((b,i)=>{b.classList.toggle('on',i===S.step);b.classList.toggle('done',i<S.step)});
+  
+  const sc=document.createElement('div');sc.className='scene '+(dir===0?'':dir<0?'from-left':'from-right');sc.style.setProperty('--k',dir<0?.45:1);
+  sc.innerHTML=`<div class="fitbox"><div class="content">${st.render()}<div class="src">出處：${st.src}</div></div></div>`;stage.insertBefore(sc,$('#drawer'));
+  $('#dtitle').textContent='步驟 '+(S.step+1)+'　說明';$('#dbody').innerHTML=notesHTML(S.step);
+  $$('[data-d]',sc).forEach(e=>e.style.setProperty('--d',e.dataset.d+'s'));if(st.init)st.init(sc);fit(sc);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>sc.classList.remove('from-left','from-right')));
+  S.busy=true;setTimeout(()=>S.busy=false,dir===0?0:520*S.spd)}
+function go(i){if(S.busy||i<0||i>=STEPS.length||i===S.step)return;const d=i>S.step?1:-1;S.step=i;render(d)}
+
+document.addEventListener('keydown',e=>{if(S.mode==='read')return;const t=e.target,rng=t&&t.tagName==='INPUT'&&t.type==='range';
+  if(e.key==='ArrowRight'||e.key==='PageDown'){if(rng&&e.key==='ArrowRight')return;e.preventDefault();go(S.step+1)}
+  else if(e.key==='ArrowLeft'||e.key==='PageUp'){if(rng&&e.key==='ArrowLeft')return;e.preventDefault();go(S.step-1)}
+  else if(e.key==='r'||e.key==='R'){render(0)}
+  else if((e.key===' '||e.key==='Enter')&&t&&(t.tagName==='BUTTON'))e.preventDefault()});
+document.addEventListener('click',e=>{const b=e.composedPath().find(n=>n.tagName==='BUTTON'||(n.tagName==='INPUT'&&n.type==='checkbox'));if(b&&b.blur)setTimeout(()=>b.blur(),0)});
+stage.addEventListener('mouseover',e=>{if(e.composedPath().some(n=>n.id==='drawer'))return;const el=e.composedPath().find(n=>n.dataset&&n.dataset.r);$$('.hl',stage).forEach(x=>x.classList.remove('hl'));if(el){readout.innerHTML=el.dataset.r;readout.classList.add('on');if(!(el instanceof SVGElement))el.classList.add('hl')}});
+function setEx(ex){S.ex=ex;$$('#exseg button').forEach(x=>x.classList.toggle('on',x.dataset.ex===ex));if(S.mode==='read')renderReading();else render(0)}
+$$('#exseg button').forEach(b=>b.onclick=()=>{b.blur();if(b.dataset.ex!==S.ex)setEx(b.dataset.ex)});
+const setSpd=v=>{S.spd=1/v;document.documentElement.style.setProperty('--spd',S.spd)};
+$('#tgShape').onchange=e=>document.body.classList.toggle('noshape',!e.target.checked);
+$('#tgWarn').onchange=e=>document.body.classList.toggle('nowarn',!e.target.checked);
+window.addEventListener('resize',()=>{const sc=$$('.scene',stage).pop();if(sc)fit(sc)});
+document.querySelector('header').addEventListener('mouseover',e=>{const el=e.composedPath().find(n=>n.dataset&&n.dataset.r);if(el){readout.innerHTML=el.dataset.r;readout.classList.add('on')}else readout.classList.remove('on')});
+$('#drawerBtn').onclick=()=>{document.body.classList.toggle('drawer');$('#drawerBtn').textContent=document.body.classList.contains('drawer')?'說明 ◂':'說明 ▸'};
+$('#drawerClose').onclick=()=>{document.body.classList.remove('drawer');$('#drawerBtn').textContent='說明 ▸'};
+$('#aboutBtn').onclick=()=>{$('#abody').innerHTML=aboutHTML();document.body.classList.add('about')};$('#aboutClose').onclick=()=>document.body.classList.remove('about');
+$('#about').addEventListener('click',e=>{if(e.target.id==='about')document.body.classList.remove('about')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){document.body.classList.remove('about','drawer');$('#drawerBtn').textContent='說明 ▸'}});
+function fitFig(fig){const c=$('.content',fig);c.style.transform='none';const cw=c.offsetWidth,ch=c.offsetHeight,aw=fig.clientWidth,z=Math.min(1,aw/cw);c.style.transform=`scale(${z})`;fig.style.height=ch*z+14+'px'}
+function renderReading(){const R=$('#reading');stops.splice(0).forEach(f=>f());R.innerHTML=STEPS.map((st,i)=>`<div class="rsec" id="r${i+1}"><div class="rg">${esc(st.g)}</div><h2><span class="sn" style="color:var(--acc);font-size:13px;margin-right:10px">步驟 ${i+1}</span>${esc(st.t)}</h2>
+   <div class="row ac g14" style="flex-wrap:wrap;margin-bottom:4px"><div class="iob"><div class="c i"><span class="lab">輸入</span><span class="v">${st.io[0]}</span></div><div class="c f">${st.io[1]}</div><div class="c o"><span class="lab">輸出</span><span class="v">${st.io[2]}</span></div></div>${st.f?`<span class="sf">${st.f}</span>`:''}</div>
+   <div class="rfig"><div class="content">${st.render()}<div class="src">出處：${st.src}</div></div></div><div class="notes">${notesHTML(i)}</div></div>`).join('')+`<div class="rsec" id="rabout"><h2>關於這份筆記</h2><div class="notes">${aboutHTML()}</div></div>`;
+  $$('.rsec',R).forEach((sec,i)=>{if(i<STEPS.length){const fig=$('.rfig',sec);$$('[data-d]',fig).forEach(e=>e.style.setProperty('--d','0s'));if(STEPS[i].init)STEPS[i].init(fig);fitFig(fig)}});readout.classList.remove('on')}
+function setMode(m){S.mode=m;document.body.classList.toggle('reading',m==='read');document.body.classList.remove('drawer');$('#drawerBtn').textContent='說明 ▸';$$('#modeseg button').forEach(b=>b.classList.toggle('on',b.dataset.mode===m));
+  if(m==='read'){renderReading();location.hash='reading';const sec=$('#r'+(S.step+1));if(sec){const R=$('#reading');R.scrollTop=sec.offsetTop-R.offsetTop}}else{$('#reading').innerHTML='';if(location.hash==='#reading')history.replaceState(null,'',location.pathname);render(0)}}
+$$('#modeseg button').forEach(b=>b.onclick=()=>{b.blur();if(b.dataset.mode!==S.mode)setMode(b.dataset.mode)});
+$('#reading').addEventListener('scroll',()=>{const R=$('#reading'),secs=$$('.rsec',R);let best=0;secs.forEach((sec,i)=>{if(i<STEPS.length&&sec.offsetTop-R.offsetTop<=R.scrollTop+R.clientHeight*.35)best=i});S.step=best;$$('.sb').forEach((b,i)=>{b.classList.toggle('on',i===S.step);b.classList.toggle('done',i<S.step)})});
+$('#reading').addEventListener('mouseover',e=>{const el=e.composedPath().find(n=>n.dataset&&n.dataset.r);if(el){readout.innerHTML=el.dataset.r;readout.classList.add('on')}else readout.classList.remove('on')});
+window.addEventListener('resize',()=>{if(S.mode==='read')$$('.rfig').forEach(fitFig)});
+let sp=1;
+S.mode='guide';buildStepper();$$('#exseg button')[0].classList.add('on');setSpd(sp);if(location.hash==='#reading')setMode('read');else render(0);
+window.addEventListener('hashchange',()=>{const want=location.hash==='#reading'?'read':'guide';if(want!==S.mode)setMode(want)});
+</script>
+</body>
+</html>

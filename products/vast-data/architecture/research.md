@@ -1,15 +1,17 @@
 ---
 title: VAST Data 架構研究：DASE 與 AI 資料平台
 created: 2026-10-21
-updated: 2026-10-21
-verified: 2026-10-21
+updated: 2026-12-09
+verified: 2026-12-09
 status: research-note
 tags: [vast-data, dase, storage, ai-infrastructure]
 ---
 
 # VAST Data 架構研究
 
-查證日期：2026-10-21。範圍：VAST Data，非 Vast.ai。本文以公開官方文件為依據，未取得設備進行實測；verified 表示已核對所列來源，不代表所有功能均經實測或適用所有版本。沒有作出採購或架構採用決策。
+首次查證 2026-10-21，2026-12-09 重新核對全部來源並補充。範圍：VAST Data，非 Vast.ai。本文以公開官方文件為依據，未取得設備進行實測；verified 表示已核對所列來源，不代表所有功能均經實測或適用所有版本。沒有作出採購或架構採用決策。
+
+閱讀方式：[導覽頁（12 步互動）](vast-data-architecture.html) 把本文的讀寫路徑、擴充、容量估算與多協定共享做成逐步出場的圖與可調參數的探索區，給完全外行的讀者；本文是事實與出處的來源，`core.js` 是導覽頁數字與公式的來源（其中的流量、延遲、容量為示範設定，不是實測）。
 
 ## 1. 研究摘要
 
@@ -21,6 +23,7 @@ VAST 的核心是 DASE（Disaggregated Shared Everything）：將處理邏輯與
 
 | 元件 | 角色 | 理解重點 |
 | --- | --- | --- |
+| CBox | 裝四個 CNode 的伺服器機箱 | 只是包裝單位 |
 | CNode | 執行 VAST OS 的伺服器／容器 | 處理請求與資料服務；與用戶端 GPU 計算節點不同 |
 | DBox | 含 SSD 與 NVMe-oF 控制元件的儲存機箱 | 提供持久媒體與存取路徑 |
 | DNode | DBox 內的 NVMe-oF 控制卡 | 不應把 DNode 與整個 DBox 畫上等號 |
@@ -29,7 +32,7 @@ VAST 的核心是 DASE（Disaggregated Shared Everything）：將處理邏輯與
 | View | 暴露 Element Store 路徑的配置 | 指定存取協定及相關安全設定 |
 | VMS | VAST Management Service | 管理叢集 |
 
-來源：[官方術語文件，標記 5.4，2026-02-04 更新](https://kb.vastdata.com/documentation/docs/vast-cluster-concepts-and-terminology)。協定和功能支援仍需對照目標版本。
+來源：[官方術語文件](https://kb.vastdata.com/documentation/docs/vast-cluster-concepts-and-terminology)（2026-12-09 重新核對：已有 5.5 版頁面，CNode 的定義改稱執行「VAST AI OS」軟體；EBox 定義為同時執行 CNode 容器與 DNode 容器、把自身的 SCM 與 hyperscale flash SSD 提供給叢集所有 CNode）。協定和功能支援仍需對照目標版本。
 
 ```text
 應用程式／GPU 訓練與推論主機
@@ -61,13 +64,13 @@ EBox 把運算與 SSD 放進同一台伺服器，但其 CNode 不獨占本機 SS
 2. **寫入：**先將資料放入受保護的持久寫入緩衝，更新 metadata 後確認寫入。
 3. **背景整理：**將緩衝內容縮減、編碼並寫入容量 flash，更新指標，再回收緩衝空間。
 
-緩衝不是只存在 DRAM 的暫存。持續寫入仍需要背景處理能追上輸入速度。metadata 使用交易式更新；並行寫入仍有鎖與故障協調機制。
+緩衝不是只存在 DRAM 的暫存：白皮書寫明 CNode 收到寫入後先寫到兩顆 SCM SSD 上的寫入緩衝才回覆，CNode 不在 DRAM 快取寫入與 metadata 更新；資料縮減在回覆之後才做，全域壓縮字典也放在 SCM。持續寫入仍需要背景處理能追上輸入速度。metadata 使用交易式更新；並行寫入仍有鎖與故障協調機制。
 
 **研究判斷：**短時間測速可能主要測到緩衝能力。應測長時間穩態寫入、背景整理與讀取同時發生時的尾延遲。新寫入資料的讀取也應列入測試，不能只測已整理到容量層的資料。
 
 ## 5. Metadata 與「無狀態」的精確意義
 
-官方將名稱、ACL、鎖等 metadata 放在共享非揮發媒體，以鏡像及分散結構維護一致來源；交易需要完整套用或不套用。[Metadata Indexing](https://www.vastdata.com/features/metadata-indexing)
+官方將名稱、ACL、鎖等 metadata 放在共享非揮發媒體，以鏡像及分散結構維護一致來源；交易需要完整套用或不套用，因此宣稱開機後不需 fsck 或 journal 重播。[Metadata Indexing](https://www.vastdata.com/features/metadata-indexing)。架構頁更進一步宣稱「讀寫期間沒有任何兩個處理器需要互相溝通」，並以此主張消除鎖、快取與 metadata 一致性的 east-west 流量。[DASE 概覽](https://www.vastdata.com/platform/how-it-works)
 
 **研究判斷：**CNode 無狀態指重要持久狀態沒有被綁死在某台 CNode，不能推導為沒有程序記憶體、連線或所有協調都消失。一般架構概覽對「無 east-west traffic」的描述，應與白皮書中的鎖處理一起閱讀；不宜解讀為任意負載、任何故障期間都完全沒有節點間通訊。
 
@@ -82,7 +85,7 @@ EBox 把運算與 SSD 放進同一台伺服器，但其 CNode 不獨占本機 SS
 | DataEngine | 事件驅動的函數與資料處理 |
 | DataSpace | 跨站點資料存取與命名空間 |
 
-來源：[官方白皮書](https://www.vastdata.com/whitepaper)。本文將服務名稱作為概念分層，實際版本可用性與授權需另核對。
+來源：[官方白皮書](https://www.vastdata.com/whitepaper)（2026-12-09 版另列 SyncEngine、InsightEngine、AgentEngine 為執行引擎；官方沿革：DASE 2016、Universal Storage 2019、AI Data Platform 2023、VAST AI Operating System 2025）。本文將服務名稱作為概念分層，實際版本可用性與授權需另核對。
 
 同一份資料以不同協定使用，是平台的一項重點：官方示範 S3 上傳、NFS 處理、SMB 讀取同一底層資料。[共享架構說明](https://www.vastdata.com/blog/vasts-datastore-and-the-case-for-true-shared-everything-architecture)
 
@@ -104,7 +107,7 @@ EBox 把運算與 SSD 放進同一台伺服器，但其 CNode 不獨占本機 SS
 
 ## 8. 資料保護與容易誤讀的宣稱
 
-VAST 使用 erasure coding、資料縮減與 metadata 保護。實際可承受的故障取決於機箱型態與保護配置，不能把 SSD、DNode、整箱與機櫃故障混為一談。[官方白皮書](https://www.vastdata.com/whitepaper)
+VAST 使用 erasure coding、資料縮減與 metadata 保護。白皮書舉的條帶例子是 146 資料 + 4 校驗（額外負擔約 2.7%），DBox-HA 配置為 36 + 4（約 10%）；架構頁宣稱全球機隊的相似度縮減加權平均為 3:1。實際可承受的故障取決於機箱型態與保護配置，不能把 SSD、DNode、整箱與機櫃故障混為一談。[官方白皮書](https://www.vastdata.com/whitepaper)、[DASE 概覽](https://www.vastdata.com/platform/how-it-works)
 
 | 常見說法 | 研究時應如何解讀 |
 | --- | --- |
@@ -142,13 +145,13 @@ VAST 使用 erasure coding、資料縮減與 metadata 保護。實際可承受�
 
 ## 11. 來源與適用限制
 
-所有來源於 2026-10-21 存取；以下均為供應商第一手資料，並非獨立評測。
+所有來源於 2026-10-21 首次存取、2026-12-09 重新核對；以下均為供應商第一手資料，並非獨立評測。
 
 1. [VAST AI OS White Paper](https://www.vastdata.com/whitepaper)：架構、讀寫、交易與保護；動態頁面，內容有版本及配置差異。
 2. [DASE：How It Works](https://www.vastdata.com/platform/how-it-works)：設計原則；效能及成本描述包含行銷主張。
-3. [Cluster Concepts and Terminology](https://kb.vastdata.com/documentation/docs/vast-cluster-concepts-and-terminology)：官方術語，5.4 標記。
+3. [Cluster Concepts and Terminology](https://kb.vastdata.com/documentation/docs/vast-cluster-concepts-and-terminology)：官方術語；2026-12-09 已有 5.5 版頁面（直接以程式抓取會被導向 docs.vastdata.com，需用瀏覽器開）。
 4. [Mixing CNodes and EBoxes](https://www.vastdata.com/blog/mixing-cnodes-eboxes-power-future-ai-infrastructure)：2025-05-29；頁面明示可能過時。
 5. [True Shared-Everything Architecture](https://www.vastdata.com/blog/vasts-datastore-and-the-case-for-true-shared-everything-architecture)：2026-05-13；共享資料及跨協定示範。
 6. [Metadata Indexing](https://www.vastdata.com/features/metadata-indexing)：metadata 與交易一致性。
 
-相關研究：[AIDMS 推論路由器](../../aidms/architecture/inference-router/research.md)。
+相關研究：[AIDMS 推論路由器](../../aidms/architecture/inference-router/research.md)、[DGX B300 的三套網路](../../../topics/ai-infrastructure/dgx-b300-network/index.html)（儲存網路那一側怎麼接）。

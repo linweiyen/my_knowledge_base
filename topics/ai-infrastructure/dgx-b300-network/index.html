@@ -1,0 +1,17 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DGX B300 的三套網路</title><style>body{font-family:Segoe UI,Microsoft JhengHei,sans-serif;max-width:900px;margin:50px auto;padding:20px;line-height:1.9;background:#f5f8fc;color:#172033}a{color:#1756b9}article{padding:25px;background:white;border-radius:16px;margin-bottom:18px}table{border-collapse:collapse;width:100%;font-size:.95em}th,td{border:1px solid #e4e9f2;padding:6px 10px;text-align:left;vertical-align:top}th{background:#f6f8fc}.nav a{margin-right:14px}.meta{color:#64748b;font-size:.9em}</style></head><body>
+<div class="nav"><a href="../../../index.html">知識庫首頁</a><a href="../index.html">AI 基礎設施</a></div>
+<h1>DGX B300 的三套網路：前端、儲存、後端</h1>
+<p class="meta">建立 2026-12-08・來源核對 2026-12-08・未實測。示範配置為本筆記設計，不對應任何實際環境。</p>
+<article><h2>閱讀方式</h2>
+<ul><li><a href="dgx-b300-network.html"><b>導覽頁</b></a>：12 步互動，逐步畫出一台 DGX 怎麼接上三個網路；有說明抽屜、閱讀模式與「關於」頁。</li>
+<li><a href="research.md"><b>research.md</b></a>：事實、出處、示範配置表與判斷（單一來源）。</li></ul></article>
+<article><h2>核心結論</h2>
+<table><tr><th>網路</th><th>網卡與埠</th><th>線數</th><th>編址</th><th>用途</th></tr>
+<tr><td>後端（運算）</td><td>8 張 ConnectX-8，每張 2 × 400G</td><td>16</td><td>每條線一個 /31，第 3 層路由</td><td>GPU ↔ GPU 的 RDMA（RoCEv2）</td></tr>
+<tr><td>儲存</td><td>2 張 BlueField-3 的 P1</td><td>2</td><td>各自一個 IP</td><td>讀寫儲存叢集，MTU 9000／9216</td></tr>
+<tr><td>前端</td><td>2 張 BlueField-3 的 P2</td><td>2</td><td>LACP bond0，一個 IP</td><td>使用者存取服務，經防火牆</td></tr></table>
+<p>一台 DGX：20 條 400G 線、3 個一般 IP、16 個點對點 IP；四台機器規則一樣，只有編號在變。後端靠 PFC＋ECN＋CNP 做到不掉封包。</p></article>
+<article><h2>待解問題</h2><ul><li>大型叢集的 rail-optimized 與 spine 分層。</li><li>DCQCN 參數調校與監看項目。</li><li>儲存端多路徑（nconnect、GPUDirect Storage）的實際設定。</li></ul>
+<h2>相關研究</h2><ul><li><a href="../../../products/vast-data/architecture/index.html">VAST Data 架構研究</a></li><li><a href="../../../products/aidms/architecture/hgx-b300/aidms-hgx-b300.html">AIDMS × HGX B300</a></li><li><a href="../../../products/gpu/b300-vs-rtx-pro-6000/pro6000_vs_b300.html">B300 vs RTX PRO 6000</a></li></ul></article>
+<p class="meta">來源檔：research.md（事實與出處）、core.js（數字與公式）、notes.js 與 guide.src.html（導覽頁劇本）。重產：<code>python _tools/step-guide/build.py topics/ai-infrastructure/dgx-b300-network dgx-b300-network.html</code></p>
+</body></html>

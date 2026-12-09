@@ -1,0 +1,8 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AIDMS 的共享儲存存取</title><style>body{font-family:Segoe UI,Microsoft JhengHei,sans-serif;max-width:900px;margin:50px auto;padding:20px;line-height:1.9;background:#f5f8fc;color:#172033}a{color:#1756b9}article{padding:25px;background:white;border-radius:16px;margin-bottom:18px}.meta{color:#64748b;font-size:.9em}</style></head><body>
+<a href="../../../../index.html">知識庫首頁</a>
+<h1>AIDMS 的共享儲存存取：Pod 怎麼讀到 VAST／NetApp 上的資料</h1>
+<p class="meta">待研究事項・建立 2026-12-09・未查證、未實測、未決策（status: draft）</p>
+<article><h2>摘要</h2><p>Pod 的儲存流量走哪個介面由節點路由決定，不在容器裡設；權限分儲存端匯出規則與檔案層 UID 兩道。做法有靜態掛載（PoC）與 CSI 動態供應（產品化）兩條；走 CSI 時 AIDMS 要新增 PVC 生命週期、Pod 掛 PVC、UID 對應、配額顯示等功能，並只對 PVC／StorageClass 講話、不綁廠牌。Pod 要直接用 BF3 儲存埠、RDMA 或 GPUDirect Storage，必須先整合 NVIDIA Network Operator；沒有它只有主機層 mount 能走儲存埠，且只有 TCP NFS。</p>
+<p><a href="research.md">research.md</a>（含兩條做法的比較表與待查證清單）</p></article>
+<article><h2>相關研究</h2><ul><li><a href="../../../../topics/ai-infrastructure/dgx-b300-network/index.html">DGX B300 的三套網路</a></li><li><a href="../../../vast-data/architecture/index.html">VAST Data 架構研究</a></li><li><a href="../../architecture/inference-router/index.html">AIDMS 推論路由器設計</a></li></ul></article>
+</body></html>

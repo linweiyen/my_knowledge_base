@@ -6,42 +6,91 @@
   <meta name="description" content="知識庫研究入口">
   <title>知識庫｜研究入口</title>
   <style>
-    :root { --ink:#172033; --muted:#64748b; --line:#e4e9f2; --paper:#f6f8fc; --blue:#2563eb; --blue-soft:#eaf1ff; --violet:#7c3aed; --amber:#d97706; --rose:#e11d48; font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI","Noto Sans TC",sans-serif; }
+    :root { --ink:#172033; --muted:#64748b; --line:#e4e9f2; --paper:#f6f8fc; --blue:#2563eb; --blue-soft:#eaf1ff; --violet:#7c3aed; --amber:#d97706; --rose:#e11d48; --teal:#0f766e; font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI","Noto Sans TC",sans-serif; }
     * { box-sizing:border-box; }
+    html { scroll-padding-top:70px; }
     body { margin:0; color:var(--ink); background:radial-gradient(circle at 85% -10%,#e7efff 0,transparent 36rem),var(--paper); }
     a { color:inherit; text-decoration:none; }
-    .shell { max-width:1180px; margin:0 auto; padding:32px 22px 70px; }
-    .hero { display:flex; align-items:end; justify-content:space-between; gap:24px; padding:24px 0 38px; }
-    .kicker { color:var(--blue); font-size:.75rem; font-weight:800; letter-spacing:.16em; text-transform:uppercase; }
-    h1 { margin:8px 0 10px; font-size:clamp(2.1rem,5vw,4.1rem); letter-spacing:-.055em; line-height:.98; }
-    .intro { max-width:640px; color:var(--muted); font-size:1.05rem; line-height:1.75; margin:0; }
-    .hero-link { white-space:nowrap; color:var(--blue); font-weight:750; border-bottom:1px solid #a8c1ff; padding-bottom:3px; }
-    .stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-bottom:46px; }
-    .stat { background:rgba(255,255,255,.75); border:1px solid var(--line); border-radius:16px; padding:18px 20px; box-shadow:0 7px 24px rgba(44,62,96,.06); }
-    .stat strong { display:block; font-size:1.75rem; letter-spacing:-.04em; }
-    .stat span { color:var(--muted); font-size:.86rem; }
-    .collection { margin:0 0 40px; }
-    .section-heading { display:flex; align-items:center; gap:10px; margin-bottom:14px; }
-    .section-heading h2 { margin:0; font-size:1.16rem; letter-spacing:-.02em; }
-    .section-dot { width:9px; height:9px; border-radius:50%; background:var(--blue); box-shadow:0 0 0 5px var(--blue-soft); }
-    .section-count { color:var(--muted); font-size:.82rem; margin-left:4px; }
-    .violet .section-dot { background:var(--violet); box-shadow:0 0 0 5px #f0e9ff; }
-    .amber .section-dot { background:var(--amber); box-shadow:0 0 0 5px #fff1d8; }
-    .rose .section-dot { background:var(--rose); box-shadow:0 0 0 5px #ffe7ee; }
-    .card-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
-    .card { min-height:218px; display:flex; flex-direction:column; background:rgba(255,255,255,.9); border:1px solid var(--line); border-radius:18px; padding:19px 19px 17px; box-shadow:0 9px 28px rgba(44,62,96,.07); transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease; }
-    .card:hover { transform:translateY(-3px); border-color:#bed0f4; box-shadow:0 14px 34px rgba(44,62,96,.13); }
-    .card-top { display:flex; justify-content:space-between; color:var(--muted); }
-    .eyebrow { font-size:.72rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase; }
-    .arrow { color:var(--blue); font-size:1.25rem; line-height:.8; }
-    .card h3 { margin:16px 0 9px; font-size:1.08rem; line-height:1.35; letter-spacing:-.018em; }
-    .card h3 a:hover { color:var(--blue); }
-    .card p { color:var(--muted); font-size:.9rem; line-height:1.65; margin:0; }
-    .tags { display:flex; flex-wrap:wrap; gap:6px; margin-top:auto; padding-top:16px; }
-    .tags span { color:#52617a; background:#f1f4f9; border-radius:999px; padding:4px 8px; font-size:.72rem; }
+    .shell { max-width:1080px; margin:0 auto; padding:28px 22px 70px; }
+
+    .hero { display:flex; align-items:end; justify-content:space-between; gap:24px; padding:16px 0 26px; }
+    .kicker { color:var(--blue); font-size:.72rem; font-weight:800; letter-spacing:.16em; text-transform:uppercase; }
+    h1 { margin:6px 0 8px; font-size:clamp(2rem,4.5vw,3.4rem); letter-spacing:-.05em; line-height:1; }
+    .intro { max-width:620px; color:var(--muted); font-size:1rem; line-height:1.7; margin:0; }
+    .hero-meta { text-align:right; color:var(--muted); font-size:.82rem; line-height:1.9; white-space:nowrap; }
+    .hero-meta a { color:var(--blue); font-weight:700; border-bottom:1px solid #a8c1ff; }
+    .hero-meta strong { color:var(--ink); font-size:1.05rem; }
+
+    .bar { position:sticky; top:0; z-index:5; display:flex; align-items:center; gap:14px; margin:0 -22px 22px; padding:10px 22px; background:rgba(246,248,252,.92); backdrop-filter:blur(10px); border-bottom:1px solid var(--line); }
+    .bar nav { display:flex; flex-wrap:wrap; gap:4px 2px; flex:1; min-width:0; }
+    .bar nav a { font-size:.8rem; font-weight:650; color:#3b4a63; padding:5px 9px; border-radius:999px; }
+    .bar nav a:hover { background:#fff; color:var(--blue); }
+    .bar nav a.on { background:var(--ink); color:#fff; }
+    .bar nav a.on:hover { background:var(--ink); color:#fff; }
+    .group-title.hide, .recent.hide { display:none; }
+    .bar nav .sep { color:#c3cbd8; padding:5px 2px; font-size:.8rem; }
+    .search { position:relative; flex:0 0 240px; }
+    .search input { width:100%; font:inherit; font-size:.86rem; padding:8px 30px 8px 12px; border:1px solid var(--line); border-radius:10px; background:#fff; color:var(--ink); outline:none; }
+    .search input:focus { border-color:#9fb8f5; box-shadow:0 0 0 3px var(--blue-soft); }
+    .search .hint { position:absolute; right:10px; top:50%; transform:translateY(-50%); color:#9aa6b8; font-size:.72rem; pointer-events:none; }
+    .nohit { display:none; color:var(--muted); padding:30px 0; }
+    body.filtering .nohit.show { display:block; }
+
+    .recent { margin:0 0 30px; padding:14px 16px; background:rgba(255,255,255,.75); border:1px solid var(--line); border-radius:14px; }
+    .recent h2 { margin:0 0 8px; font-size:.78rem; font-weight:800; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+    .recent ul { list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:6px 18px; }
+    .recent li { font-size:.88rem; }
+    .recent li a:hover { color:var(--blue); }
+    .recent time { color:var(--muted); font-size:.76rem; margin-left:6px; font-variant-numeric:tabular-nums; }
+
+    .group-title { margin:34px 0 12px; font-size:.78rem; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); }
+    .collection { margin:0 0 26px; background:rgba(255,255,255,.88); border:1px solid var(--line); border-radius:16px; box-shadow:0 9px 28px rgba(44,62,96,.06); overflow:hidden; }
+    .collection.hide { display:none; }
+    .section-heading { display:flex; align-items:baseline; gap:10px; padding:15px 20px 12px; border-bottom:1px solid var(--line); }
+    .section-heading h2 { margin:0; font-size:1.08rem; letter-spacing:-.02em; display:flex; align-items:center; gap:9px; }
+    .section-dot { width:9px; height:9px; border-radius:50%; background:var(--blue); box-shadow:0 0 0 4px var(--blue-soft); flex:none; }
+    .violet .section-dot { background:var(--violet); box-shadow:0 0 0 4px #f0e9ff; }
+    .amber .section-dot { background:var(--amber); box-shadow:0 0 0 4px #fff1d8; }
+    .rose .section-dot { background:var(--rose); box-shadow:0 0 0 4px #ffe7ee; }
+    .teal .section-dot { background:var(--teal); box-shadow:0 0 0 4px #dcf5f1; }
+    .section-count { color:var(--muted); font-size:.8rem; }
+    .section-scope { color:var(--muted); font-size:.84rem; flex:1; min-width:0; }
+    .section-link { color:var(--blue); font-size:.8rem; font-weight:700; white-space:nowrap; }
+    .section-link:hover { text-decoration:underline; }
+
+    .rows { list-style:none; margin:0; padding:0; }
+    .row { display:grid; grid-template-columns:118px minmax(0,1fr) auto; gap:4px 14px; align-items:baseline; padding:11px 20px; border-top:1px solid #eef2f8; }
+    .row:first-child { border-top:0; }
+    .row:hover { background:#f9fbff; }
+    .row.hide { display:none; }
+    .sub { color:var(--muted); font-size:.74rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase; padding-top:2px; }
+    .row h3 { margin:0; font-size:.98rem; font-weight:650; line-height:1.4; letter-spacing:-.01em; }
+    .row h3 a:hover { color:var(--blue); }
+    .row p { grid-column:2; margin:1px 0 0; color:var(--muted); font-size:.84rem; line-height:1.55; }
+    .meta { display:flex; align-items:center; gap:6px; white-space:nowrap; }
+    .chip { font-size:.7rem; font-weight:700; padding:3px 8px; border-radius:999px; background:#f1f4f9; color:#52617a; }
+    .chip.draft { background:#fff4e0; color:#9a5b00; }
+    .chip.note { background:#e6f4ea; color:#1e6b3a; }
+    .chip.wip { background:#eaf1ff; color:#1d4ed8; }
+    .chip.accepted { background:#e3f1ff; color:#0b4f9c; }
+    .chip.superseded { background:#f3f4f6; color:#6b7280; text-decoration:line-through; }
+    .chip.legacy { background:#f1f4f9; color:#6b7280; }
+    .chip.guide { background:#efe9ff; color:#5b21b6; }
+    .meta time { color:var(--muted); font-size:.78rem; font-variant-numeric:tabular-nums; min-width:5.6em; text-align:right; }
+
     footer { color:var(--muted); font-size:.8rem; padding-top:35px; }
-    @media (max-width:860px) { .card-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-    @media (max-width:620px) { .shell { padding:22px 15px 55px; } .hero { display:block; padding-bottom:28px; } .hero-link { display:inline-block; margin-top:17px; } .stats { grid-template-columns:1fr; margin-bottom:35px; } .card-grid { grid-template-columns:1fr; } }
+    @media (max-width:760px) {
+      .shell { padding:20px 15px 55px; }
+      .hero { display:block; }
+      .hero-meta { text-align:left; margin-top:12px; white-space:normal; }
+      .bar { margin:0 -15px 18px; padding:8px 15px; flex-wrap:wrap; }
+      .search { flex:1 1 100%; }
+      .section-heading { flex-wrap:wrap; }
+      .row { grid-template-columns:1fr; }
+      .row p { grid-column:1; }
+      .meta { justify-content:flex-start; margin-top:4px; }
+      .meta time { min-width:0; text-align:left; }
+    }
   </style>
 </head>
 <body>
@@ -50,53 +99,137 @@
       <div>
         <div class="kicker">Research knowledge base</div>
         <h1>知識庫</h1>
-        <p class="intro">把 AIDMS、GPU、AI research 與 AI coding 的研究，整理成可以快速閱讀、追溯與交叉連結的入口。</p>
+        <p class="intro">AIDMS、RTX Software Pack、儲存與 GPU 產品，以及 AI 基礎設施、AI coding、AI research 的研究筆記；依分類列出，可用上方搜尋快速定位。</p>
       </div>
-      <a class="hero-link" href="README.md">閱讀 README →</a>
+      <div class="hero-meta">
+        <div><strong>23</strong> 篇研究 · <strong>7</strong> 個分類</div>
+        <div>最後更新 2026-12-09</div>
+        <div><a href="README.md">閱讀 README →</a></div>
+      </div>
     </header>
-    <section class="stats" aria-label="知識庫統計">
-      <div class="stat"><strong>16</strong><span>篇研究 HTML</span></div>
-      <div class="stat"><strong>6</strong><span>個研究主題</span></div>
-      <div class="stat"><strong>1</strong><span>個主要閱讀入口</span></div>
+
+    <div class="bar">
+      <nav aria-label="分類" id="tabs">
+        <a href="#all" data-tab="all" class="on">全部</a>
+        <span class="sep">|</span>
+        <a href="#aidms" data-tab="aidms">AIDMS</a><a href="#rtxpack" data-tab="rtxpack">RTX Software Pack 2.0</a><a href="#vast" data-tab="vast">VAST Data</a><a href="#gpu" data-tab="gpu">GPU</a>
+        <span class="sep">|</span>
+        <a href="#infra" data-tab="infra">AI 基礎設施</a><a href="#coding" data-tab="coding">AI Coding</a><a href="#research" data-tab="research">AI Research</a>
+      </nav>
+      <div class="search"><input id="q" type="search" placeholder="搜尋標題、摘要或標籤…" autocomplete="off"><span class="hint">/</span></div>
+    </div>
+
+    <section class="recent" aria-label="最近更新">
+      <h2>最近更新</h2>
+      <ul>
+        <li><a href="products/aidms/competitors/run-ai/index.html">開源 Run:ai 與 AIDMS 的取代策略</a><time>2026-12-09</time></li>
+        <li><a href="products/aidms/requirements/inference-deploy/index.html">AIDMS 的一鍵部署推論服務</a><time>2026-12-09</time></li>
+        <li><a href="products/aidms/requirements/storage-access/index.html">AIDMS 的共享儲存存取</a><time>2026-12-09</time></li>
+        <li><a href="products/vast-data/architecture/index.html">VAST Data：DASE 與 AI 資料平台</a><time>2026-12-09</time></li>
+        <li><a href="topics/ai-infrastructure/dgx-b300-network/index.html">DGX B300 的三套網路</a><time>2026-12-08</time></li>
+              </ul>
     </section>
-    <section aria-label="研究卡片">
-      <section class="collection blue">
-        <div class="section-heading"><span class="section-dot"></span><h2>AIDMS 產品</h2><span class="section-count">6 篇</span></div>
-        <div class="card-grid">
-          <article class="card"><div class="card-top"><span class="eyebrow">AIDMS 產品</span><span class="arrow">↗</span></div><h3><a href="products/aidms/version-comparison/index.html">AIDMS 1.0 與 2.0 功能比較</a></h3><p>以表格比較兩個版本的系統架構、Job、資源管理與後續規劃。</p><div class="tags"><span>版本比較</span><span>產品功能</span></div></article>
-          <article class="card"><div class="card-top"><span class="eyebrow">AIDMS 產品</span><span class="arrow">↗</span></div><h3><a href="products/aidms/architecture/inference-engineering/aidms-evolution-inference.html">AIDMS 的演進與推論工程定位</a></h3><p>從單機 Docker 到 Kubernetes 多節點，整理 Project、Agent Harness 與推論請求的責任分工。</p><div class="tags"><span>架構</span><span>Inference Engineering</span></div></article>
-          <article class="card"><div class="card-top"><span class="eyebrow">AIDMS 產品</span><span class="arrow">↗</span></div><h3><a href="products/aidms/architecture/gpu-sharing/aidms_mps_mig_full_report.html">AIDMS GPU Sharing Strategy</a></h3><p>比較 NVIDIA MPS 與 MIG，說明彈性共享、硬體隔離與 AIDMS Project 邊界的適用情境。</p><div class="tags"><span>GPU 共享</span><span>MPS / MIG</span></div></article>
-          <article class="card"><div class="card-top"><span class="eyebrow">AIDMS 產品</span><span class="arrow">↗</span></div><h3><a href="products/aidms/architecture/hgx-b300/aidms-hgx-b300.html">AIDMS × Supermicro HGX B300</a></h3><p>說明 HGX B300 的算力如何透過模型、Runtime 與營運能力轉化為企業可用的平台。</p><div class="tags"><span>基礎設施</span><span>HGX B300</span></div></article>
-          <article class="card"><div class="card-top"><span class="eyebrow">AIDMS 產品</span><span class="arrow">↗</span></div><h3><a href="products/aidms/competitors/backend-ai/backend_ai_vs_aidms_table.html">Backend.AI vs AIDMS</a></h3><p>以比較表整理 Backend.AI 與 AIDMS 的產品定位差異。</p><div class="tags"><span>競品</span><span>比較</span></div></article>
-          <article class="card"><div class="card-top"><span class="eyebrow">AIDMS 產品</span><span class="arrow">↗</span></div><h3><a href="products/aidms/architecture/inference-router/index.html">AIDMS 推論路由器設計</a></h3><p>整理 Project 下的推論路由器、LLM Job 管理、固定 endpoint 與自動擴縮流程。</p><div class="tags"><span>推論路由</span><span>llm-d</span></div></article>
-        </div>
-      </section>
-      <section class="collection violet">
-        <div class="section-heading"><span class="section-dot"></span><h2>GPU 研究</h2><span class="section-count">1 篇</span></div>
-        <div class="card-grid">
-          <article class="card"><div class="card-top"><span class="eyebrow">GPU 研究</span><span class="arrow">↗</span></div><h3><a href="products/gpu/b300-vs-rtx-pro-6000/pro6000_vs_b300.html">B300 vs RTX PRO 6000 Blackwell</a></h3><p>從規格、LLM、Omniverse、價格與整機採購情境分析兩種 GPU 平台的選型差異。</p><div class="tags"><span>GPU</span><span>選型分析</span></div></article>
-        </div>
-      </section>
-      <section class="collection amber">
-        <div class="section-heading"><span class="section-dot"></span><h2>AI Coding</h2><span class="section-count">3 篇</span></div>
-        <div class="card-grid">
-          <article class="card"><div class="card-top"><span class="eyebrow">AI Coding</span><span class="arrow">↗</span></div><h3><a href="topics/ai-coding/workflows/real-world-cases/index.html">AI Coding 民間案例研究</a></h3><p>從 MedAI、法律偵探／TLR 出發，對照 Elora 與 Kbag，分析開發證據、專業工作流、成果與營運限制。</p><div class="tags"><span>案例研究</span><span>領域專家</span></div></article>
-          <article class="card"><div class="card-top"><span class="eyebrow">AI Coding</span><span class="arrow">↗</span></div><h3><a href="topics/ai-coding/harness-engineering/overview/ai_harness_engineering_report.html">AI Harness Engineering 與 Context Engineering</a></h3><p>整理 harness engineering 的概念、查核點與生產級 AI agent 的背景、目標與完成定義。</p><div class="tags"><span>Harness</span><span>Context</span></div></article>
-          <article class="card"><div class="card-top"><span class="eyebrow">AI Coding</span><span class="arrow">↗</span></div><h3><a href="topics/ai-coding/tools/claude-code/harness_engineering_of_claude_code.html">Harness Engineering of Claude Code</a></h3><p>分層說明 Claude Code 的代理人鷹架，以及它對工具、流程與執行環境的控制範圍。</p><div class="tags"><span>Claude Code</span><span>Agent</span></div></article>
-        </div>
-      </section>
-      <section class="collection rose">
-        <div class="section-heading"><span class="section-dot"></span><h2>AI Research</h2><span class="section-count">2 篇</span></div>
-        <div class="card-grid">
-          <article class="card"><div class="card-top"><span class="eyebrow">AI Research</span><span class="arrow">↗</span></div><h3><a href="topics/ai-research/evaluation/agent-evaluation/agent_evaluation_methodology_report.html">Agentic AI 的 Agent Evaluation 方法論</a></h3><p>以易懂方式整理 Agent 評估的流程、指標、工具、限制與落地方法。</p><div class="tags"><span>Evaluation</span><span>Agent</span></div></article>
-          <article class="card"><div class="card-top"><span class="eyebrow">AI Research</span><span class="arrow">↗</span></div><h3><a href="topics/ai-research/evaluation/llm-evaluation/llm_evaluation_methodology.html">驗證 Fine-tuned LLM 的方法論</a></h3><p>提出程式結構化比對與 blind LLM-as-judge 的雙層評估架構，降低評估偏差。</p><div class="tags"><span>Evaluation</span><span>Fine-tuning</span></div></article>
-        </div>
-      </section>
-<section class="collection blue"><div class="section-heading"><span class="section-dot"></span><h2>VAST Data</h2><span class="section-count">1 篇</span></div><div class="card-grid"><article class="card"><h3><a href="products/vast-data/architecture/index.html">VAST Data：DASE 與 AI 資料平台</a></h3><p>解析共享資料與 metadata、讀寫流程、EBox，以及 AI 負載的架構取捨與驗證重點。</p><div class="tags"><span>DASE</span><span>AI Storage</span></div></article></div></section>
+
+    <p class="nohit" id="nohit">沒有符合的研究。</p>
+
+    <div class="group-title" data-group="products">產品</div>
+
+    <section class="collection blue" id="aidms">
+      <div class="section-heading"><h2><span class="section-dot"></span>AIDMS</h2><span class="section-count">9 篇</span><span class="section-scope">AI Development Management System：需求、架構、競品與版本比較</span></div>
+      <ul class="rows">
+        <li class="row"><span class="sub">需求</span><h3><a href="products/aidms/requirements/inference-deploy/index.html">AIDMS 的一鍵部署推論服務</a></h3><div class="meta"><span class="chip draft">草稿</span><time>2026-12-09</time></div><p>自封裝 vLLM image 與 NIM／NIM Operator 的差別、不需整合 NIM Operator 的理由、可借鏡的設計與保留 NIM 為 image 類型。</p></li>
+        <li class="row"><span class="sub">需求</span><h3><a href="products/aidms/requirements/storage-access/index.html">AIDMS 的共享儲存存取</a></h3><div class="meta"><span class="chip draft">草稿</span><time>2026-12-09</time></div><p>Pod 怎麼走儲存埠讀到 VAST／NetApp 的資料、權限的兩道關卡、靜態掛載與 CSI／PVC、Network Operator 的前提、AIDMS 要新增的功能。</p></li>
+        <li class="row"><span class="sub">架構</span><h3><a href="products/aidms/architecture/inference-router/index.html">AIDMS 推論路由器設計</a></h3><div class="meta"><span class="chip draft">草稿</span><time>2026-09-10</time></div><p>Project 下的推論路由器、LLM Job 管理、固定 endpoint 與自動擴縮流程（llm-d）。</p></li>
+        <li class="row"><span class="sub">架構</span><h3><a href="products/aidms/architecture/inference-engineering/aidms-evolution-inference.html">AIDMS 的演進與推論工程定位</a></h3><div class="meta"><span class="chip legacy">舊報告</span><time></time></div><p>從單機 Docker 到 Kubernetes 多節點，整理 Project、Agent Harness 與推論請求的責任分工。</p></li>
+        <li class="row"><span class="sub">架構</span><h3><a href="products/aidms/architecture/gpu-sharing/aidms_mps_mig_full_report.html">AIDMS GPU Sharing Strategy</a></h3><div class="meta"><span class="chip legacy">舊報告</span><time></time></div><p>比較 NVIDIA MPS 與 MIG，說明彈性共享、硬體隔離與 AIDMS Project 邊界的適用情境。</p></li>
+        <li class="row"><span class="sub">架構</span><h3><a href="products/aidms/architecture/hgx-b300/aidms-hgx-b300.html">AIDMS × Supermicro HGX B300</a></h3><div class="meta"><span class="chip legacy">舊報告</span><time></time></div><p>HGX B300 的算力如何透過模型、Runtime 與營運能力轉化為企業可用的平台。</p></li>
+        <li class="row"><span class="sub">競品</span><h3><a href="products/aidms/competitors/run-ai/index.html">開源 Run:ai 與 AIDMS 的取代策略</a></h3><div class="meta"><span class="chip draft">草稿</span><time>2026-12-09</time></div><p>Run:ai 整個開源後的四個元件、兩種取代做法（建議內嵌開源元件）、Run:ai 商業版 vs AIDMS v2.2.3 的功能比較表（含優勢與 LLM 推論必要性）、與四個 NVIDIA Operator 的關係、DPU Operator 不實作的理由。</p></li>
+        <li class="row"><span class="sub">競品</span><h3><a href="products/aidms/competitors/backend-ai/backend_ai_vs_aidms_table.html">Backend.AI vs AIDMS</a></h3><div class="meta"><span class="chip legacy">舊報告</span><time></time></div><p>以比較表整理 Backend.AI 與 AIDMS 的產品定位差異。</p></li>
+        <li class="row"><span class="sub">版本比較</span><h3><a href="products/aidms/version-comparison/index.html">AIDMS 1.0 與 2.0 功能比較</a></h3><div class="meta"><span class="chip draft">草稿</span><time>2026-09-23</time></div><p>以表格比較兩個版本的系統架構、Job、資源管理與後續規劃。</p></li>
+      </ul>
     </section>
-    <section class="collection blue"><div class="section-heading"><span class="section-dot"></span><h2>Agent Pack</h2><span class="section-count">3 篇</span></div><div class="card-grid"><article class="card"><div class="card-top"><span class="eyebrow">產品規劃</span><span class="arrow">↗</span></div><h3><a href="products/agent-pack/kick-off/index.html">Agent Pack 產品規劃啟動會議</a></h3><p>RTX Pack 的升級版（RTX Pack 2.0）：Docker 單機 AI 管理產品，涵蓋三種 GPU 配置、模型與 Agent Container，以及初版規劃。</p><div class="tags"><span>HTML 簡報</span><span>Docker</span></div></article><article class="card"><div class="card-top"><span class="eyebrow">產品定位</span><span class="arrow">↗</span></div><h3><a href="products/agent-pack/positioning/index.html">Agent Pack 產品定位：Kick off 討論稿</a></h3><p>比較個人 AI 助理工作站、企業部門套件與部署管理工具，先對齊客戶、價值與交付形式。</p><div class="tags"><span>Kick off</span><span>三個候選方向</span></div></article><article class="card"><div class="card-top"><span class="eyebrow">單機 Agent 管理</span><span class="arrow">↗</span></div><h3><a href="products/agent-pack/repository-review/index.html">Agent Pack 全庫閱讀與單機管理系統研究</a></h3><p>盤點 62 個檔案，釐清部署架構、共享模型路由、資料保存、管理功能缺口與後續驗證。</p><div class="tags"><span>OpenClaw / Hermes</span><span>產品規格</span></div></article></div></section>
-    <footer>最後更新：2026-10-28 · 研究內容仍以各文件中的來源與查證狀態為準。</footer>
+
+    <section class="collection teal" id="rtxpack">
+      <div class="section-heading"><h2><span class="section-dot"></span>RTX Software Pack 2.0</h2><span class="section-count">6 篇</span><span class="section-scope">單機 Docker LLM 推論產品（原稱 Agent Pack）：定位、啟動會議、開發計畫與決策</span><a class="section-link" href="products/agent-pack/index.html">產品入口 →</a></div>
+      <ul class="rows">
+        <li class="row"><span class="sub">開發計畫</span><h3><a href="products/agent-pack/development-plan/index.html">RTX Software Pack 2.0 第一版開發計畫</a></h3><div class="meta"><span class="chip draft">草稿</span><time>2026-11-19</time></div><p>只寫目標與完成定義：範圍、各模組目標、里程碑順序、驗收、風險與 M0 待定事項；做法列於附錄。</p></li>
+        <li class="row"><span class="sub">啟動會議</span><h3><a href="products/agent-pack/kick-off/index.html">RTX Software Pack 2.0 產品規劃啟動會議</a></h3><div class="meta"><span class="chip draft">草稿</span><time>2026-11-03</time></div><p>10 頁簡報：三種 GPU 配置、工作負載與第一版範圍；保留為會議當天版本。</p></li>
+        <li class="row"><span class="sub">決策</span><h3><a href="products/agent-pack/decisions/v1-scope-tui-model-launcher/index.html">第一版縮為 TUI 模型啟動器與 Flowise，不含 Agent</a></h3><div class="meta"><span class="chip accepted">已採用</span><time>2026-11-03</time></div><p>Docker 架構、TUI 模型啟動器、模型服務與 Flowise image；不管理 MPS／MIG。</p></li>
+        <li class="row"><span class="sub">決策</span><h3><a href="products/agent-pack/decisions/pre-integrated-agents-as-images/index.html">預整合 Agent 以驗證過的 Docker image 提供</a></h3><div class="meta"><span class="chip superseded">部分被取代</span><time>2026-10-29</time></div><p>通用 Docker 容器平台＋驗證過的 image 目錄；不納入 NemoClaw／OpenShell。原則保留，範圍由 11-03 決策取代。</p></li>
+        <li class="row"><span class="sub">研究</span><h3><a href="products/agent-pack/repository-review/index.html">Agent Pack 全庫閱讀與單機管理系統研究</a></h3><div class="meta"><span class="chip draft">草稿</span><time>2026-10-29</time></div><p>盤點 62 個檔案，釐清部署架構、共享模型路由、資料保存、管理功能缺口與後續驗證（OpenClaw／Hermes）。</p></li>
+        <li class="row"><span class="sub">定位</span><h3><a href="products/agent-pack/positioning/index.html">Agent Pack 產品定位：Kick off 討論稿</a></h3><div class="meta"><span class="chip draft">草稿</span><time>2026-10-21</time></div><p>比較個人 AI 助理工作站、企業部門套件與部署管理工具；早期定位稿，最新定位以啟動會議為準。</p></li>
+      </ul>
+    </section>
+
+    <section class="collection blue" id="vast">
+      <div class="section-heading"><h2><span class="section-dot"></span>VAST Data</h2><span class="section-count">1 篇</span><span class="section-scope">儲存廠商研究：DASE 架構與 AI 資料平台</span><a class="section-link" href="products/vast-data/index.html">產品入口 →</a></div>
+      <ul class="rows">
+        <li class="row"><span class="sub">架構</span><h3><a href="products/vast-data/architecture/index.html">VAST Data：DASE 與 AI 資料平台</a></h3><div class="meta"><span class="chip note">研究筆記</span><span class="chip guide">導覽頁</span><time>2026-12-09</time></div><p>共享資料與 metadata、讀寫流程、EBox、容量估算，以及 AI 負載的架構取捨；附 12 步導覽頁（一次讀取 vs 一次寫入）。</p></li>
+      </ul>
+    </section>
+
+    <section class="collection violet" id="gpu">
+      <div class="section-heading"><h2><span class="section-dot"></span>GPU</h2><span class="section-count">1 篇</span><span class="section-scope">GPU 產品規格與選型比較</span></div>
+      <ul class="rows">
+        <li class="row"><span class="sub">選型</span><h3><a href="products/gpu/b300-vs-rtx-pro-6000/pro6000_vs_b300.html">B300 vs RTX PRO 6000 Blackwell</a></h3><div class="meta"><span class="chip legacy">舊報告</span><time></time></div><p>從規格、LLM、Omniverse、價格與整機採購情境分析兩種 GPU 平台的選型差異。</p></li>
+      </ul>
+    </section>
+
+    <div class="group-title" data-group="topics">主題</div>
+
+    <section class="collection violet" id="infra">
+      <div class="section-heading"><h2><span class="section-dot"></span>AI 基礎設施</h2><span class="section-count">1 篇</span><span class="section-scope">GPU 叢集的網路、儲存與機房</span><a class="section-link" href="topics/ai-infrastructure/index.html">主題入口 →</a></div>
+      <ul class="rows">
+        <li class="row"><span class="sub">網路</span><h3><a href="topics/ai-infrastructure/dgx-b300-network/index.html">DGX B300 的三套網路：前端、儲存、後端</a></h3><div class="meta"><span class="chip note">研究筆記</span><span class="chip guide">導覽頁</span><time>2026-12-08</time></div><p>ConnectX-8 的 /31 點對點與 RoCEv2 無損、BlueField-3 的儲存雙 IP 與前端 bond0；附 12 步導覽頁。</p></li>
+      </ul>
+    </section>
+
+    <section class="collection amber" id="coding">
+      <div class="section-heading"><h2><span class="section-dot"></span>AI Coding</h2><span class="section-count">3 篇</span><span class="section-scope">工具、harness engineering 與工作流</span><a class="section-link" href="topics/ai-coding/index.html">主題入口 →</a></div>
+      <ul class="rows">
+        <li class="row"><span class="sub">工作流</span><h3><a href="topics/ai-coding/workflows/real-world-cases/index.html">AI Coding 民間案例研究</a></h3><div class="meta"><span class="chip wip">進行中</span><time>2026-10-21</time></div><p>從 MedAI、法律偵探／TLR 出發，對照 Elora 與 Kbag，分析開發證據、專業工作流、成果與營運限制。</p></li>
+        <li class="row"><span class="sub">Harness</span><h3><a href="topics/ai-coding/harness-engineering/overview/ai_harness_engineering_report.html">AI Harness Engineering 與 Context Engineering</a></h3><div class="meta"><span class="chip legacy">舊報告</span><time></time></div><p>harness engineering 的概念、查核點與生產級 AI agent 的背景、目標與完成定義。</p></li>
+        <li class="row"><span class="sub">工具</span><h3><a href="topics/ai-coding/tools/claude-code/harness_engineering_of_claude_code.html">Harness Engineering of Claude Code</a></h3><div class="meta"><span class="chip legacy">舊報告</span><time></time></div><p>分層說明 Claude Code 的代理人鷹架，以及它對工具、流程與執行環境的控制範圍。</p></li>
+      </ul>
+    </section>
+
+    <section class="collection rose" id="research">
+      <div class="section-heading"><h2><span class="section-dot"></span>AI Research</h2><span class="section-count">2 篇</span><span class="section-scope">模型、agent、評估、推論與訓練</span></div>
+      <ul class="rows">
+        <li class="row"><span class="sub">評估</span><h3><a href="topics/ai-research/evaluation/agent-evaluation/agent_evaluation_methodology_report.html">Agentic AI 的 Agent Evaluation 方法論</a></h3><div class="meta"><span class="chip legacy">舊報告</span><time></time></div><p>Agent 評估的流程、指標、工具、限制與落地方法。</p></li>
+        <li class="row"><span class="sub">評估</span><h3><a href="topics/ai-research/evaluation/llm-evaluation/llm_evaluation_methodology.html">驗證 Fine-tuned LLM 的方法論</a></h3><div class="meta"><span class="chip legacy">舊報告</span><time></time></div><p>程式結構化比對與 blind LLM-as-judge 的雙層評估架構，降低評估偏差。</p></li>
+      </ul>
+    </section>
+
+    <footer>最後更新：2026-12-09 · 日期為各筆記的 updated；「舊報告」為僅有 HTML、未建立 Markdown 來源的早期報告。研究內容仍以各文件中的來源與查證狀態為準。</footer>
   </main>
+  <script>
+    (function(){
+      var q=document.getElementById('q'),rows=[].slice.call(document.querySelectorAll('.row')),secs=[].slice.call(document.querySelectorAll('.collection')),nohit=document.getElementById('nohit');
+      rows.forEach(function(r){r.dataset.t=r.textContent.replace(/\s+/g,' ').toLowerCase();});
+      function run(){
+        var v=q.value.trim().toLowerCase(),hits=0;
+        document.body.classList.toggle('filtering',!!v);
+        rows.forEach(function(r){var on=!v||r.dataset.t.indexOf(v)>-1;r.classList.toggle('hide',!on);if(on&&!r.closest('.collection').classList.contains('off'))hits++;});
+        secs.forEach(function(s){s.classList.toggle('hide',s.classList.contains('off')||(!!v&&!s.querySelector('.row:not(.hide)')));});
+        nohit.classList.toggle('show',!!v&&hits===0);
+        document.body.classList.toggle('filtering',!!v);
+      }
+      var tabs=[].slice.call(document.querySelectorAll('#tabs a[data-tab]')),cur='all';
+      var groupOf={aidms:'products',rtxpack:'products',vast:'products',gpu:'products',infra:'topics',coding:'topics',research:'topics'};
+      function applyTab(){
+        tabs.forEach(function(t){t.classList.toggle('on',t.dataset.tab===cur);});
+        secs.forEach(function(s){s.classList.toggle('off',cur!=='all'&&s.id!==cur);});
+        [].slice.call(document.querySelectorAll('.group-title')).forEach(function(g){g.classList.toggle('hide',cur!=='all'&&groupOf[cur]!==g.dataset.group);});
+        document.querySelector('.recent').classList.toggle('hide',cur!=='all');
+        run();
+      }
+      tabs.forEach(function(t){t.addEventListener('click',function(e){e.preventDefault();cur=t.dataset.tab;history.replaceState(null,'',cur==='all'?location.pathname:'#'+cur);applyTab();window.scrollTo({top:0});});});
+      var h=location.hash.replace('#','');if(groupOf[h])cur=h;
+      q.addEventListener('input',run);
+      applyTab();
+      document.addEventListener('keydown',function(e){if(e.key==='/'&&document.activeElement!==q){e.preventDefault();q.focus();}if(e.key==='Escape'&&document.activeElement===q){q.value='';run();q.blur();}});
+    })();
+  </script>
 </body>
 </html>
-

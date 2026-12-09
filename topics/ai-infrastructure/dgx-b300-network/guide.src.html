@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>看懂 DGX B300 的 IP 與接線表：一台機器怎麼接上三個網路</title>
+<meta name="claude:search" content="個人知識庫的互動導覽頁，共 12 步，用白話解釋一份 DGX B300 的 IP 與交換器埠位配置：前端 bond0、儲存雙 IP、後端每條線一個 /31、VLAN、MTU、RoCEv2 的 PFC 與 ECN。白底、含示意圖與可調參數的探索區，可切換導覽與閱讀兩種模式。類似互動講義或圖解筆記。">
+<style>
+:root{--acc:#3b6fb6;--ink:#262a30;--mut:#7a828c;--line:#e4e7eb;--spd:1;--teal:rgb(38,128,120);--red:rgb(214,96,77);--amb:rgb(160,110,20);
+  --cfe:#3b6fb6;--cst:rgb(38,128,120);--cbe:rgb(196,140,40);--cbe2:#8a6bb0;--cmg:#9aa3ad;
+  --mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,"Noto Sans Mono CJK TC","Noto Sans TC",monospace}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;color:var(--ink);background:#fff;display:flex;flex-direction:column;overflow:hidden;font-size:14px}
+header{display:flex;align-items:center;gap:16px;padding:6px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+h1{font-size:15px;margin:0;font-weight:700;white-space:nowrap}
+.seg{display:inline-flex;border:1px solid #cfd5dc;border-radius:8px;overflow:hidden}
+.seg button{border:0;background:#fff;padding:4px 10px;font:inherit;font-size:12.5px;cursor:pointer;color:#4a525c;border-right:1px solid #e1e5e9}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--acc);color:#fff}
+.tog{display:inline-flex;align-items:center;gap:5px;font-size:13px;color:#4a525c;cursor:pointer;user-select:none}
+.tog input{accent-color:var(--acc);margin:0}
+.flex1{flex:1}
+#stepper{display:flex;gap:16px;padding:0;overflow-x:auto;min-width:0}
+.sg{display:flex;flex-direction:column;gap:3px;flex:none}
+.sg .gl{font-size:11px;color:#8a9099;white-space:nowrap}
+.sg .bs{display:flex;gap:4px}
+.sb{width:26px;height:26px;border-radius:50%;border:1px solid #d5d9de;background:#fff;font-size:12px;cursor:pointer;color:#59616b;padding:0}
+.sb.done{border-color:#a9bedc;color:var(--acc)}
+.sb.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+#stephead{padding:7px 22px;display:flex;flex-direction:column;gap:5px;border-bottom:1px solid #f1f3f5}
+#stephead .r1{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+#stephead .r2{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+#stephead .sn{color:var(--acc);font-weight:700;font-size:13px;white-space:nowrap}
+#stephead .st{font-size:17.5px;font-weight:700}
+#stephead .sf{background:#f3f4f6;padding:3px 10px;border-radius:5px;font-size:13px;color:#3e454e}
+.iob{display:inline-flex;align-items:center;background:#e9f0f9;border-radius:4px;font-size:13px;height:28px}
+.iob .c{display:flex;gap:7px;padding:0 11px;white-space:nowrap;height:100%;align-items:center}
+.iob .c.f{border-left:1px dashed #b7c7dc;border-right:1px dashed #b7c7dc;color:#5a636e;font-size:12px}
+.iob .lab{font-size:11px;color:#7a8696;font-weight:700}
+.iob .v{color:#1d4f96;font-weight:700}.iob .c.o .v{color:rgb(28,100,94)}
+body.noshape .iob .v{color:transparent;background:repeating-linear-gradient(45deg,#c9d2dd 0 2px,transparent 2px 6px);border-radius:3px}
+#stage{flex:1;position:relative;overflow:hidden;overflow:clip;cursor:default;min-height:0}
+.scene{position:absolute;inset:0;padding:14px 20px 92px;display:flex;justify-content:center;align-items:center;justify-content:safe center;align-items:safe center;overflow:auto;
+  transition:transform calc(.6s * var(--spd,1)) cubic-bezier(.2,.7,.2,1),opacity calc(.5s * var(--spd,1))}
+.scene.from-right{transform:translateX(70px);opacity:0}
+.scene.from-left{transform:translateX(-70px);opacity:0}
+.scene.exit-left{transform:translateX(-70px);opacity:0;pointer-events:none}
+.scene.exit-right{transform:translateX(70px);opacity:0;pointer-events:none}
+.fitbox{position:relative;flex:none}
+.content{position:absolute;left:0;top:0;width:max-content;transform-origin:0 0;display:flex;flex-direction:column;gap:14px}
+#readout{position:absolute;left:18px;right:18px;bottom:10px;min-height:56px;max-height:78px;overflow:hidden;background:#f6f8fb;border:1px solid #dbe3ee;border-radius:10px;padding:8px 14px;font-size:13px;line-height:1.6;color:#2c3440;opacity:0;transition:opacity .15s;pointer-events:none;z-index:30}
+#readout.on{opacity:1}
+#readout b{color:#1d4f96}
+footer{display:flex;align-items:center;gap:10px;padding:7px 18px;border-top:1px solid var(--line);flex-wrap:wrap}
+.btn{border:1px solid #cfd5dc;background:#fff;border-radius:8px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer;color:#3e454e}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.sm{padding:3px 10px;font-size:12.5px}
+.btn.sel{border-color:var(--acc);color:var(--acc);background:#f1f5fb}
+.btn:disabled{opacity:.4;cursor:default}
+#count{font-family:var(--mono);font-size:13px;color:#59616b;min-width:56px;text-align:center}
+.hint{font-size:12px;color:#9aa1a9;margin-left:auto}
+.a{opacity:0;animation-duration:calc(.55s * var(--spd,1));animation-fill-mode:forwards;animation-name:fadeUp;animation-delay:calc(var(--d,0s) * var(--k,1) * var(--spd,1));animation-timing-function:cubic-bezier(.2,.7,.2,1)}
+.a.fade{animation-name:fadeIn}.a.pop{animation-name:pop}
+.a.draw{animation-name:draw;animation-duration:calc(.7s * var(--spd,1));stroke-dasharray:1}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes pop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+@keyframes draw{from{stroke-dashoffset:1;opacity:1}to{stroke-dashoffset:0;opacity:1}}
+.row{display:flex}.col{display:flex;flex-direction:column}.ac{align-items:center}.as{align-items:flex-start}.jc{justify-content:center}.jb{justify-content:space-between}
+.g4{gap:4px}.g6{gap:6px}.g10{gap:10px}.g14{gap:14px}.g20{gap:20px}.g28{gap:28px}
+.mono{font-family:var(--mono)}.small{font-size:12px}.muted{color:#7a828c}.b{font-weight:700}
+.card{border:1px solid #e1e5e9;border-radius:10px;background:#fff;padding:10px 12px}
+.card .ct{font-size:12px;color:#5f6771;font-weight:600;margin-bottom:6px}
+.chip{display:inline-flex;align-items:center;gap:5px;border:1px solid #cfd5dc;border-radius:14px;padding:3px 10px;font-size:12.5px;background:#fff;white-space:nowrap}
+.chip.ok{border-color:rgba(38,128,120,.55);color:rgb(28,100,94);background:rgba(38,128,120,.07)}
+.chip.bad{border-color:rgba(214,96,77,.6);color:rgb(170,70,55);background:rgba(214,96,77,.07)}
+.chip.mute{color:#7a828c;background:#f5f6f8}
+.chip.acc{border-color:var(--acc);color:var(--acc);background:#f1f5fb}
+.chip.amb{border-color:rgba(196,140,40,.6);color:var(--amb);background:#fff8e8}
+.ok-t{color:rgb(28,110,100)}.bad-t{color:rgb(185,75,58)}.acc-t{color:#1d4f96}.amb-t{color:var(--amb)}
+.grp{border:1px dashed #cdd4dc;border-radius:12px;padding:16px 16px 12px;position:relative}
+.glab{position:absolute;top:-10px;left:12px;background:#fff;padding:0 6px;font-size:12px;color:#5f6771;font-weight:600}
+.src{align-self:stretch;width:0;min-width:100%;border-top:1px solid #e4e7eb;padding-top:7px;font-size:11.5px;color:#8a9099;line-height:1.6}
+.src a{color:#6b87ad}
+.tbl{display:grid;width:max-content;border:1px solid #e1e5e9;border-radius:10px;overflow:hidden;background:#fff}
+.tbl>div{padding:7px 12px;border-bottom:1px solid #eef0f2;display:flex;align-items:center;font-size:13px;gap:6px}
+.tbl .th{background:#f6f7f9;font-size:12px;color:#5f6771;font-weight:600}
+.tbl .rh{font-weight:600;color:#3e454e;background:#fbfcfd}
+.ctrl{display:flex;gap:18px;align-items:center;flex-wrap:wrap;border:1px solid #e1e5e9;border-radius:10px;padding:8px 14px;background:#fafbfc}
+.ctrl label{font-size:13px;color:#3e454e;display:flex;align-items:center;gap:8px}
+.ctrl input[type=range]{width:170px;accent-color:var(--acc)}
+.ctrl .v{font-family:var(--mono);font-size:13px;min-width:44px;color:var(--acc);font-weight:700}
+.stat{display:flex;flex-direction:column;gap:2px;padding:8px 14px;border:1px solid #e1e5e9;border-radius:10px;min-width:170px;background:#fff}
+.stat .l{font-size:12px;color:#5f6771}
+.big-n{font-size:24px;font-weight:700;font-family:var(--mono);line-height:1.15}
+.hl{outline:2.5px solid var(--acc)!important;outline-offset:1px}
+[data-r]{cursor:default}
+.warn{color:var(--amb);font-weight:700;cursor:default}
+body.nowarn .warn{display:none}
+.note{font-size:11.5px;color:#9aa1a9}
+.num{width:20px;height:20px;border-radius:50%;background:#fff;border:1.5px solid var(--acc);color:var(--acc);font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.cell{border:1.5px solid #c6ced8;border-radius:8px;background:#fff;padding:6px 10px;font-size:12.5px;line-height:1.45}
+.cell .k{font-size:11px;color:#7a828c;font-weight:600}
+.cell .v{font-family:var(--mono);font-weight:700;color:#262a30}
+.oct{width:84px;height:46px;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--mono);font-weight:700;font-size:18px;border:1.5px solid #c6ced8}
+.oct.n{background:rgba(59,111,182,.12);border-color:var(--acc)}.oct.h{background:rgba(38,128,120,.12);border-color:var(--teal)}
+.oct small{font-size:10px;font-weight:400;color:#7a828c}
+.bit{width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:12px;border:1px solid #c6ced8;border-radius:4px;background:#fff}
+.bit.diff{background:rgba(214,96,77,.18);border-color:var(--red);font-weight:700}
+.port{width:17px;height:17px;border-radius:3px;border:1px solid #fff;font-size:8.5px;display:flex;align-items:center;justify-content:center;color:#fff;font-family:var(--mono);cursor:default}
+.z-fe{background:var(--cfe)}.z-ebi{background:#7a9c6f}.z-ebe{background:var(--cst)}.z-ds{background:#1d6a63}.z-sp{background:#c9d0d8;color:#59616b}.z-up{background:#8a6bb0}
+.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:#4a525c}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px}
+svg text{font-family:inherit}
+.node{border:1.5px solid #c3cbd5;border-radius:10px;background:#fff;padding:8px 10px;text-align:center}
+.node .nt{font-weight:600;font-size:13px}.node .ns{font-size:11px;color:#7a828c;margin-top:2px}
+.cmp{display:grid;grid-template-columns:170px 330px 330px 230px 110px;width:max-content;border:1px solid #e1e5e9;border-radius:10px;overflow:hidden;background:#fff}
+.cmp>div{padding:7px 12px;border-bottom:1px solid #eef0f2;font-size:12.5px;line-height:1.5;display:flex;align-items:center;gap:6px}
+.cmp .th{background:#f6f7f9;color:#5f6771;font-weight:600;font-size:12px}
+.cmp .rh{background:#fbfcfd;font-weight:600;color:#3e454e}
+#readout{position:fixed;left:18px;right:18px;bottom:10px}
+body.reading #readout{bottom:10px}
+#drawer{position:absolute;top:0;right:0;bottom:0;width:400px;background:#fff;border-left:1px solid #dbe3ee;box-shadow:-6px 0 18px rgba(30,45,70,.08);padding:12px 18px 100px;overflow:auto;z-index:20;transform:translateX(100%);transition:transform .25s;font-size:13.5px;line-height:1.7}
+body.drawer #drawer{transform:none}
+.dh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
+.notes .nk,#drawer .nk{font-size:12px;color:#5f6771;font-weight:700;margin-top:12px}
+.notes ul,#drawer ul{margin:4px 0 0 18px;padding:0}.notes li,#drawer li{margin:3px 0}
+.notes .ans,#drawer .ans{color:#1c655f;padding:2px 0 4px}.notes summary,#drawer summary{cursor:pointer;color:#1d4f96}
+.notes h3{font-size:15px;margin:18px 0 6px}.notes table{border-collapse:collapse;width:100%;font-size:13px;margin:6px 0}.notes th,.notes td{border:1px solid #e1e5e9;padding:5px 9px;vertical-align:top;text-align:left}.notes th{background:#f6f7f9;color:#5f6771;font-weight:600}
+#about{position:fixed;inset:0;background:rgba(30,40,55,.35);z-index:40;display:none;align-items:center;justify-content:center}
+body.about #about{display:flex}
+#about .abox{width:900px;max-height:86vh;overflow:auto;background:#fff;border-radius:12px;padding:18px 26px;font-size:13.5px;line-height:1.7}
+#reading{display:none;flex:1;overflow:auto;padding:0 0 60px}
+body.reading #reading{display:block}
+body.reading #stage,body.reading #stephead,body.reading #stepper,body.reading #drawerBtn{display:none!important}
+.rsec{max-width:1200px;margin:0 auto;padding:26px 24px 10px;border-bottom:1px solid #e4e7eb}
+.rsec .rg{font-size:12px;color:#8a9099}.rsec h2{font-size:19px;margin:2px 0 8px}
+.rsec .rfig{position:relative;overflow:hidden;margin:12px 0;padding-top:14px}
+.rsec .sf{background:#f3f4f6;padding:3px 10px;border-radius:5px;font-size:13px;color:#3e454e}
+.rsec .rfig .content{position:absolute;left:0;top:14px;width:max-content;transform-origin:0 0;display:flex;flex-direction:column;gap:14px}
+.rsec .notes{border:1px solid #e1e5e9;border-radius:10px;padding:8px 18px 12px;background:#fbfcfd}
+body.reading .a{opacity:1;animation:none;transform:none}
+body.reading .a.draw{stroke-dashoffset:0}
+body.reading .scene{display:none}
+@media print{body{overflow:visible;height:auto}#reading{overflow:visible}header,#readout{display:none}.rsec{page-break-inside:avoid}}
+@media (max-height:760px){header{padding:5px 14px}#stephead{padding:5px 18px}#stephead .st{font-size:16px}.scene{padding-bottom:78px}#readout{min-height:46px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>看懂 DGX B300 的 IP 與接線表</h1>
+  <span class="small muted" style="white-space:nowrap">範例</span><div class="seg" id="exseg"><button data-ex="A">A｜DGX-B300-01</button><button data-ex="B">B｜DGX-B300-02</button></div>
+  <span class="small muted" style="white-space:nowrap;margin-left:6px">模式</span><div class="seg" id="modeseg"><button data-mode="guide" class="on">導覽</button><button data-mode="read">閱讀</button></div>
+  <button class="btn sm" id="aboutBtn">關於這份筆記</button>
+  <span class="flex1"></span>
+  <label class="tog"><input type="checkbox" id="tgShape" checked>顯示型別／形狀</label>
+  <label class="tog"><input type="checkbox" id="tgWarn" checked>顯示 ⚠ 需確認</label>
+</header>
+<nav id="stepper" style="padding:6px 18px;border-bottom:1px solid var(--line)"></nav>
+<div id="stephead"><div class="r1"><span class="sn" id="sn"></span><span class="st" id="st"></span><span class="flex1"></span><button class="btn sm" id="drawerBtn">說明 ▸</button></div><div class="r2"><div id="iobar"></div><span class="sf" id="sf"></span></div></div>
+<main id="stage"><aside id="drawer"><div class="dh"><b id="dtitle"></b><button class="btn sm" id="drawerClose">收起 ✕</button></div><div id="dbody"></div></aside></main>
+<section id="reading"></section>
+<div id="about"><div class="abox"><div class="dh"><b style="font-size:16px">關於這份筆記</b><button class="btn sm" id="aboutClose">關閉 ✕</button></div><div id="abody" class="notes"></div></div></div>
+<div id="readout"></div>
+<svg width="0" height="0" style="position:absolute"><defs>
+  <marker id="arG" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9aa3ad"/></marker>
+  <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#f1f3f5"/><line x1="0" y1="0" x2="0" y2="6" stroke="#c9d0d8" stroke-width="2"/></pattern>
+</defs></svg>
+<script>
+/*CORE*/
+</script>
+<script>
+'use strict';
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const C=Core;
+const S={step:0,ex:'A',spd:1,busy:false};
+const stops=[];
+const N=()=>C.NODES[S.ex==='A'?0:1];
+const num=n=>n.toLocaleString('en-US');
+const pct=x=>(x*100).toFixed(1)+'%';
+const W=t=>`<span class="warn" data-r="${esc(t)}">⚠</span>`;
+const arrow=(l='',w=54,d=0)=>`<div class="col ac a fade" data-d="${d}" style="gap:1px;min-width:${w}px;flex:none"><span class="small" style="color:#59616b;white-space:nowrap">${l}</span><svg width="${w}" height="10"><line x1="0" y1="5" x2="${w-2}" y2="5" stroke="#9aa3ad" stroke-width="1.6" marker-end="url(#arG)"/></svg></div>`;
+const col={fe:'#3b6fb6',st:'rgb(38,128,120)',be:'rgb(196,140,40)',be2:'#8a6bb0',mg:'#9aa3ad'};
+const U={nvspec:'https://docs.nvidia.com/dgx/dgxb300-user-guide/introduction-to-dgxb300.html',nvra:'https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-b300-xdr/latest/network-fabrics.html',
+ bf3:'https://docs.nvidia.com/networking/display/BF3DPU/Setting+High-Speed-Port+Link+Type',cvd:'https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cvd-for-data-center-networking-blueprint-for-ai.html',
+ vast:'https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/cisco_aipod_pure.html',era:'https://www.cisco.com/c/en/us/products/collateral/data-center-networking/n9000-gb300-nvl72-era.html',
+ rfc3021:'https://www.rfc-editor.org/rfc/rfc3021',roce:'https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-513/Layer-1-and-Switch-Ports/Quality-of-Service/RDMA-over-Converged-Ethernet-RoCE/'};
+const L=(t,u)=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
+const XL='本筆記的範例配置（示範設計，依 NVIDIA DGX B300 與 Cisco AI POD 參考架構的典型接法；位址與埠位不對應任何實際環境）';
+const sn=t=>STEPS.findIndex(x=>x.t.startsWith(t))+1;
+
+/* ---------- 共用畫圖 ---------- */
+// 一台 DGX 的側視圖：8 顆 GPU＋8 張 CX-8、2 張 BF3（各 2 埠）、BMC
+function dgxSVG(o={}){const n=N(),W=o.w||520,H=o.h||250,x0=14;let g=`<svg width="${W}" height="${H}">`;
+  g+=`<rect x="4" y="4" width="${W-8}" height="${H-8}" rx="14" fill="#f7f8fa" stroke="#c3cbd5" stroke-width="1.5"/><text x="18" y="26" font-size="14" font-weight="700" fill="#262a30">${n.name}</text><text x="${W-14}" y="26" text-anchor="end" font-size="11" fill="#7a828c">8 顆 B300 GPU・8 張 ConnectX-8・2 張 BlueField-3</text>`;
+  for(let k=0;k<8;k++){const x=x0+8+k*60;g+=`<g class="a pop" data-d="${.2+k*.08}" data-r="${esc('<b>GPU '+(k+1)+'</b> 和它專屬的 <b>ConnectX-8</b> 網路卡（簡稱 CX-8）。CX-8 直接用 PCIe 接到 GPU，資料不用經過 CPU。它只做一件事：和別台機器的 GPU 交換資料（後端運算網路）。')}" style="transform-box:fill-box;transform-origin:center"><rect x="${x}" y="40" width="48" height="40" rx="6" fill="rgba(196,140,40,.12)" stroke="${col.be}" stroke-width="1.4"/><text x="${x+24}" y="57" text-anchor="middle" font-size="11" font-weight="700" fill="#262a30">GPU ${k+1}</text><text x="${x+24}" y="72" text-anchor="middle" font-size="9.5" fill="#7a828c">B300</text><rect x="${x+6}" y="86" width="36" height="22" rx="4" fill="#fff" stroke="${col.be}" stroke-width="1.2"/><text x="${x+24}" y="101" text-anchor="middle" font-size="9.5" fill="#262a30">CX-8</text></g>`}
+  if(o.noBf)return g+'</svg>';
+  g+=`<text x="${x0+8}" y="128" font-size="10.5" fill="#7a828c" class="a fade" data-d="1">每顆 GPU 一張 CX-8，一個 800G 的 OSFP 埠；本案設定成 2 × 400G（一條接 Plane-1、一條接 Plane-2）</text>`;
+  const bf=(x,slot,ifs)=>`<g class="a pop" data-d="${1.2+(slot-1)*.3}" style="transform-box:fill-box;transform-origin:center" data-r="${esc('<b>BlueField-3 Slot'+slot+'</b>（簡稱 BF3）：一張卡兩個埠。P1 接儲存網路、P2 接前端網路。它負責 GPU 以外的所有對外連線：使用者連進來、讀寫檔案、管理。')}"><rect x="${x}" y="150" width="200" height="60" rx="8" fill="rgba(59,111,182,.06)" stroke="#9fb0c4" stroke-width="1.4"/><text x="${x+10}" y="168" font-size="12" font-weight="700" fill="#262a30">BlueField-3　Slot${slot}</text>
+    <rect x="${x+12}" y="178" width="84" height="24" rx="5" fill="rgba(38,128,120,.12)" stroke="${col.st}" stroke-width="1.2"/><text x="${x+54}" y="194" text-anchor="middle" font-size="10.5" fill="#262a30">P1　儲存</text>
+    <rect x="${x+104}" y="178" width="84" height="24" rx="5" fill="rgba(59,111,182,.12)" stroke="${col.fe}" stroke-width="1.2"/><text x="${x+146}" y="194" text-anchor="middle" font-size="10.5" fill="#262a30">P2　前端</text></g>`;
+  g+=bf(x0+8,1)+bf(x0+228,2);
+  g+=`<g class="a pop" data-d="1.9" style="transform-box:fill-box;transform-origin:center" data-r="${esc('<b>BMC</b>（基板管理控制器）：機器關機時也能連進去開機、看溫度、裝系統的小電腦。走管理網路 VLAN 20（10.10.20.0/24），IP 規劃不在本筆記範圍。')}"><rect x="${x0+446}" y="150" width="56" height="60" rx="8" fill="#f1f3f5" stroke="#9aa3ad" stroke-width="1.2" stroke-dasharray="4 3"/><text x="${x0+474}" y="178" text-anchor="middle" font-size="11" font-weight="700" fill="#59616b">BMC</text><text x="${x0+474}" y="194" text-anchor="middle" font-size="9.5" fill="#7a828c">管理</text></g>`;
+  return g+'</svg>'}
+
+/* ---------- 步驟 ---------- */
+const STEPS=[
+{g:'一、看懂這張表',t:'一台 DGX B300 有幾個「網路門」：3 種網路、3 種卡',io:['一台 DGX B300 主機','數一數它身上的網路埠','3 種網路、20 條 400G 的線'],f:'前端（人連進來）、儲存（讀寫檔案）、後端（GPU 之間傳資料），各走各的線',
+ src:`DGX B300 的網路卡數量：${L('NVIDIA DGX B300 User Guide',U.nvspec)}（8 張 ConnectX-8、2 張雙埠 BlueField-3）。接線與位址：${XL}。BF3 兩埠分工見 ${L('DGX SuperPOD B300 Network Fabrics',U.nvra)}；CX-8 設成 2 × 400G 的做法見 ${L('Cisco N9000 ERA',U.era)}。圖為示意，卡片位置不代表實際機箱排列。`,
+ render(){const n=N();const cloud=(x,y,w,c,t,s,d,tip)=>`<g class="a pop" data-d="${d}" style="transform-box:fill-box;transform-origin:center" data-r="${esc(tip)}"><rect x="${x}" y="${y}" width="${w}" height="54" rx="27" fill="${c}" fill-opacity=".10" stroke="${c}" stroke-width="1.5"/><text x="${x+w/2}" y="${y+23}" text-anchor="middle" font-size="12.5" font-weight="700" fill="#262a30">${t}</text><text x="${x+w/2}" y="${y+41}" text-anchor="middle" font-size="10.5" fill="#59616b">${s}</text></g>`;
+  const ln=(x1,y1,x2,y2,c,d,wd=2)=>`<path class="a draw" data-d="${d}" pathLength="1" d="M${x1},${y1} C${(x1+x2)/2},${y1} ${(x1+x2)/2},${y2} ${x2},${y2}" fill="none" stroke="${c}" stroke-width="${wd}"/>`;
+  let lines='';for(let k=0;k<8;k++){const x=46+k*60;lines+=ln(x,168,760,96,col.be,2.2+k*.06,1.6)+ln(x,168,760,166,col.be2,2.2+k*.06,1.6)}
+  lines+=ln(76,262,760,236,col.st,3.1)+ln(296,262,760,236,col.st,3.2)+ln(168,262,760,306,col.fe,3.4)+ln(388,262,760,306,col.fe,3.5)+`<path class="a draw" data-d="3.7" pathLength="1" d="M488,270 C488,330 700,376 760,376" fill="none" stroke="${col.mg}" stroke-width="1.6" stroke-dasharray="5 4"/>`;
+  return `<div class="row as g10"><div style="position:relative;width:1100px;height:420px"><div style="position:absolute;left:0;top:60px">${dgxSVG({w:550,h:250})}</div>
+   <svg width="1100" height="420" style="position:absolute;left:0;top:0;pointer-events:none"><g style="pointer-events:auto">${lines}
+   ${cloud(760,70,300,col.be,'後端 Plane-1　be-leaf1','GPU ↔ GPU：8 條 400G，/31 點對點',2.0,'<b>後端運算網路，第 1 個平面</b>：交換器 be-leaf1。八顆 GPU 各自一條 400G 線直接接到它，傳的是訓練或推論時 GPU 之間交換的資料。沒有 VLAN，每條線是一個 /31 的小網段（步驟 '+sn('每條線一個 /31')+'）。')}
+   ${cloud(760,140,300,col.be2,'後端 Plane-2　be-leaf2','同樣 8 條；兩個平面互為備援',2.1,'<b>後端運算網路，第 2 個平面</b>：交換器 be-leaf2。和 Plane-1 一模一樣的另一套，一套壞了另一套還在（dual-plane）。每張 CX-8 的 800G 埠拆成兩條 400G，一條接 Plane-1、一條接 Plane-2。')}
+   ${cloud(760,210,300,col.st,'儲存 VLAN 120　STORAGE','2 條 400G：'+n.stor[0].ip+'、'+n.stor[1].ip,2.9,'<b>儲存網路</b>：DGX 讀寫 儲存系統的檔案（模型權重、訓練資料）走這裡。兩張 BF3 各出一條線，各有自己的 IP，接到 fe-leaf1 與 fe-leaf2。')}
+   ${cloud(760,280,300,col.fe,'前端 VLAN 110　AI_FRONTEND','2 條線綁成 1 個 IP：'+n.fe.ip,3.3,'<b>前端網路</b>：外面的人或系統連進 DGX 用服務走這裡。兩張 BF3 各出一條線，但綁成一個 bond0、一個 IP（步驟 '+sn('bond0')+'）。閘道是防火牆 10.10.110.254。')}
+   ${cloud(760,350,300,col.mg,'管理 VLAN 20　MGMT','BMC；不在本筆記範圍',3.6,'<b>管理網路</b>：BMC 走的網路，和前三個都分開。IP 規劃不在本筆記範圍。')}</g></svg></div>
+  <div class="col g10" style="width:220px"><div class="stat a" data-d="3.9" data-r="每台 DGX 接到交換器的高速線：後端 8 × 2 個平面 = 16 條，加上 BF3 的 4 條，共 20 條 400G。再加 1 條 BMC 的管理線。"><span class="l">一台 DGX 的 400G 線</span><span class="big-n">20 <span class="small muted">條</span></span><span class="note">後端 16＋儲存 2＋前端 2</span></div>
+   <div class="stat a" data-d="4.1" data-r="配置表裡，每台 DGX 占 6 列：BF3 的 4 個埠各 1 列（前端 2 列、儲存 2 列），後端兩個平面各 1 列（一列就代表 8 條線）。"><span class="l">配置表裡每台 DGX 的列數</span><span class="big-n">6 <span class="small muted">列</span></span><span class="note">BF3 4 列＋後端 2 列</span></div>
+   <div class="card a small" data-d="4.3" style="line-height:1.7">為什麼要三套？<br><span class="muted">GPU 之間的資料量最大、最怕延遲，所以獨立一套；人連進來和讀檔案的流量性質不同，也分開，互不干擾。</span></div></div></div>`}},
+
+{g:'一、看懂這張表',t:'拆開一列：15 個欄位各在說什麼',io:['表中的 1 列（15 格）','逐格翻譯成白話','一條線的完整身分證'],f:'一列 ＝ 一條線：從主機的哪個埠，接到哪台交換器的哪個埠，用什麼 IP、什麼規則',
+ src:`欄位內容：${XL}（範例 A 為第 1 台的前端第一列，範例 B 為第 2 台）。「P1 儲存、P2 前端（bond0）」的分工依 NVIDIA 的接法，見 ${L('DGX SuperPOD B300 Network Fabrics',U.nvra)}。`,
+ render(){const n=N(),l=n.fe.legs[0];const F=[['DGX Host',n.name,'哪一台機器'],['GPU Count','8','這台有 8 顆 GPU'],['ConnectX-8 Count','8','8 張 GPU 專用網卡'],['BlueField-3 DPU','BF3 Slot2','這條線從第 2 張 BF3 出來'],
+   ['Interface/Port','Slot2 P2 (Frontend, bond0)｜'+l.ifn,'卡上的第 2 個埠；作業系統叫它 '+l.ifn],['Network Role','AI_FRONTEND_NET','這條線的用途：前端'],['Switch/Fabric','9364D-GX2A ('+l.sw+')','接到哪台交換器'],['Switch Port',l.swport,'交換器的第 '+l.swport.slice(3)+' 號埠'],
+   ['Cable/Optic','QDD-400G-DR4-S=','用哪種光模組（400G）'],['Speed','400G','每秒 4000 億位元'],['VLAN','110','交換器上的第 110 號「樓層」'],['Subnet/IP',n.fe.ip+'/24（bond0 共用）','這條線的 IP 地址'],['Gateway','10.10.110.254 (Firewall)','要出這個網段就找防火牆'],['QoS/MTU','MTU 1500 / normal QoS','封包最大 1500 bytes，一般優先權'],['Notes','BF3 交叉配置（P1 儲存、P2 前端 bond0）；預設 Ethernet','備註：接法依 NVIDIA 指南；這個埠出廠就是 Ethernet']];
+  const tip={0:'一台 DGX 在配置表裡有 6 列，這一格都寫同一個名字。',3:'兩張 BF3 分別叫 Slot1、Slot2。為什麼前端用 Slot2 的 P2、儲存用 Slot1 的 P1？見步驟 '+sn('BF3 交叉')+'。',4:'作業系統給網路埠的名字：ens2f1np1 = 第 2 個插槽（s2）的卡、第 2 個功能（f1）、第 2 個埠（np1）。同一張卡的 P1 是 ens2f0np0。',7:'交換器有 64 個埠，分區使用。E1/1–8 保留給 B300 的前端線，所以第 n 台 DGX 用 E1/n。見步驟 '+sn('VLAN')+'。',8:'QDD-400G-DR4-S 是 Cisco 的 400G 光模組型號：QSFP-DD 接頭、DR4 = 4 條 100G 光纖並行、單模光纖、距離 500 公尺。',10:'VLAN 是把一台實體交換器切成好幾個互不相通的虛擬交換器。110 是前端那一個。',11:'/24 表示前 24 個位元是「網路」、後 8 個位元是「主機」，可容納 254 台。見步驟 '+sn('IP 地址')+'。兩條前端線共用這一個 IP，因為它們綁成了 bond0。',12:'閘道（gateway）是這個網段的出口。要連到別的網段，就把封包交給它。這裡是防火牆，所以進出都受管制。',13:'MTU 是一個封包最多裝幾 bytes。前端用一般的 1500；後端和儲存用 9000 以上的「巨型封包」，見步驟 '+sn('儲存')+'。'};
+  return `<div class="row g10 as" style="flex-wrap:wrap;width:1240px">${F.map((f,k)=>`<div class="cell a" data-d="${.15+k*.18}" style="width:${k===4||k===14?'396px':'190px'}" data-r="${esc('<b>'+f[0]+'</b>　'+f[2]+(tip[k]?'　'+tip[k]:''))}"><div class="k"><span class="num" style="width:16px;height:16px;font-size:10px;margin-right:4px">${k+1}</span>${f[0]}</div><div class="v" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(f[1])}</div><div class="small muted">${f[2]}</div></div>`).join('')}</div>
+  <div class="row g10 ac a fade" data-d="3"><span class="chip acc">一列 ＝ 一條實體的線，從主機的埠到交換器的埠</span><span class="chip">同一台 DGX 的 6 列，只有第 4、5、6、7、8、11、12、14 格不同</span><span class="note">滑鼠移到任一格看解釋；切換範例 A／B 看第 2 台的數字</span></div>`}},
+
+{g:'一、看懂這張表',t:'IP 地址怎麼讀：10.10.110.11/24 是「第 110 棟、第 11 號」',io:['一個 IP 地址＋斜線後的數字','拆成網路部分與主機部分','這個網段有幾個位置、誰是出口'],f:'可用主機數 = 2<sup>(32 − 前綴長度)</sup> − 2（扣掉網路位址與廣播位址；/31 例外）',
+ src:`IP 位址與子網遮罩為網路基礎知識；/31 的兩個主機位址規則見 ${L('RFC 3021',U.rfc3021)}。範例地址：${XL}：10.10.110.(10+n)/24（前端）、10.10.250.8/29（VLAN 250 transit）、10.20.1.0/31（後端）。`,
+ render(){const n=N();return `<div class="row g28 as"><div class="col g10 a" data-d=".2"><div class="small b" style="color:#4a525c">這張配置表裡的前端 IP</div><div class="row g6 ac">${n.fe.ip.split('.').map((o,k)=>`<div class="oct ${k<3?'n':'h'} a pop" data-d="${.3+k*.15}" data-r="${esc(k<3?'<b>網路部分</b>：前 24 個位元（3 個數字）是「哪一個網段」。同一個網段的機器可以直接互相講話，不用經過閘道。':'<b>主機部分</b>：最後 8 個位元是「這個網段裡的第幾號」。1 到 254 可以給機器用；0 是網段本身、255 是廣播。')}">${o}<small>${k<3?'網路':'主機'}</small></div>${k<3?'<span class="muted b">.</span>':''}`).join('')}<span class="mono b a" data-d=".9" style="font-size:18px;margin-left:6px" data-r="<b>/24</b>：斜線後的數字 = 前綴長度 = 前幾個位元是網路部分。24 個位元剛好是前 3 個數字。">/24</span></div>
+   <div class="row g6 a" data-d="1.1" style="margin-top:6px">${[...Array(32)].map((_,i)=>`<span class="bit" style="width:14px;height:16px;font-size:9px;border-color:${i<24?'var(--acc)':'var(--teal)'};background:${i<24?'rgba(59,111,182,.12)':'rgba(38,128,120,.12)'}">${i<24?'N':'H'}</span>`).join('')}</div>
+   <div class="small muted a" data-d="1.2">32 個位元：藍 N = 網路（24 個），綠 H = 主機（8 個）</div>
+   <div class="tbl a" data-d="1.5" style="grid-template-columns:140px 150px 120px 200px"><div class="th">地址</div><div class="th">角色</div><div class="th">主機部分</div><div class="th">說明</div>
+    ${[['10.10.110.0','網路位址','00000000','代表整個網段，不能給機器'],[n.fe.ip,'這台 DGX 的前端',C.bin8(10+n.n),'第 '+(10+n.n)+' 號'],['10.10.110.254','閘道（防火牆）','11111110','出口：要去別的網段就交給它'],['10.10.110.255','廣播位址','11111111','喊一聲全網段都聽到，不能給機器']].map(r=>`<div class="mono b">${r[0]}</div><div>${r[1]}</div><div class="mono small">${r[2]}</div><div class="small">${r[3]}</div>`).join('')}</div></div>
+  <div class="grp a" data-d="1.9" style="width:520px"><span class="glab">探索：前綴長度改了，這個網段能放幾台機器？</span>
+   <div class="ctrl"><label>前綴長度 /<input type="range" id="pfx" min="20" max="32" step="1" value="24"><span class="v" id="pfxv"></span></label></div>
+   <div class="row g6" style="margin-top:8px"><button class="btn sm" data-p="24">/24　這張表的前端與儲存</button><button class="btn sm" data-p="29">/29　VLAN 250 transit</button><button class="btn sm" data-p="31">/31　GPU 的點對點</button></div>
+   <div class="row g10" style="margin-top:10px"><div class="stat" style="flex:1;min-width:0"><span class="l">主機位元</span><span class="big-n" id="hb"></span></div><div class="stat" style="flex:1;min-width:0"><span class="l">可用主機數</span><span class="big-n ok-t" id="hn"></span></div></div>
+   <div class="small" id="hmsg" style="margin-top:8px;line-height:1.7;min-height:66px;color:#3e454e"></div></div></div>`},
+ init(r){const sl=$('#pfx',r),up=()=>{const p=+sl.value,h=32-p,n=C.hosts(p);$('#pfxv',r).textContent=p;$('#hb',r).textContent=h;$('#hn',r).textContent=num(n);
+   $('#hmsg',r).innerHTML=p===31?'<b>/31 很特別</b>：只有 2 個位址，照一般規則扣掉網路與廣播就剩 0 個。RFC 3021 規定點對點的線可以兩個都拿來用——正好一端給 GPU 的網卡、一端給交換器。後端的 8 條線就是這樣（步驟 '+sn('每條線一個 /31')+'）。':p===32?'/32 只有 1 個位址，代表「這一台」本身，常用來當交換器的 loopback。':p===24?'/24：2<sup>8</sup> − 2 = <b>254</b> 台。前端 VLAN 110 目前只用了 4 個（4 台 DGX）；儲存 VLAN 120 用了 72 個。':p===29?'/29：2<sup>3</sup> − 2 = <b>6</b> 台。VLAN 250 的 10.10.250.8/29 是交換器之間的「transit」小網段，只需要幾個位址。':`/${p}：2<sup>${h}</sup> − 2 = <b>${num(n)}</b> 台。前綴越短、主機位元越多、網段越大。`;
+   readout.innerHTML=`可用主機數 = 2<sup>(32 − ${p})</sup> − 2 = 2<sup>${h}</sup> − 2 = ${num(Math.pow(2,h))} − 2 = <b>${num(n)}</b>${p>=31?'（/31、/32 不適用這條公式）':''}`;readout.classList.add('on')};
+  sl.oninput=up;$$('button[data-p]',r).forEach(b=>b.onclick=()=>{sl.value=b.dataset.p;up()});up()}},
+
+{g:'二、前端與儲存：BF3 的四條線',t:'VLAN：一台交換器切成好幾層，每層自己的網段',io:['一台 64 埠的交換器 Nexus 9364D-GX2A','依用途把埠分區、指定 VLAN','前端、儲存各自獨立的網路'],f:'同一個 VLAN 的埠才能直接互通；不同 VLAN 之間要經過閘道（這裡是防火牆）',
+ src:`埠位分區與 VLAN 規劃：${XL}。Nexus 9364D-GX2A 為 64 埠 400G 交換器，見 ${L('Cisco Nexus 9000 AI 白皮書',U.cvd)}。VLAN 的運作為網路基礎知識。`,
+ render(){const n=N();const sw=(name,d)=>`<div class="a" data-d="${d}" style="border:1.5px solid #9fb0c4;border-radius:10px;background:#f8fafd;padding:8px 10px;width:690px"><div class="row jb ac" style="margin-bottom:6px"><b style="font-size:13px">${name}</b><span class="small muted">Nexus 9364D-GX2A・64 埠 400G</span></div>
+   <div style="display:grid;grid-template-columns:repeat(32,17px);gap:3px">${[...Array(64)].map((_,i)=>{const p=i+1,z=C.zoneOf(p),mine=(p===n.n)||(p===40+n.n);return `<div class="port z-${z.c}${mine?' hl':''}" data-p="${p}" data-r="${esc('<b>E1/'+p+'</b>　'+z.t+(p===n.n?'　← 這台 DGX 的前端線（bond0 的一腳）接在這裡':p===40+n.n?'　← 這台 DGX 的儲存線接在這裡':p>=30&&p<=38?'　← 第 '+(p-29)+' 台儲存節點 的儲存埠':''))}">${p}</div>`}).join('')}</div></div>`;
+  return `<div class="row g20 as"><div class="col g10">${sw('fe-leaf1',.2)}${sw('fe-leaf2',.5)}
+   <div class="legend a" data-d=".8">${[['z-fe','E1/1–8 前端（只給 B300）'],['z-ds','E1/41–44 DGX 儲存'],['z-ebe','E1/17–24 儲存節點外部'],['z-ebi','E1/33–40 儲存節點內部'],['z-up','E1/61–62 上行＋vPC'],['z-sp','備用']].map(x=>`<span><i class="${x[0]}"></i>${x[1]}</span>`).join('')}</div>
+   <div class="small muted a" data-d=".9">兩台交換器的分區一模一樣：每台 DGX 都各接一條線到兩台，壞一台不斷線。藍框 = 範例這台 DGX 的埠</div></div>
+  <div class="col g10" style="width:560px"><div class="tbl a" data-d="1.1" style="grid-template-columns:60px 190px 130px 170px"><div class="th">VLAN</div><div class="th">名稱</div><div class="th">網段</div><div class="th">用途</div>
+    ${C.VLANS.map((v,k)=>`<div class="mono b a" data-d="${1.2+k*.15}" style="${v.id===110?'background:rgba(59,111,182,.08)':v.id===120?'background:rgba(38,128,120,.08)':''}" data-r="${esc('<b>VLAN '+v.id+'　'+v.name+'</b>　'+v.use+'　閘道：'+v.gw)}">${v.id}</div><div class="a small" data-d="${1.2+k*.15}">${v.name}</div><div class="a mono small" data-d="${1.2+k*.15}">${v.subnet}</div><div class="a small" data-d="${1.2+k*.15}">${v.use}</div>`).join('')}</div>
+   <div class="card a" data-d="2.3" style="line-height:1.7;font-size:13px"><div class="ct">VLAN 是什麼</div>一台實體交換器，用「編號」把埠分成好幾個互不相通的群組。前端的埠標 110、儲存的埠標 120，兩邊的封包就算在同一台交換器裡也碰不到彼此。要跨 VLAN，封包得先送到閘道（防火牆 .254）再由它轉。<br><span class="muted">VLAN 901 與 902 是 儲存叢集內部用的，不給外面的機器。</span></div>
+   <div class="card a" data-d="2.6" style="line-height:1.7;font-size:13px"><div class="ct">為什麼前端和儲存要分開</div>前端是「人」的流量，要經過防火牆管制；儲存是 DGX 大量讀寫檔案的流量，要用巨型封包（MTU 9216）跑得快。混在一起，前端的小封包會被儲存的大流量塞住。</div></div></div>`}},
+
+{g:'二、前端與儲存：BF3 的四條線',t:'BF3 交叉配置：兩張卡、四個埠、兩台交換器',io:['2 張 BlueField-3（各 P1、P2）','P1 → 儲存，P2 → 前端；兩張卡各接不同的交換器','4 條線、3 個 IP'],f:'Slot1 P1 → fe-leaf1　Slot2 P1 → fe-leaf2　Slot2 P2 → fe-leaf1　Slot1 P2 → fe-leaf2',
+ src:`接法與埠位：${XL}（P1 = Storage、P2 = In-band bond0 依 NVIDIA 的接法）。NVIDIA 參考架構說明儲存與帶內管理各有一對埠、提供平行路徑：${L('DGX SuperPOD B300 Network Fabrics',U.nvra)}。BF3 出廠預設鏈路型態依型號而異、可用 mlxconfig 更改：${L('BlueField-3 Setting High-Speed-Port Link Type',U.bf3)}。`,
+ render(){const n=N(),rows=[{slot:2,port:2,role:'前端',c:col.fe,leg:n.fe.legs[0],ip:n.fe.ip+'/24（bond0）',sw:n.fe.legs[0].sw,sp:n.fe.legs[0].swport,ib:false},{slot:1,port:1,role:'儲存',c:col.st,leg:n.stor[0],ip:n.stor[0].ip+'/24',sw:n.stor[0].sw,sp:n.stor[0].swport,ib:true},{slot:1,port:2,role:'前端',c:col.fe,leg:n.fe.legs[1],ip:n.fe.ip+'/24（bond0）',sw:n.fe.legs[1].sw,sp:n.fe.legs[1].swport,ib:false},{slot:2,port:1,role:'儲存',c:col.st,leg:n.stor[1],ip:n.stor[1].ip+'/24',sw:n.stor[1].sw,sp:n.stor[1].swport,ib:true}];
+  // 幾何：Slot1 在左、Slot2 在右；fe-leaf1 在上、fe-leaf2 在下
+  const px={1:{1:170,2:250},2:{1:430,2:510}},py=230,sy={'fe-leaf1':70,'fe-leaf2':390};
+  const cables=rows.map((r,k)=>{const x=px[r.slot][r.port],y2=sy[r.sw],ex=r.sw==='fe-leaf1'?330+k*40:330+k*40;return `<path class="a draw" data-d="${1.2+k*.35}" pathLength="1" d="M${x},${py+(y2<py?-14:14)} C${x},${(py+y2)/2} ${ex},${(py+y2)/2} ${ex},${y2+(y2<py?22:-22)}" fill="none" stroke="${r.c}" stroke-width="3" data-r="${esc('<b>Slot'+r.slot+' P'+r.port+'（'+r.role+'）</b>　'+r.leg.ifn+' → '+r.sw+' '+r.sp+'　IP '+r.ip+'　光模組 QDD-400G-DR4-S=　PCI '+r.leg.pci+(r.ib?'　⚠ 這個埠出廠預設是 InfiniBand（ibp…），要改成 Ethernet 才能接這台交換器':'　出廠就是 Ethernet'))}"/><text class="a fade" data-d="${1.5+k*.35}" x="${ex+(k<2?-8:8)}" y="${y2<py?y2+40:y2-32}" text-anchor="${k<2?'end':'start'}" font-size="10.5" font-family="var(--mono)" fill="${r.c}" font-weight="700">${r.sp}</text>`}).join('');
+  const swbox=(name,y,d)=>`<g class="a pop" data-d="${d}" style="transform-box:fill-box;transform-origin:center" data-r="${esc('<b>'+name+'</b>　Nexus 9364D-GX2A。兩台是一對（vPC），對 DGX 來說像同一台交換器。')}"><rect x="250" y="${y-22}" width="260" height="44" rx="8" fill="#f8fafd" stroke="#9fb0c4" stroke-width="1.5"/><text x="380" y="${y+5}" text-anchor="middle" font-size="13" font-weight="700" fill="#262a30">${name}</text></g>`;
+  const card=(slot,x,d)=>`<g class="a pop" data-d="${d}" style="transform-box:fill-box;transform-origin:center"><rect x="${x}" y="${py-34}" width="200" height="68" rx="8" fill="rgba(59,111,182,.06)" stroke="#9fb0c4" stroke-width="1.4"/><text x="${x+100}" y="${py-16}" text-anchor="middle" font-size="12" font-weight="700" fill="#262a30">BlueField-3　Slot${slot}</text>
+    <rect x="${px[slot][1]-36}" y="${py-6}" width="72" height="28" rx="5" fill="rgba(38,128,120,.12)" stroke="${col.st}" stroke-width="1.2" data-r="${esc('<b>Slot'+slot+' P1</b>：儲存。作業系統名稱 '+(slot===1?'ens1f0np0':'ens2f0np0')+'。')}"/><text x="${px[slot][1]}" y="${py+12}" text-anchor="middle" font-size="10.5" fill="#262a30">P1 儲存</text>
+    <rect x="${px[slot][2]-36}" y="${py-6}" width="72" height="28" rx="5" fill="rgba(59,111,182,.12)" stroke="${col.fe}" stroke-width="1.2" data-r="${esc('<b>Slot'+slot+' P2</b>：前端，bond0 的一腳。作業系統名稱 '+(slot===1?'ens1f1np1':'ens2f1np1')+'。')}"/><text x="${px[slot][2]}" y="${py+12}" text-anchor="middle" font-size="10.5" fill="#262a30">P2 前端</text></g>`;
+  return `<div class="row g20 as"><svg width="700" height="460">${swbox('fe-leaf1',70,.2)}${swbox('fe-leaf2',390,.4)}<rect class="a fade" data-d=".6" x="100" y="${py-56}" width="500" height="112" rx="12" fill="#f7f8fa" stroke="#c3cbd5" stroke-width="1.5"/><text class="a fade" data-d=".6" x="110" y="${py-40}" font-size="12.5" font-weight="700" fill="#262a30">${n.name}</text>${card(1,110,.7)}${card(2,390,.9)}${cables}
+    <text class="a fade" data-d="2.8" x="30" y="${py+2}" font-size="11" fill="#7a828c">左卡</text><text class="a fade" data-d="2.8" x="630" y="${py+2}" font-size="11" fill="#7a828c">右卡</text></svg>
+  <div class="col g10" style="width:540px"><div class="tbl a" data-d="1" style="grid-template-columns:96px 70px 150px 190px"><div class="th">卡・埠</div><div class="th">用途</div><div class="th">接到</div><div class="th">IP</div>
+    ${rows.map((r,k)=>`<div class="a mono b" data-d="${1.2+k*.35}" style="color:${r.c}">Slot${r.slot} P${r.port}</div><div class="a" data-d="${1.2+k*.35}">${r.role}</div><div class="a mono small" data-d="${1.2+k*.35}">${r.sw} ${r.sp}</div><div class="a mono small" data-d="${1.2+k*.35}">${r.ip}${r.ib?' '+W('出廠預設 InfiniBand（作業系統看到的名字會是 ibp…），要用 mlxconfig 改成 Ethernet，否則接不上以太網交換器。實機要確認。'):''}</div>`).join('')}</div>
+   <div class="card a" data-d="2.7" style="line-height:1.75;font-size:13px"><div class="ct">為什麼要「交叉」</div>每張卡各出一條前端、一條儲存，而且兩張卡接到<b>不同</b>的交換器。這樣不管是<b>一張卡壞掉</b>還是<b>一台交換器壞掉</b>，前端和儲存都還各剩一條線活著。<br>反過來看一台交換器：fe-leaf1 收到的是 Slot2 的前端線＋Slot1 的儲存線；fe-leaf2 收到 Slot1 的前端線＋Slot2 的儲存線。</div>
+   <div class="card a" data-d="3" style="line-height:1.75;font-size:13px"><div class="ct">3 個 IP，不是 4 個</div>兩條前端線綁成 bond0，共用 <b>${n.fe.ip}</b>（下一步）。兩條儲存線各自一個 IP：<b>${n.stor[0].ip}</b>、<b>${n.stor[1].ip}</b>（步驟 ${sn('儲存')}）。</div></div></div>`}},
+
+{g:'二、前端與儲存：BF3 的四條線',t:'bond0：兩條線綁成一條，只用一個 IP',io:['2 條前端線（各 400G）','LACP 把兩條線當成一條邏輯線','1 個 IP、800G、壞一條不斷'],f:'bond0 = Slot2 P2 ＋ Slot1 P2（LACP mode 4）；交換器那端用 vPC 讓兩台看起來像一台',
+ src:`bond0 的組成（Slot2 P2 ens2f1np1 + Slot1 P2 ens1f1np1，LACP mode 4）與交換器端的 vPC：${XL}。Linux bonding 與 LACP（IEEE 802.3ad）為通用技術。流量分配的比例為示意。`,
+ render(){const n=N();return `<div class="row g28 as"><div class="col g10"><svg id="bsvg" width="640" height="330"></svg>
+   <div class="ctrl a" data-d="1.4"><span class="small b" style="color:#4a525c">試試看</span><button class="btn sm" data-cut="0">拔掉 Slot2 P2 → fe-leaf1 的線</button><button class="btn sm" data-cut="1">拔掉 Slot1 P2 → fe-leaf2 的線</button><button class="btn sm" data-cut="-1">全部接回</button></div></div>
+  <div class="col g10" style="width:440px"><div class="row g10"><div class="stat a" data-d=".4" style="flex:1;min-width:0"><span class="l">bond0 的 IP</span><span class="big-n acc-t" style="font-size:20px">${n.fe.ip}</span></div><div class="stat a" data-d=".6" style="flex:1;min-width:0"><span class="l">可用頻寬</span><span class="big-n" id="bbw"></span></div></div>
+   <div class="stat a" data-d=".8" data-r="LACP（Link Aggregation Control Protocol）：主機和交換器兩端互相確認「這兩條線是一組」。之後每個連線依來源與目的的位址算一個雜湊值，決定走哪一條。所以是「不同的連線分散到不同的線」，不是一個連線同時走兩條。"><span class="l">狀態</span><span id="bst" style="font-size:15px;font-weight:700"></span></div>
+   <div class="card a" data-d="1" style="line-height:1.75;font-size:13px"><div class="ct">bond（綁定）是什麼</div>Linux 把兩個實體埠合成一個虛擬埠 <b>bond0</b>，IP 設在 bond0 上。<b>mode 4 = LACP</b>：兩端用協定確認這兩條線屬於同一組，然後把不同的連線分散到兩條線上。一條斷了，所有流量自動走剩下那條，IP 不變、連線不斷。</div>
+   <div class="card a" data-d="1.3" style="line-height:1.75;font-size:13px" data-r="vPC（virtual Port Channel）是 Cisco 讓兩台交換器對外表現成一台的技術。沒有 vPC，LACP 不允許一條線接 A 交換器、另一條接 B 交換器。"><div class="ct">交換器那邊：vPC</div>兩條線接的是<b>兩台不同的</b>交換器（fe-leaf1 E1/${n.n}、fe-leaf2 E1/${n.n}）。一般 LACP 要求兩條線接同一台；Cisco 用 <b>vPC</b> 讓 fe-leaf1 和 fe-leaf2 配成一對，對 DGX 來說就像一台。這就是為什麼交換器也要兩台而且要「配對」。</div>
+   <div class="row"><span class="chip amb" data-r="流量怎麼分到兩條線，取決於連線的位址雜湊；畫面上的分配比例是示意。">流量分配為示意</span></div></div></div>`},
+ init(r){const n=N();let cut=-1;const sv=$('#bsvg',r);
+  const draw=()=>{const legs=n.fe.legs,alive=legs.map((_,k)=>k!==cut),bw=alive.filter(Boolean).length*400;$('#bbw',r).innerHTML=`${bw}G`;$('#bst',r).innerHTML=cut<0?'<span class="ok-t">兩條線都在：連線分散到兩條</span>':'<span class="amb-t">一條線斷了：所有連線走另一條，IP 不變</span>';
+   const sw=(name,y,k)=>`<rect x="420" y="${y-22}" width="200" height="44" rx="8" fill="#f8fafd" stroke="#9fb0c4" stroke-width="1.5"/><text x="520" y="${y+5}" text-anchor="middle" font-size="12.5" font-weight="700">${name}</text><text x="520" y="${y+34}" text-anchor="middle" font-size="10.5" fill="#7a828c" font-family="var(--mono)">E1/${n.n}</text>`;
+   const flows=[0,1,2,3,4,5].map(i=>{const leg=cut<0?i%2:(cut===0?1:0);return {i,leg}});
+   sv.innerHTML=`<rect x="10" y="60" width="300" height="210" rx="12" fill="#f7f8fa" stroke="#c3cbd5" stroke-width="1.5"/><text x="22" y="82" font-size="12.5" font-weight="700">${n.name}</text>
+    <rect x="30" y="120" width="120" height="90" rx="8" fill="rgba(59,111,182,.10)" stroke="#3b6fb6" stroke-width="1.6"/><text x="90" y="146" text-anchor="middle" font-size="13" font-weight="700" fill="#1d4f96">bond0</text><text x="90" y="166" text-anchor="middle" font-size="11" font-family="var(--mono)">${n.fe.ip}</text><text x="90" y="184" text-anchor="middle" font-size="10" fill="#7a828c">LACP mode 4</text>
+    ${legs.map((l,k)=>`<rect x="190" y="${k?190:100}" width="100" height="34" rx="5" fill="${alive[k]?'rgba(59,111,182,.12)':'url(#hatch)'}" stroke="${alive[k]?'#3b6fb6':'#c9d0d8'}" stroke-width="1.2"/><text x="240" y="${k?205:115}" text-anchor="middle" font-size="10.5" fill="${alive[k]?'#262a30':'#9aa1a9'}">Slot${l.slot} P${l.port}</text><text x="240" y="${k?218:128}" text-anchor="middle" font-size="9" font-family="var(--mono)" fill="#7a828c">${l.ifn}</text>
+      <line x1="150" y1="${k?190:150}" x2="190" y2="${k?207:117}" stroke="#9fb0c4" stroke-width="1.4"/>
+      <path d="M290,${k?207:117} C360,${k?207:117} 360,${k?236:94} 420,${k?236:94}" fill="none" stroke="${alive[k]?'#3b6fb6':'#d5dbe2'}" stroke-width="${alive[k]?3:2}" ${alive[k]?'':'stroke-dasharray="6 5"'}/>${alive[k]?'':`<text x="355" y="${k?200:150}" text-anchor="middle" font-size="18" fill="rgb(214,96,77)">✕</text>`}`).join('')}
+    ${sw('fe-leaf1',94)}${sw('fe-leaf2',236)}<text x="520" y="170" text-anchor="middle" font-size="11" fill="#8a6bb0" font-weight="700">vPC 配對</text><line x1="520" y1="116" x2="520" y2="214" stroke="#8a6bb0" stroke-width="1.4" stroke-dasharray="4 3"/>
+    ${flows.map(f=>{const y=f.leg?207:117,yy=f.leg?236:94;return `<circle r="4" fill="#fff" stroke="#3b6fb6" stroke-width="1.6"><animateMotion dur="${2.4*S.spd}s" begin="${f.i*0.4*S.spd}s" repeatCount="indefinite" path="M150,${f.leg?190:150} L190,${y} L290,${y} C360,${y} 360,${yy} 420,${yy}"/></circle>`}).join('')}
+    <text x="20" y="300" font-size="11" fill="#7a828c">小圓點 = 不同的連線（示意）；兩條線都在時輪流分散，斷一條就全走另一條</text>`};
+  $$('button[data-cut]',r).forEach(b=>b.onclick=()=>{cut=+b.dataset.cut;draw()});draw()}},
+
+{g:'二、前端與儲存：BF3 的四條線',t:'儲存網路：兩條線、兩個 IP、巨型封包',io:['2 條儲存線（各 400G）','不綁定：各自一個 IP，MTU 9216','DGX 同時走兩條路讀寫儲存系統'],f:'封包數 = 檔案大小 ÷（MTU − 40）；MTU 越大，封包越少、表頭負擔越小',
+ src:`儲存 IP、埠位、MTU 與 儲存節點的 8 台 × 8 個 IP：${XL}。主機 MTU 9000、交換器 MTU 9216 的搭配見 ${L('Cisco AI POD 部署指南',U.vast)}。「每個 IP 走一個 NFS 連線」為一般做法，實際的多路徑方式依儲存端設定 ${'⚠'}。表頭以 IP＋TCP 共 40 bytes 計，為簡化示意。`,
+ render(){const n=N();return `<div class="row g28 as"><div class="col g10"><svg width="620" height="250">
+   <rect class="a fade" data-d=".1" x="10" y="40" width="240" height="170" rx="12" fill="#f7f8fa" stroke="#c3cbd5" stroke-width="1.5"/><text class="a fade" data-d=".1" x="22" y="62" font-size="12.5" font-weight="700">${n.name}</text>
+   ${n.stor.map((s,k)=>`<g class="a pop" data-d="${.3+k*.3}" style="transform-box:fill-box;transform-origin:center" data-r="${esc('<b>Slot'+s.slot+' P1</b>　'+s.ifn+'　IP '+s.ip+'/24　→ '+s.sw+' '+s.swport+'　主機名 '+s.host+'　MTU 9216（巨型封包）')}"><rect x="40" y="${80+k*60}" width="180" height="44" rx="6" fill="rgba(38,128,120,.10)" stroke="${col.st}" stroke-width="1.4"/><text x="52" y="${98+k*60}" font-size="11" font-weight="700">Slot${s.slot} P1</text><text x="52" y="${114+k*60}" font-size="11" font-family="var(--mono)" fill="#1c655f">${s.ip}</text></g>
+     <path class="a draw" data-d="${.9+k*.3}" pathLength="1" d="M220,${102+k*60} C300,${102+k*60} 300,${80+k*90} 380,${80+k*90}" fill="none" stroke="${col.st}" stroke-width="3"/><text class="a fade" data-d="${1.2+k*.3}" x="300" y="${90+k*75}" text-anchor="middle" font-size="10.5" font-family="var(--mono)" fill="#1c655f">${s.swport}</text>
+     <rect class="a pop" data-d="${1+k*.3}" x="380" y="${60+k*90}" width="110" height="40" rx="8" fill="#f8fafd" stroke="#9fb0c4" stroke-width="1.4"/><text class="a fade" data-d="${1+k*.3}" x="435" y="${84+k*90}" text-anchor="middle" font-size="11.5" font-weight="700">${s.sw}</text>`).join('')}
+   <path class="a draw" data-d="1.8" pathLength="1" d="M490,80 C530,80 530,125 560,125" fill="none" stroke="${col.st}" stroke-width="2"/><path class="a draw" data-d="1.8" pathLength="1" d="M490,170 C530,170 530,125 560,125" fill="none" stroke="${col.st}" stroke-width="2"/>
+   <g class="a pop" data-d="2" style="transform-box:fill-box;transform-origin:center" data-r="${esc('<b>儲存叢集</b>：8 台儲存節點，每台在 VLAN 120 有 8 個 IP（10.10.120.1–.64），接在兩台交換器的 E1/17–24。DGX 讀檔案時，可以同時對多個 IP 開連線分散負載。')}"><rect x="560" y="95" width="56" height="60" rx="8" fill="rgba(38,128,120,.12)" stroke="${col.st}" stroke-width="1.4"/><text x="588" y="121" text-anchor="middle" font-size="11" font-weight="700">儲存</text><text x="588" y="137" text-anchor="middle" font-size="9.5" fill="#59616b">8 台節點</text></g>
+   <text class="a fade" data-d="2.2" x="12" y="238" font-size="11" fill="#7a828c">兩條線各自一個 IP，不綁 bond：儲存用戶端自己同時用兩條路，壞一條就少一半速度，不會斷</text></svg>
+   <div class="card a" data-d="2.3" style="line-height:1.75;font-size:13px;width:620px"><div class="ct">為什麼儲存不綁 bond、前端卻綁</div>前端要的是「一個 IP 永遠連得到」，綁 bond 最簡單。儲存要的是「兩條線同時全速用」：bond 的 LACP 是依連線分散，一個大檔案的連線只會走一條；給兩個 IP，儲存軟體可以對兩個 IP 各開連線、真正把兩條線都塞滿 ${W('這是常見做法與推論；這裡只定義了 IP 與埠位，儲存端實際的多路徑方式要看 NFS 掛載參數。')}</div></div>
+  <div class="grp a" data-d="1.2" style="width:470px"><span class="glab">探索：巨型封包（Jumbo Frame）差多少</span>
+   <div class="ctrl" style="flex-direction:column;align-items:stretch;gap:8px"><label class="jb">要傳的檔案<input type="range" id="fsz" min="0" max="4" step="1" value="2"><span class="v" id="fszv" style="min-width:70px"></span></label>
+    <div class="row g6"><button class="btn sm" data-m="1500">MTU 1500（前端）</button><button class="btn sm sel" data-m="9000">MTU 9000（DGX 主機）</button></div></div>
+   <div class="row g10" style="margin-top:10px"><div class="stat" style="flex:1;min-width:0"><span class="l">要切成幾個封包</span><span class="big-n" id="pk"></span></div><div class="stat" style="flex:1;min-width:0"><span class="l">表頭占的比例</span><span class="big-n" id="oh"></span></div></div>
+   <div id="pkbar" style="margin-top:10px;height:26px;border:1px solid #e1e5e9;border-radius:6px;overflow:hidden;display:flex"></div>
+   <div class="small" style="margin-top:8px;line-height:1.7;color:#3e454e">每個封包都要帶 40 bytes 的「信封」（IP＋TCP 表頭）。封包越大，信封的比例越小，交換器和網卡要處理的封包數也少六倍。<br><b>主機 9000、交換器 9216</b>：交換器設得比主機大一點，是留空間給 VLAN 標籤等額外欄位，免得剛好塞不下。</div></div></div>`},
+ init(r){const sizes=[[1e6,'1 MB'],[1e7,'10 MB'],[1e8,'100 MB'],[1e9,'1 GB'],[1e10,'10 GB']];let mtu=9000;const sl=$('#fsz',r);
+  const up=()=>{const [b,t]=sizes[+sl.value],p=C.packets(b,mtu),o=C.overhead(mtu),p15=C.packets(b,1500);$('#fszv',r).textContent=t;$('#pk',r).textContent=num(p);$('#oh',r).textContent=pct(o);
+   $$('button[data-m]',r).forEach(x=>x.classList.toggle('sel',+x.dataset.m===mtu));const seg=Math.min(60,mtu===1500?60:10);$('#pkbar',r).innerHTML=[...Array(seg)].map(()=>`<div style="flex:1;border-right:1px solid #fff;background:${mtu===1500?'rgba(59,111,182,.35)':'rgba(38,128,120,.35)'}"></div>`).join('');
+   const p90=C.packets(b,9000);readout.innerHTML=`封包數 = ${num(b)} ÷ (${mtu} − 40) = ${num(b)} ÷ ${mtu-40} ≈ <b>${num(p)}</b> 個　　表頭比例 = 40 ÷ ${mtu} = <b>${pct(o)}</b>　　（MTU 1500 要 ${num(p15)} 個，MTU 9000 只要 ${num(p90)} 個，差 ${(p15/p90).toFixed(1)} 倍）`;readout.classList.add('on')};
+  sl.oninput=up;$$('button[data-m]',r).forEach(b=>b.onclick=()=>{mtu=+b.dataset.m;up()});up()}},
+
+{g:'三、後端：GPU 之間的高速公路',t:'後端運算網路：8 顆 GPU、8 張 CX-8、兩個平面',io:['8 張 ConnectX-8（各 800G，設成 2 × 400G）','每張卡一條線到 Plane-1、一條到 Plane-2','16 條 400G 線，接到 2 台交換器'],f:'相鄰兩顆 GPU 共用交換器的一個 800G 埠（DR8 光模組拆成 2 × 400G）',
+ src:`接法、埠位與光模組：${XL}。ConnectX-8 設成 2 × 400G、雙平面避免單點故障：${L('Cisco N9000 ERA',U.era)}。「rail」的概念（各台機器的同號 GPU 接同一台交換器）：${L('Cisco AI/ML 資料中心藍圖',U.cvd)}。本案只有 4 台 DGX、兩台後端交換器，每台交換器接全部 GPU，rail 的分法在這裡等於「平面」 ${'⚠'}。`,
+ render(){const n=N();const PY={1:0,2:190};const plane=(p,y,c,d)=>{const b=n.be[p-1];return `<g class="a pop" data-d="${d}" style="transform-box:fill-box;transform-origin:center" data-r="${esc('<b>'+b.sw+'（Plane-'+p+'）</b>　BGP ASN '+b.asn+'。這台 DGX 的 8 顆 GPU 用這台交換器的 '+b.ports[0]+'–'+b.ports[3]+' 四個 800G 埠，每個埠拆成 /1 和 /2 兩條 400G。')}"><rect x="780" y="${y}" width="290" height="170" rx="10" fill="${c}" fill-opacity=".08" stroke="${c}" stroke-width="1.5"/><text x="900" y="${y+24}" font-size="13" font-weight="700">${b.sw}　Plane-${p}</text><text x="900" y="${y+42}" font-size="10.5" fill="#59616b">ASN ${b.asn}</text>
+    ${b.ports.map((pt,k)=>`<g data-r="${esc('<b>'+b.sw+' '+pt+'</b>　一個 800G 的 OSFP-DR8 埠，拆成 '+pt+'/1 → GPU '+(2*k+1)+'、'+pt+'/2 → GPU '+(2*k+2)+'。')}"><rect x="790" y="${y+14+k*36}" width="98" height="30" rx="5" fill="#fff" stroke="${c}" stroke-width="1.2"/><text x="839" y="${y+26+k*36}" text-anchor="middle" font-size="9.5" font-family="var(--mono)">${pt}</text><text x="839" y="${y+38+k*36}" text-anchor="middle" font-size="9" fill="#7a828c">/1 GPU ${2*k+1}　/2 GPU ${2*k+2}</text></g>`).join('')}
+    <text x="900" y="${y+74}" font-size="10" fill="#59616b">800G 埠拆 2 × 400G</text><text x="900" y="${y+104}" font-size="10" fill="#59616b">GPU 端 IP（偶數）</text><text x="900" y="${y+118}" font-size="10" font-family="var(--mono)" fill="#262a30">${b.gpu[0].hostIp} – ${b.gpu[7].hostIp}</text><text x="900" y="${y+140}" font-size="10" fill="#59616b">交換器端（奇數）</text><text x="900" y="${y+154}" font-size="10" font-family="var(--mono)" fill="#262a30">${b.gpu[0].swIp} – ${b.gpu[7].swIp}</text></g>`};
+  let lines='';for(let k=0;k<8;k++){const x=46+k*60,j=Math.floor(k/2),half=k%2;const seg=(pl,c)=>{const py=PY[pl]+14+j*36+(half?21:9),bus=150+k*7+(pl===2?62:0),vx=700+k*4+(pl===2?36:0);return `<path class="a draw" data-d="${1.6+k*.1}" pathLength="1" d="M${x+(pl===2?4:-4)},108 L${x+(pl===2?4:-4)},${bus} L${vx},${bus} L${vx},${py} L790,${py}" fill="none" stroke="${c}" stroke-width="1.5" data-r="${esc('GPU '+(k+1)+' → '+n.be[pl-1].sw+' '+n.be[pl-1].gpu[k].swport+'　'+n.be[pl-1].gpu[k].hostIp+'/31 ↔ '+n.be[pl-1].gpu[k].swIp)}"/>`};lines+=seg(1,col.be)+seg(2,col.be2)}
+  return `<div style="position:relative;width:1080px;height:400px"><div style="position:absolute;left:0;top:0">${dgxSVG({w:550,h:140,noBf:true,noCap:true})}</div><svg width="1080" height="400" style="position:absolute;left:0;top:0;pointer-events:none"><g style="pointer-events:auto">${lines}${plane(1,0,col.be,1.2)}${plane(2,190,col.be2,1.4)}</g></svg>
+   <div class="a" data-d="2.8" style="position:absolute;left:0;top:300px;width:560px"><div class="row g10 ac"><span class="chip" style="border-color:${col.be};color:#7a5a10">橘線：到 Plane-1</span><span class="chip" style="border-color:${col.be2};color:#5c4a7a">紫線：到 Plane-2</span><span class="chip acc">每顆 GPU 兩條 400G，共 16 條</span><span class="note">BlueField-3 與 BMC 這一頁不畫</span></div></div></div>
+  <div class="row g20 as"><div class="card a" data-d="3" style="width:530px;line-height:1.75;font-size:13px"><div class="ct">為什麼 GPU 要自己的網路卡</div>訓練大模型時，多台機器的 GPU 每一步都要交換梯度，資料量巨大又不能等。CX-8 直接用 PCIe 接在 GPU 旁邊，用 <b>RDMA</b>（遠端直接記憶體存取）把資料從這顆 GPU 的記憶體直接搬到另一台的 GPU 記憶體，不經過 CPU、不經過作業系統。</div>
+   <div class="card a" data-d="3.3" style="width:530px;line-height:1.75;font-size:13px"><div class="ct">兩個平面、相鄰 GPU 共用一個埠</div>每張 CX-8 的 800G 埠設成 2 × 400G：一條到 be-leaf1、一條到 be-leaf2，兩套交換器互為備援。交換器那端用 <b>OSFP-800G-DR8</b> 光模組，一個 800G 埠拆成兩條 400G（/1、/2），所以 GPU 1 和 GPU 2 接同一個埠的兩半、GPU 3 和 4 接下一個埠……四個埠就接完 8 顆。第 ${n.n} 台 DGX 用的是 ${n.be[0].ports[0]} 到 ${n.be[0].ports[3]}。</div></div>`}},
+
+{g:'三、後端：GPU 之間的高速公路',t:'每條線一個 /31：兩個 IP 剛好一端一個',io:['一條 GPU → 交換器的線','切一個只有 2 個位址的 /31 網段','GPU 拿偶數、交換器拿奇數'],f:'GPU k 的 IP 尾數 = 32 × (n − 1) + 2 × (k − 1)；交換器那端 = 尾數 + 1',
+ src:`/31 位址與「GPU 偶數、交換器奇數」的約定：${XL}。/31 用於點對點：${L('RFC 3021',U.rfc3021)}。BGP ASN 65101／65102 為示範設定；交換器之間用 BGP 交換路由為 Cisco AI 藍圖的做法：${L('Cisco AI/ML 資料中心藍圖',U.cvd)}。`,
+ render(){const n=N();return `<div class="row g28 as"><div class="grp a" data-d=".2" style="width:640px"><span class="glab">探索：選一顆 GPU，算出它那條線的兩個 IP</span>
+   <div class="ctrl" style="gap:12px"><label>GPU <input type="range" id="gk" min="1" max="8" step="1" value="1"><span class="v" id="gkv"></span></label><div class="seg" id="plseg"><button data-p="1" class="on">Plane-1　be-leaf1</button><button data-p="2">Plane-2　be-leaf2</button></div></div>
+   <svg id="p31" width="600" height="200" style="margin-top:8px"></svg>
+   <div id="p31t" class="small" style="line-height:1.8;color:#3e454e"></div></div>
+  <div class="col g10" style="width:520px"><div class="card a" data-d=".8" style="line-height:1.75;font-size:13px"><div class="ct">/31：只有兩個位址的網段</div>一條線只有兩端，所以只需要兩個 IP。/31 的主機部分只有 1 個位元：0 給 GPU 這端（偶數），1 給交換器這端（奇數）。8 顆 GPU × 2 個平面 = 16 個 /31，每台 DGX 在每個平面保留 32 個位址，所以第 2 台從 .32 開始、第 3 台從 .64、第 4 台從 .96。</div>
+   <div class="card a" data-d="1.1" style="line-height:1.75;font-size:13px" data-r="BGP（Border Gateway Protocol）是交換器之間「交換路由表」的協定。ASN 是每台交換器在 BGP 裡的編號。GPU 自己不跑 BGP，它只知道「對面是交換器」。"><div class="ct">GPU 不用懂路由，交換器才懂</div>設定上 <b>no routing on GPU</b>：GPU 的網卡只知道「我是 .${n.be[0].gpu[0].last}，對面是 .${n.be[0].gpu[0].last+1}」，要送給任何別台機器的 GPU，一律丟給對面的交換器。交換器 be-leaf1（ASN 65101）和 be-leaf2（ASN 65102）用 <b>BGP</b> 彼此交換「哪個 /31 在我這裡」，所以知道 10.20.1.16 要往哪裡送。</div>
+   <div class="card a" data-d="1.4" style="line-height:1.75;font-size:13px"><div class="ct">為什麼不像前端那樣用 VLAN＋一個大網段</div>VLAN 是第 2 層（用 MAC 位址廣播找人），機器多了廣播就多，而且一條線壞了要靠生成樹重算。每條線一個 /31、全部用第 3 層路由，每條線獨立、壞了只影響那一條，交換器也能把流量平均分散到多條路徑。這是 AI 後端網路的標準做法（「AI Routed」）。</div></div></div>`},
+ init(r){const n=N();let p=1;const sl=$('#gk',r);const up=()=>{const k=+sl.value,b=n.be[p-1],g=b.gpu[k-1];$('#gkv',r).textContent=k;$$('#plseg button',r).forEach(x=>x.classList.toggle('on',+x.dataset.p===p));
+   const hb=C.bin8(g.last),sb=C.bin8(g.last+1);const bits=(s,x,y,c)=>[...s].map((ch,i)=>`<rect x="${x+i*22}" y="${y-15}" width="20" height="20" rx="4" fill="${i===7?'rgba(214,96,77,.18)':'#fff'}" stroke="${i===7?'rgb(214,96,77)':'#c6ced8'}"/><text x="${x+i*22+10}" y="${y}" text-anchor="middle" font-size="12" font-family="var(--mono)" font-weight="${i===7?700:400}" fill="${c}">${ch}</text>`).join('');
+   $('#p31',r).innerHTML=`<rect x="10" y="40" width="150" height="60" rx="8" fill="rgba(196,140,40,.12)" stroke="${col.be}" stroke-width="1.5"/><text x="85" y="62" text-anchor="middle" font-size="12" font-weight="700">GPU ${k}　CX-8</text><text x="85" y="82" text-anchor="middle" font-size="11.5" font-family="var(--mono)" fill="#262a30">${g.hostIp}/31</text>
+    <line x1="160" y1="70" x2="410" y2="70" stroke="${p===1?col.be:col.be2}" stroke-width="3"/><text x="285" y="60" text-anchor="middle" font-size="10.5" fill="#59616b">一條 400G 線 = 一個 /31 網段</text><text x="285" y="88" text-anchor="middle" font-size="10.5" font-family="var(--mono)" fill="#59616b">10.20.${p}.${g.last}/31</text>
+    <rect x="410" y="40" width="150" height="60" rx="8" fill="#f8fafd" stroke="#9fb0c4" stroke-width="1.5"/><text x="485" y="62" text-anchor="middle" font-size="12" font-weight="700">${b.sw}　${g.swport}</text><text x="485" y="82" text-anchor="middle" font-size="11.5" font-family="var(--mono)">${g.swIp}/31</text>
+    <text x="10" y="140" font-size="11" fill="#7a828c">最後一個數字的二進位</text><text x="10" y="170" font-size="11" fill="#262a30">GPU 端 .${g.last}</text>${bits(hb,110,170,'#262a30')}<text x="300" y="170" font-size="11" fill="#262a30">交換器端 .${g.last+1}</text>${bits(sb,400,170,'#262a30')}<text x="10" y="195" font-size="10.5" fill="rgb(185,75,58)">只有最後一個位元不同：這就是 /31 的「主機部分」</text>`;
+   $('#p31t',r).innerHTML=`尾數 = 32 × (${n.n} − 1) + 2 × (${k} − 1) = ${32*(n.n-1)} + ${2*(k-1)} = <b>${g.last}</b>　→　GPU 端 <b>${g.hostIp}</b>，交換器端 <b>${g.swIp}</b>。<br>交換器埠 ${g.swport}：第 ${Math.floor((k-1)/2)+1} 個 800G 埠的第 ${(k-1)%2+1} 半。`;
+   readout.innerHTML=`10.20.${p}.<b>${g.last}</b>/31：網路位址 = 10.20.${p}.${g.last}，兩個可用位址 = .${g.last}（GPU）與 .${g.last+1}（交換器）。公式：32 × (n − 1) + 2 × (k − 1) = 16 × ${n.n-1} + ${2*(k-1)} = <b>${g.last}</b>`;readout.classList.add('on')};
+  sl.oninput=up;$$('#plseg button',r).forEach(b=>b.onclick=()=>{p=+b.dataset.p;up()});up()}},
+
+{g:'三、後端：GPU 之間的高速公路',t:'RoCEv2 不能掉封包：PFC、ECN、CNP 三道保護',io:['GPU 之間的 RDMA 流量（RoCEv2）','交換器依 DSCP 分隊列，塞車時先提醒、再喊停','零丟包、90% 頻寬保留'],f:'DSCP 24／26 → 隊列 3（不丟）　DSCP 48 → 隊列 7（最優先）　其他 → 一般',
+ src:`DSCP、qos-group、頻寬 90%、PFC、ECN-WRED、MTU 9216／9000：依 Cisco AI POD CVD 的典型設定。RoCEv2 依賴 PFC 與 ECN 做無損以太網、CNP 由接收端送回來源：${L('NVIDIA Cumulus RoCE 文件',U.roce)}。Cisco 藍圖中 RoCEv2 標 DSCP 24 進 qos-group 3：${L('Cisco AI/ML 資料中心藍圖',U.cvd)}。緩衝區門檻位置為示意。`,
+ render(){return `<div class="row g28 as"><div class="grp a" data-d=".2" style="width:600px"><span class="glab">探索：交換器的緩衝區越來越滿時，會發生什麼</span>
+   <div class="ctrl"><label>進來的流量比出去的多<input type="range" id="load" min="0" max="100" step="1" value="20"><span class="v" id="loadv"></span></label><button class="btn sm" data-l="20">順暢</button><button class="btn sm" data-l="62">開始標記</button><button class="btn sm" data-l="92">喊停</button></div>
+   <svg id="qsvg" width="570" height="230" style="margin-top:8px"></svg>
+   <div id="qmsg" class="small" style="line-height:1.8;min-height:60px;color:#3e454e"></div></div>
+  <div class="col g10" style="width:540px"><div class="tbl a" data-d=".6" style="grid-template-columns:70px 170px 120px 180px"><div class="th">DSCP</div><div class="th">什麼流量</div><div class="th">進哪個隊列</div><div class="th">怎麼對待</div>
+    ${C.QOS.map((q,k)=>`<div class="mono b a" data-d="${.7+k*.2}" data-r="${esc('<b>DSCP</b> 是封包表頭裡的 6 個位元，像信封上蓋的「優先等級」章。網卡送出 RoCEv2 封包時蓋 24 或 26，交換器看到就放進第 3 隊列。')}">${q.dscp}</div><div class="a small" data-d="${.7+k*.2}">${q.name}</div><div class="a mono small" data-d="${.7+k*.2}">${q.q}</div><div class="a small" data-d="${.7+k*.2}">${q.treat}${q.bw!=='—'?'・頻寬 '+q.bw:''}</div>`).join('')}</div>
+   <div class="card a" data-d="1.4" style="line-height:1.75;font-size:13px"><div class="ct">為什麼 RDMA 特別怕掉封包</div>一般網路（TCP）掉了封包就重傳，慢一點而已。RDMA 是直接寫進對方的記憶體，掉一個封包整批資料都要重來，GPU 全部停下來等。所以後端網路要做到<b>「寧可叫送的人慢一點，也不丟」</b>。</div>
+   <div class="card a" data-d="1.7" style="line-height:1.75;font-size:13px"><div class="ct">三道保護，由輕到重</div><b>① ECN</b>：緩衝區開始變滿，交換器在封包上做個記號（不丟）。<b>② CNP</b>：收到記號的接收端，送一個「請慢一點」的通知（DSCP 48）回給來源，走最優先的隊列 7。<b>③ PFC</b>：真的快滿了，交換器對上一跳喊「第 3 隊列暫停」，對方停送，等空間出來再繼續。只暫停第 3 隊列，其他流量照走。</div>
+   <div class="row g6"><span class="chip">交換器 MTU 9216・主機 MTU 9000</span><span class="chip amb" data-r="緩衝區的門檻位置與百分比是示意；真實的 WRED 門檻是以 bytes 設定的。">門檻為示意</span></div></div></div>`},
+ init(r){const sl=$('#load',r);const up=()=>{const v=+sl.value,fill=v,ecn=fill>=55,pfc=fill>=85;$('#loadv',r).textContent=v+'%';$$('button[data-l]',r).forEach(b=>b.classList.toggle('sel',+b.dataset.l===v));
+   const H=150,y0=195,fh=H*fill/100,fc=pfc?'rgba(214,96,77,.45)':ecn?'rgba(196,140,40,.45)':'rgba(38,128,120,.4)';$('#qsvg',r).innerHTML=`<rect x="230" y="${y0-H}" width="90" height="${H}" rx="6" fill="#f7f8fa" stroke="#c3cbd5" stroke-width="1.5"/><rect x="230" y="${y0-fh}" width="90" height="${fh}" rx="6" fill="${fc}"/>
+    <line x1="226" y1="${y0-H*.55}" x2="324" y2="${y0-H*.55}" stroke="rgb(196,140,40)" stroke-dasharray="4 3"/><text x="328" y="${y0-H*.55+4}" font-size="10" fill="rgb(160,110,20)">ECN 門檻</text>
+    <line x1="226" y1="${y0-H*.85}" x2="324" y2="${y0-H*.85}" stroke="rgb(214,96,77)" stroke-dasharray="4 3"/><text x="328" y="${y0-H*.85+4}" font-size="10" fill="rgb(185,75,58)">PFC 門檻</text>
+    <text x="275" y="${y0+16}" text-anchor="middle" font-size="10.5" fill="#59616b">交換器第 3 隊列</text><text x="275" y="${y0+29}" text-anchor="middle" font-size="10.5" fill="#59616b">的緩衝區 ${fill}%</text>
+    <rect x="20" y="128" width="110" height="44" rx="8" fill="rgba(196,140,40,.12)" stroke="${col.be}" stroke-width="1.4"/><text x="75" y="154" text-anchor="middle" font-size="11.5" font-weight="700">送的 GPU</text>
+    <rect x="440" y="128" width="110" height="44" rx="8" fill="rgba(196,140,40,.12)" stroke="${col.be}" stroke-width="1.4"/><text x="495" y="154" text-anchor="middle" font-size="11.5" font-weight="700">收的 GPU</text>
+    <line x1="130" y1="150" x2="226" y2="150" stroke="#9aa3ad" stroke-width="1.6" marker-end="url(#arG)"/><text x="178" y="142" text-anchor="middle" font-size="10" fill="#7a828c">DSCP 24 → 隊列 3</text>
+    <line x1="320" y1="150" x2="436" y2="150" stroke="${ecn?'rgb(196,140,40)':'#9aa3ad'}" stroke-width="${ecn?2.2:1.6}" marker-end="url(#arG)"/>${ecn?'<text x="378" y="142" text-anchor="middle" font-size="10" fill="rgb(160,110,20)" font-weight="700">封包帶 ECN 記號</text>':''}
+    ${ecn?`<path d="M495,128 C495,20 75,20 75,126" fill="none" stroke="#8a6bb0" stroke-width="2" marker-end="url(#arG)"/><text x="150" y="30" text-anchor="middle" font-size="10.5" fill="#8a6bb0" font-weight="700">CNP（DSCP 48，走隊列 7）：請慢一點</text>`:''}
+    ${pfc?`<path d="M230,190 C180,200 130,196 96,176" fill="none" stroke="rgb(214,96,77)" stroke-width="2.4" marker-end="url(#arG)"/><text x="150" y="214" text-anchor="middle" font-size="10.5" fill="rgb(185,75,58)" font-weight="700">PFC PAUSE：第 3 隊列暫停</text>`:''}
+    <text x="562" y="198" text-anchor="end" font-size="12" font-weight="700" fill="${pfc?'rgb(185,75,58)':ecn?'rgb(160,110,20)':'rgb(28,100,94)'}">${pfc?'③ 喊停（PFC）':ecn?'① 做記號（ECN）② 回報（CNP）':'順暢：不做任何事'}</text><text x="562" y="216" text-anchor="end" font-size="11" fill="#59616b">丟掉的封包：0</text>`;
+   $('#qmsg',r).innerHTML=pfc?'緩衝區超過 85%：交換器對上一跳送 <b>PFC 暫停</b>，第 3 隊列先停送。等緩衝區降下來就解除。整個過程<b>一個封包都沒丟</b>。':ecn?'緩衝區超過 55%：交換器把經過的封包<b>標上 ECN 記號</b>（不丟）。收的 GPU 看到記號，送 <b>CNP</b> 回去告訴送的 GPU 慢一點。大多數時候在這一層就解決，不會走到 PFC。':'緩衝區還有空間，封包正常轉送。GPU 之間的 RoCEv2 流量占第 3 隊列，保證 90% 頻寬。'};
+  sl.oninput=up;$$('button[data-l]',r).forEach(b=>b.onclick=()=>{sl.value=b.dataset.l;up()});up()}},
+
+{g:'四、整理',t:'比較：DGX-B300-01 與 DGX-B300-02 哪裡一樣、哪裡不一樣',io:['兩台 DGX 的 12 列','逐項並排','規則全部一樣，只有編號在變'],f:'第 n 台：前端 .(10+n)、儲存 .(99+2n)/.(100+2n)、前端埠 E1/n、儲存埠 E1/(40+n)、後端 .32(n−1) 起',
+ src:`所有數字：${XL}；「公式」欄是從四台的數字歸納出來的規律。`,
+ render(){const A=C.NODES[0],B=C.NODES[1];const rows=[['前端 IP（bond0）',A.fe.ip,B.fe.ip,'10.10.110.(10+n)','不一樣'],['前端交換器埠',A.fe.legs.map(l=>l.sw+' '+l.swport).join('＋'),B.fe.legs.map(l=>l.sw+' '+l.swport).join('＋'),'兩台 leaf 的 E1/n','不一樣'],['儲存 IP（2 個）',A.stor.map(s=>s.ip).join('、'),B.stor.map(s=>s.ip).join('、'),'.(99+2n)、.(100+2n)','不一樣'],['儲存交換器埠',A.stor.map(s=>s.sw+' '+s.swport).join('＋'),B.stor.map(s=>s.sw+' '+s.swport).join('＋'),'兩台 leaf 的 E1/(40+n)','不一樣'],
+   ['後端 GPU IP（Plane-1）',A.be[0].gpu[0].hostIp+' – '+A.be[0].gpu[7].hostIp,B.be[0].gpu[0].hostIp+' – '+B.be[0].gpu[7].hostIp,'10.20.1.[32(n−1) … +14]','不一樣'],['後端交換器埠',A.be[0].ports[0]+' – '+A.be[0].ports[3],B.be[0].ports[0]+' – '+B.be[0].ports[3],'Eth1/[4(n−1)+1 … +4]','不一樣'],
+   ['VLAN','前端 110・儲存 120','前端 110・儲存 120','—','完全一樣'],['閘道','.254（防火牆）','.254（防火牆）','—','完全一樣'],['MTU','前端 1500・儲存 9216・後端主機 9000','同左','—','完全一樣'],['QoS','RoCEv2 → 隊列 3、CNP → 隊列 7、90%','同左','—','完全一樣'],['接線規則','P1 儲存、P2 前端、兩卡交叉接兩台 leaf','同左','—','完全一樣'],['後端接法','每 GPU 2 × 400G 到兩個平面，相鄰 GPU 共用一埠','同左','—','完全一樣']];
+  return `<div class="cmp a" data-d=".2"><div class="th">項目</div><div class="th">A｜DGX-B300-01</div><div class="th">B｜DGX-B300-02</div><div class="th">第 n 台的公式</div><div class="th">A、B 一樣？</div>
+   ${rows.map((x,k)=>`<div class="rh a" data-d="${.3+k*.12}">${x[0]}</div><div class="a mono small" data-d="${.3+k*.12}">${x[1]}</div><div class="a mono small" data-d="${.3+k*.12}">${x[2]}</div><div class="a mono small" data-d="${.3+k*.12}">${x[3]}</div><div class="a" data-d="${.3+k*.12}"><span class="chip ${x[4]==='完全一樣'?'ok':'acc'}" style="font-size:12px;padding:1px 9px">${x[4]}</span></div>`).join('')}</div>
+  <div class="a" data-d="2" style="align-self:center;width:1170px;border:2px solid var(--acc);background:#f6f9fd;border-radius:10px;padding:10px 20px;text-align:center;font-size:15px;line-height:1.7"><b>結論：四台 DGX 的接法、VLAN、閘道、MTU、QoS 完全一樣，只有「編號」在變。</b><br><span style="font-size:13.5px">看懂第 1 台的 6 列，就看懂了整張表；其他三台的每個數字都能用右邊的公式算出來。</span></div>`}},
+
+{g:'四、整理',t:'全貌：4 台 DGX、2 台前端交換器、2 台後端交換器、儲存叢集、防火牆',io:['整張 IP 配置表','畫成一張圖','誰接誰、每個網段用了多少'],f:'VLAN 110 用了 4 ／ 254　　VLAN 120 用了 72 ／ 254（儲存節點 64 ＋ DGX 8）',
+ src:`接線、IP、使用量、儲存節點 數量與每台 8 個 IP：${XL}。`,
+ render(){const I=C.IPAM;const bar=(v,t,c,d,tip)=>`<div class="a" data-d="${d}" data-r="${esc(tip)}"><div class="row jb small" style="margin-bottom:3px"><span class="b">${t}</span><span class="mono">${v.assigned} 已用・${v.free} 可用</span></div><div style="height:14px;background:#f1f3f5;border-radius:4px;overflow:hidden"><div style="width:${(v.assigned+v.gw)/v.usable*100}%;height:100%;background:${c}"></div></div></div>`;
+  const dg=(k,y)=>`<g class="a pop" data-d="${.2+k*.15}" style="transform-box:fill-box;transform-origin:center" data-r="${esc('<b>'+C.NODES[k].name+'</b>　前端 '+C.NODES[k].fe.ip+'　儲存 '+C.NODES[k].stor[0].ip+'、'+C.NODES[k].stor[1].ip+'　後端 10.20.1/2.'+C.NODES[k].be[0].gpu[0].last+'–'+(C.NODES[k].be[0].gpu[7].last)+'（偶數）')}"><rect x="20" y="${y}" width="150" height="56" rx="8" fill="#f7f8fa" stroke="#c3cbd5" stroke-width="1.5"/><text x="95" y="${y+22}" text-anchor="middle" font-size="12.5" font-weight="700">${C.NODES[k].name}</text><text x="95" y="${y+40}" text-anchor="middle" font-size="10" fill="#59616b">8 GPU・2 BF3</text></g>`;
+  const box=(x,y,w,h,t,s,c,d,tip)=>`<g class="a pop" data-d="${d}" style="transform-box:fill-box;transform-origin:center" data-r="${esc(tip)}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="${c}" fill-opacity=".10" stroke="${c}" stroke-width="1.5"/><text x="${x+w/2}" y="${y+h/2-4}" text-anchor="middle" font-size="12" font-weight="700">${t}</text><text x="${x+w/2}" y="${y+h/2+12}" text-anchor="middle" font-size="10" fill="#59616b">${s}</text></g>`;
+  let lines='';for(let k=0;k<4;k++){const y=70+k*80+28;lines+=`<path class="a draw" data-d="${1+k*.1}" pathLength="1" d="M170,${y-10} C260,${y-10} 260,70 340,70" fill="none" stroke="${col.be}" stroke-width="2"/><path class="a draw" data-d="${1+k*.1}" pathLength="1" d="M170,${y-4} C260,${y-4} 260,140 340,140" fill="none" stroke="${col.be2}" stroke-width="2"/><path class="a draw" data-d="${1.4+k*.1}" pathLength="1" d="M170,${y+4} C260,${y+4} 260,240 340,240" fill="none" stroke="${col.st}" stroke-width="2"/><path class="a draw" data-d="${1.4+k*.1}" pathLength="1" d="M170,${y+10} C260,${y+10} 260,310 340,310" fill="none" stroke="${col.fe}" stroke-width="2"/>`}
+  return `<div class="row g28 as"><svg width="760" height="400">${[0,1,2,3].map(k=>dg(k,70+k*80)).join('')}${lines}
+   ${box(340,46,180,48,'be-leaf1（Plane-1）','ASN 65101・/31 × 32',col.be,.6,'<b>後端 Plane-1</b>：4 台 × 8 顆 GPU = 32 條 /31。')}${box(340,116,180,48,'be-leaf2（Plane-2）','ASN 65102・/31 × 32',col.be2,.7,'<b>後端 Plane-2</b>：和 Plane-1 一模一樣的備援平面。')}
+   ${box(340,216,180,48,'fe-leaf1','E1/1–4 前端・E1/41–44 儲存',col.st,.8,'<b>fe-leaf1</b>：每台 DGX 各接 1 條前端、1 條儲存。')}${box(340,286,180,48,'fe-leaf2','E1/1–4 前端・E1/41–44 儲存',col.fe,.9,'<b>fe-leaf2</b>：和 fe-leaf1 配成 vPC。')}
+   <line class="a fade" data-d="1" x1="430" y1="264" x2="430" y2="286" stroke="#8a6bb0" stroke-width="1.4" stroke-dasharray="4 3"/>
+   <path class="a draw" data-d="1.9" pathLength="1" d="M520,240 C560,240 560,210 600,210" fill="none" stroke="${col.st}" stroke-width="2"/><path class="a draw" data-d="1.9" pathLength="1" d="M520,310 C560,310 560,210 600,210" fill="none" stroke="${col.st}" stroke-width="2"/>
+   ${box(600,186,140,48,'儲存叢集 8 台節點','VLAN 120・64 個 IP',col.st,2,'<b>儲存系統</b>：8 台儲存節點，每台 8 個儲存 IP（10.10.120.1–.64），接在兩台 leaf 的 E1/17–24。')}
+   <path class="a draw" data-d="2.2" pathLength="1" d="M520,250 C560,250 560,330 600,330" fill="none" stroke="${col.fe}" stroke-width="2"/><path class="a draw" data-d="2.2" pathLength="1" d="M520,320 C560,320 560,330 600,330" fill="none" stroke="${col.fe}" stroke-width="2"/>
+   ${box(600,306,140,48,'防火牆','.62.254・.63.254 閘道',col.fe,2.3,'<b>防火牆</b>：VLAN 110 與 120 的閘道都是它（.254）。要從外面連進 DGX、或 DGX 要連到別的網段，都經過它。')}
+   <text class="a fade" data-d="2.5" x="20" y="392" font-size="11" fill="#7a828c">橘／紫：後端 2 × 400G 每顆 GPU　綠：儲存　藍：前端　管理網路（BMC、VLAN 20）未畫</text></svg>
+  <div class="col g14" style="width:420px"><div class="card a" data-d="1.2"><div class="ct">網段用了多少（IPAM 統計）</div><div class="col g10">${bar(I[110],'VLAN 110 前端　10.10.110.0/24','var(--cfe)',1.3,'<b>前端</b>：254 個可用位址，只用了 4 個（4 台 DGX 的 bond0）＋1 個閘道。')}${bar(I[120],'VLAN 120 儲存　10.10.120.0/24','var(--cst)',1.5,'<b>儲存</b>：用了 72 個 = 8 台儲存節點 × 8 ＋ 4 台 DGX × 2，加 1 個閘道。')}</div></div>
+   <div class="card a" data-d="1.8" style="line-height:1.8;font-size:13px"><div class="ct">回頭看那 6 列</div><span class="num">1</span> 前端 2 列 → 1 個 IP（bond0）<br><span class="num">2</span> 儲存 2 列 → 2 個 IP<br><span class="num">3</span> 後端 2 列 → 16 個 /31（每列代表 8 條線）<br><span class="muted">一台 DGX：20 條 400G 線、3 個「一般」IP、16 個點對點 IP。</span></div>
+   <div class="card a" data-d="2.1" style="line-height:1.75;font-size:13px;border-color:var(--acc);background:#f6f9fd"><div class="ct">三句話記住</div>① <b>前端</b>給人用，綁 bond、走防火牆。② <b>儲存</b>給檔案用，兩條路、巨型封包。③ <b>後端</b>給 GPU 用，每條線一個 /31、不准掉封包。</div></div></div>`}},
+];
+
+/*NOTES*/
+/* ---------- 框架 ---------- */
+const stage=$('#stage'),readout=$('#readout');
+function buildStepper(){const gs=[];STEPS.forEach((s,i)=>{let g=gs[gs.length-1];if(!g||g.n!==s.g){g={n:s.g,it:[]};gs.push(g)}g.it.push(i)});
+  $('#stepper').innerHTML=gs.map(g=>`<div class="sg"><span class="gl">${g.n}</span><div class="bs">${g.it.map(i=>`<button class="sb" data-i="${i}" title="${esc(STEPS[i].t)}">${i+1}</button>`).join('')}</div></div>`).join('');
+  $('#stepper').style.display='flex';$('#stepper').style.gap='18px';$$('.sb').forEach(b=>b.onclick=()=>{b.blur();go(+b.dataset.i)})}
+function fit(sc){const c=$('.content',sc),fb=$('.fitbox',sc);if(!c)return;c.style.transform='none';const cw=c.offsetWidth,ch=c.offsetHeight,cs=getComputedStyle(sc);
+  const aw=sc.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),ah=sc.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
+  const z=Math.max(.35,Math.min(1.25,aw/cw,ah/ch));c.style.transform=`scale(${z})`;fb.style.width=cw*z+'px';fb.style.height=ch*z+'px'}
+function render(dir){const st=STEPS[S.step];stops.splice(0).forEach(f=>f());readout.classList.remove('on');
+  $$('.scene',stage).forEach(o=>{$$('[id]',o).forEach(e=>e.removeAttribute('id'));o.classList.add(dir<0?'exit-right':'exit-left');setTimeout(()=>o.remove(),620*S.spd)});
+  $('#sn').textContent='步驟 '+(S.step+1)+' / '+STEPS.length;$('#st').textContent=st.t;
+  $('#iobar').innerHTML=`<div class="iob"><div class="c i"><span class="lab">輸入</span><span class="v">${st.io[0]}</span></div><div class="c f">${st.io[1]}</div><div class="c o"><span class="lab">輸出</span><span class="v">${st.io[2]}</span></div></div>`;$('#sf').innerHTML=st.f;$('#sf').style.display=st.f?'':'none';
+  $$('.sb').forEach((b,i)=>{b.classList.toggle('on',i===S.step);b.classList.toggle('done',i<S.step)});
+  
+  const sc=document.createElement('div');sc.className='scene '+(dir===0?'':dir<0?'from-left':'from-right');sc.style.setProperty('--k',dir<0?.45:1);
+  sc.innerHTML=`<div class="fitbox"><div class="content">${st.render()}<div class="src">出處：${st.src}</div></div></div>`;stage.insertBefore(sc,$('#drawer'));
+  $('#dtitle').textContent='步驟 '+(S.step+1)+'　說明';$('#dbody').innerHTML=notesHTML(S.step);
+  $$('[data-d]',sc).forEach(e=>e.style.setProperty('--d',e.dataset.d+'s'));if(st.init)st.init(sc);fit(sc);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>sc.classList.remove('from-left','from-right')));
+  S.busy=true;setTimeout(()=>S.busy=false,dir===0?0:520*S.spd)}
+function go(i){if(S.busy||i<0||i>=STEPS.length||i===S.step)return;const d=i>S.step?1:-1;S.step=i;render(d)}
+
+document.addEventListener('keydown',e=>{if(S.mode==='read')return;const t=e.target,rng=t&&t.tagName==='INPUT'&&t.type==='range';
+  if(e.key==='ArrowRight'||e.key==='PageDown'){if(rng&&e.key==='ArrowRight')return;e.preventDefault();go(S.step+1)}
+  else if(e.key==='ArrowLeft'||e.key==='PageUp'){if(rng&&e.key==='ArrowLeft')return;e.preventDefault();go(S.step-1)}
+  else if(e.key==='r'||e.key==='R'){render(0)}
+  else if((e.key===' '||e.key==='Enter')&&t&&(t.tagName==='BUTTON'))e.preventDefault()});
+document.addEventListener('click',e=>{const b=e.composedPath().find(n=>n.tagName==='BUTTON'||(n.tagName==='INPUT'&&n.type==='checkbox'));if(b&&b.blur)setTimeout(()=>b.blur(),0)});
+stage.addEventListener('mouseover',e=>{if(e.composedPath().some(n=>n.id==='drawer'))return;const el=e.composedPath().find(n=>n.dataset&&n.dataset.r);$$('.hl',stage).forEach(x=>x.classList.remove('hl'));if(el){readout.innerHTML=el.dataset.r;readout.classList.add('on');if(!(el instanceof SVGElement))el.classList.add('hl')}});
+function setEx(ex){S.ex=ex;$$('#exseg button').forEach(x=>x.classList.toggle('on',x.dataset.ex===ex));if(S.mode==='read')renderReading();else render(0)}
+$$('#exseg button').forEach(b=>b.onclick=()=>{b.blur();if(b.dataset.ex!==S.ex)setEx(b.dataset.ex)});
+const setSpd=v=>{S.spd=1/v;document.documentElement.style.setProperty('--spd',S.spd)};
+$('#tgShape').onchange=e=>document.body.classList.toggle('noshape',!e.target.checked);
+$('#tgWarn').onchange=e=>document.body.classList.toggle('nowarn',!e.target.checked);
+window.addEventListener('resize',()=>{const sc=$$('.scene',stage).pop();if(sc)fit(sc)});
+document.querySelector('header').addEventListener('mouseover',e=>{const el=e.composedPath().find(n=>n.dataset&&n.dataset.r);if(el){readout.innerHTML=el.dataset.r;readout.classList.add('on')}else readout.classList.remove('on')});
+$('#drawerBtn').onclick=()=>{document.body.classList.toggle('drawer');$('#drawerBtn').textContent=document.body.classList.contains('drawer')?'說明 ◂':'說明 ▸'};
+$('#drawerClose').onclick=()=>{document.body.classList.remove('drawer');$('#drawerBtn').textContent='說明 ▸'};
+$('#aboutBtn').onclick=()=>{$('#abody').innerHTML=aboutHTML();document.body.classList.add('about')};$('#aboutClose').onclick=()=>document.body.classList.remove('about');
+$('#about').addEventListener('click',e=>{if(e.target.id==='about')document.body.classList.remove('about')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){document.body.classList.remove('about','drawer');$('#drawerBtn').textContent='說明 ▸'}});
+function fitFig(fig){const c=$('.content',fig);c.style.transform='none';const cw=c.offsetWidth,ch=c.offsetHeight,aw=fig.clientWidth,z=Math.min(1,aw/cw);c.style.transform=`scale(${z})`;fig.style.height=ch*z+14+'px'}
+function renderReading(){const R=$('#reading');stops.splice(0).forEach(f=>f());R.innerHTML=STEPS.map((st,i)=>`<div class="rsec" id="r${i+1}"><div class="rg">${esc(st.g)}</div><h2><span class="sn" style="color:var(--acc);font-size:13px;margin-right:10px">步驟 ${i+1}</span>${esc(st.t)}</h2>
+   <div class="row ac g14" style="flex-wrap:wrap;margin-bottom:4px"><div class="iob"><div class="c i"><span class="lab">輸入</span><span class="v">${st.io[0]}</span></div><div class="c f">${st.io[1]}</div><div class="c o"><span class="lab">輸出</span><span class="v">${st.io[2]}</span></div></div>${st.f?`<span class="sf">${st.f}</span>`:''}</div>
+   <div class="rfig"><div class="content">${st.render()}<div class="src">出處：${st.src}</div></div></div><div class="notes">${notesHTML(i)}</div></div>`).join('')+`<div class="rsec" id="rabout"><h2>關於這份筆記</h2><div class="notes">${aboutHTML()}</div></div>`;
+  $$('.rsec',R).forEach((sec,i)=>{if(i<STEPS.length){const fig=$('.rfig',sec);$$('[data-d]',fig).forEach(e=>e.style.setProperty('--d','0s'));if(STEPS[i].init)STEPS[i].init(fig);fitFig(fig)}});readout.classList.remove('on')}
+function setMode(m){S.mode=m;document.body.classList.toggle('reading',m==='read');document.body.classList.remove('drawer');$('#drawerBtn').textContent='說明 ▸';$$('#modeseg button').forEach(b=>b.classList.toggle('on',b.dataset.mode===m));
+  if(m==='read'){renderReading();location.hash='reading';const sec=$('#r'+(S.step+1));if(sec){const R=$('#reading');R.scrollTop=sec.offsetTop-R.offsetTop}}else{$('#reading').innerHTML='';if(location.hash==='#reading')history.replaceState(null,'',location.pathname);render(0)}}
+$$('#modeseg button').forEach(b=>b.onclick=()=>{b.blur();if(b.dataset.mode!==S.mode)setMode(b.dataset.mode)});
+$('#reading').addEventListener('scroll',()=>{const R=$('#reading'),secs=$$('.rsec',R);let best=0;secs.forEach((sec,i)=>{if(i<STEPS.length&&sec.offsetTop-R.offsetTop<=R.scrollTop+R.clientHeight*.35)best=i});S.step=best;$$('.sb').forEach((b,i)=>{b.classList.toggle('on',i===S.step);b.classList.toggle('done',i<S.step)})});
+$('#reading').addEventListener('mouseover',e=>{const el=e.composedPath().find(n=>n.dataset&&n.dataset.r);if(el){readout.innerHTML=el.dataset.r;readout.classList.add('on')}else readout.classList.remove('on')});
+window.addEventListener('resize',()=>{if(S.mode==='read')$$('.rfig').forEach(fitFig)});
+let sp=1;
+S.mode='guide';buildStepper();$$('#exseg button')[0].classList.add('on');setSpd(sp);if(location.hash==='#reading')setMode('read');else render(0);
+window.addEventListener('hashchange',()=>{const want=location.hash==='#reading'?'read':'guide';if(want!==S.mode)setMode(want)});
+</script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AIDMS 的一鍵部署推論服務</title><style>body{font-family:Segoe UI,Microsoft JhengHei,sans-serif;max-width:900px;margin:50px auto;padding:20px;line-height:1.9;background:#f5f8fc;color:#172033}a{color:#1756b9}article{padding:25px;background:white;border-radius:16px;margin-bottom:18px}.meta{color:#64748b;font-size:.9em}</style></head><body>
+<a href="../../../../index.html">知識庫首頁</a>
+<h1>AIDMS 的一鍵部署推論服務：自封裝 vLLM image 與 NIM／NIM Operator 的關係</h1>
+<p class="meta">待研究事項・建立 2026-12-09・未查證、未實測、未決策（status: draft）</p>
+<article><h2>摘要</h2><p>AIDMS 的一鍵部署是起自封裝的 vLLM image，不是 NIM，所以不需要整合 NIM Operator（它只認 NIM image）。但 NIM Operator 的設計——模型快取與服務分開、readiness probe、以指標自動擴縮、多模型路由——可當 AIDMS 這項功能的規格參考；模型快取會回到共享儲存存取的問題。若客戶指定 NIM，建議把 NIM 設計成 image 類型之一，屆時再用 NIM Operator。</p>
+<p><a href="research.md">research.md</a>（含 vLLM 與 NIM 的比較表與待查證清單）</p></article>
+<article><h2>相關研究</h2><ul><li><a href="../storage-access/index.html">AIDMS 的共享儲存存取</a></li><li><a href="../../../../topics/ai-infrastructure/dgx-b300-network/index.html">DGX B300 的三套網路</a></li></ul></article>
+</body></html>
