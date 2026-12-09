@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>開源 NVIDIA Run:ai 與 AIDMS 的取代策略：四個元件、Operator 依賴與差異化</title><style>body{margin:0;background:#f4f7fb;color:#172033;font-family:Segoe UI,Microsoft JhengHei,sans-serif;line-height:1.85}main{max-width:1180px;margin:30px auto;padding:32px;background:white;border-radius:18px}h1,h2{line-height:1.4}h2{margin-top:2.2em;border-bottom:1px solid #dde4ef;padding-bottom:10px}a{color:#1756b9}table{width:100%;border-collapse:collapse;font-size:.9rem;display:block;overflow-x:auto}td,th{border:1px solid #dce3ee;padding:8px 10px;text-align:left;vertical-align:top}th{background:#eef4fc;white-space:nowrap}tr td:first-child{white-space:nowrap;font-weight:600}pre{overflow:auto;background:#eef3fa;padding:20px;border-radius:10px}nav{font-size:.9rem}.meta{color:#64748b;font-size:.88rem;margin:-6px 0 18px}@media(max-width:700px){main{margin:0;padding:20px;border-radius:0}}</style></head><body><main><nav><a href="../../../../index.html">知識庫首頁</a> · <a href="research.md">Markdown 原文</a> · <a href="../../requirements/storage-access/index.html">共享儲存存取</a> · <a href="../../requirements/inference-deploy/index.html">一鍵部署推論服務</a></nav><h1>開源 NVIDIA Run:ai 與 AIDMS 的取代策略</h1><p class="meta">建立 2026-12-09・更新 2026-12-09・status: draft・verified: null</p>
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>開源 NVIDIA Run:ai 與 AIDMS 的取代策略：四個元件、Operator 依賴與差異化</title><style>body{margin:0;background:#f4f7fb;color:#172033;font-family:Segoe UI,Microsoft JhengHei,sans-serif;line-height:1.85}main{max-width:1180px;margin:30px auto;padding:32px;background:white;border-radius:18px}h1,h2{line-height:1.4}h2{margin-top:2.2em;border-bottom:1px solid #dde4ef;padding-bottom:10px}a{color:#1756b9}table{width:100%;border-collapse:collapse;font-size:.9rem;display:block;overflow-x:auto}td,th{border:1px solid #dce3ee;padding:8px 10px;text-align:left;vertical-align:top}th{background:#eef4fc;white-space:nowrap}tr td:first-child{white-space:nowrap;font-weight:600}pre{overflow:auto;background:#eef3fa;padding:20px;border-radius:10px}nav{font-size:.9rem}.meta{color:#64748b;font-size:.88rem;margin:-6px 0 18px}@media(max-width:700px){main{margin:0;padding:20px;border-radius:0}}.flt{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:14px 0 8px;font-size:.88rem}.flt .lbl{color:#64748b;margin-right:2px}.flt button{font:inherit;font-size:.82rem;padding:4px 10px;border:1px solid #cfd8e6;border-radius:999px;background:#fff;color:#334155;cursor:pointer}.flt button.on{background:#172033;color:#fff;border-color:#172033}.flt .cnt{color:#64748b;margin-left:auto}tr.sec td{background:#f6f8fc}tr.hide{display:none}</style></head><body><main><nav><a href="../../../../index.html">知識庫首頁</a> · <a href="research.md">Markdown 原文</a> · <a href="../../requirements/storage-access/index.html">共享儲存存取</a> · <a href="../../requirements/inference-deploy/index.html">一鍵部署推論服務</a></nav><h1>開源 NVIDIA Run:ai 與 AIDMS 的取代策略</h1><p class="meta">建立 2026-12-09・更新 2026-12-09・status: draft・verified: null</p>
 <p>待研究事項，2026-12-09 記錄。使用者已表明 AIDMS 的定位是<strong>取代 Run:ai</strong>（不是疊在其上）。本文整理開源事件、兩種取代做法、AIDMS 的差異化、Run:ai 與 NVIDIA 四個 Kubernetes Operator 的關係，以及由此推出的 AIDMS 安裝前提。未查證開源版與 SaaS 版的功能差距，也未實測；沒有作出採用決策。</p>
 <h2>1. 事件：Run:ai 整個開源</h2>
 <ul>
@@ -54,7 +54,7 @@
 <li>與 DGX 硬體搭售的 turn-key 交付：Kubespray＋Operators＋AIDMS 一次裝好。</li>
 </ul>
 <h2>3b. Run:ai（商業版）vs AIDMS v2.2.3-rc.1 功能比較表</h2>
-<p>AIDMS 欄依《AIDMS v2.2.3-rc.1 軟體功能規格書》（2026-11-20，只列已具備功能）整理，功能編號可對照；Run:ai 欄為 NVIDIA 商業支援版（SaaS／self-hosted，2026-10 起與開源版同源），依公開文件整理、未逐項實測。「優勢」欄：Run:ai／AIDMS／相當／皆無。「LLM 推論必要性」指客戶以 LLM 推論服務為主要用途時，此功能的重要程度：<strong>高</strong>＝沒有就影響推論服務的部署或營運；<strong>中</strong>＝規模變大或混跑訓練時才需要；<strong>低</strong>＝推論場景少用。</p>
+<p>AIDMS 欄依《AIDMS v2.2.3-rc.1 軟體功能規格書》（2026-11-20，只列已具備功能）整理，功能編號可對照；Run:ai 欄為 NVIDIA 商業支援版（SaaS／self-hosted，2026-10 起與開源版同源），依公開文件整理、未逐項實測。「優勢」欄：Run:ai／AIDMS／相當／皆無。「LLM 推論必要性」與「LLM Fine-tune 必要性」分別指客戶以 LLM 推論服務、或以 LLM fine-tune（含分散式訓練）為主要用途時，此功能的重要程度：<strong>高</strong>＝沒有就影響推論服務的部署或營運；<strong>中</strong>＝規模變大或混跑訓練時才需要；<strong>低</strong>＝該場景少用。</p>
 <table>
 <thead>
 <tr>
@@ -63,11 +63,13 @@
 <th>AIDMS v2.2.3-rc.1</th>
 <th>優勢</th>
 <th>LLM 推論必要性</th>
+<th>LLM Fine-tune 必要性</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><strong>排程與 GPU 資源</strong></td>
+<td></td>
 <td></td>
 <td></td>
 <td></td>
@@ -79,6 +81,7 @@
 <td>K8s 預設排程器；超配額即無法建立（PRJ-07）</td>
 <td>Run:ai</td>
 <td>低（跨節點推論或混跑訓練時為中）</td>
+<td>高（多 Job 搶 GPU、gang）</td>
 </tr>
 <tr>
 <td>佇列與等待</td>
@@ -86,6 +89,7 @@
 <td>不排隊，顯示等待／失敗原因（JOB-08／09）</td>
 <td>Run:ai</td>
 <td>低</td>
+<td>高</td>
 </tr>
 <tr>
 <td>分數 GPU（記憶體切分）</td>
@@ -93,6 +97,7 @@
 <td>無</td>
 <td>Run:ai</td>
 <td>中（多個小模型共卡時為高）</td>
+<td>低（訓練通常整卡）</td>
 </tr>
 <tr>
 <td>GPU 共享機制</td>
@@ -100,6 +105,7 @@
 <td>MPS（NOD-06）；vLLM 記憶體比例依配置自動計算（LLM-05）</td>
 <td>Run:ai</td>
 <td>中</td>
+<td>低</td>
 </tr>
 <tr>
 <td>專案配額</td>
@@ -107,6 +113,7 @@
 <td>Project 單層，CPU／記憶體／GPU／磁碟／暫存配額（PRJ-01～07）</td>
 <td>Run:ai</td>
 <td>中（基本配額為高，公平與借用為低）</td>
+<td>高（含公平與借用）</td>
 </tr>
 <tr>
 <td>Node pool／節點分群</td>
@@ -114,12 +121,14 @@
 <td>無；節點納管與各 GPU 使用設定（NOD-01～04）</td>
 <td>Run:ai</td>
 <td>低</td>
+<td>中</td>
 </tr>
 <tr>
 <td>混合 GPU 型號與 Driver 版本</td>
 <td>有（依 GPU Operator）</td>
 <td>可依節點指定 Driver 版本（NOD-05）</td>
 <td>相當</td>
+<td>中</td>
 <td>中</td>
 </tr>
 <tr>
@@ -128,9 +137,11 @@
 <td>無</td>
 <td>Run:ai</td>
 <td>低</td>
+<td>低</td>
 </tr>
 <tr>
 <td><strong>工作負載</strong></td>
+<td></td>
 <td></td>
 <td></td>
 <td></td>
@@ -142,6 +153,7 @@
 <td>Instance 工作任務（任意映像、自訂指令、網頁終端機，INS-01～04）</td>
 <td>相當</td>
 <td>低</td>
+<td>高（資料準備、除錯）</td>
 </tr>
 <tr>
 <td>訓練 Job</td>
@@ -149,6 +161,7 @@
 <td>無專用訓練 Job（以 Instance 執行）；分散式無</td>
 <td>Run:ai</td>
 <td>低（fine-tune 客戶為高）</td>
+<td>高</td>
 </tr>
 <tr>
 <td>LLM 推論服務</td>
@@ -156,12 +169,14 @@
 <td>LLM 工作任務（vLLM、Embedding、Qdrant、Flowise，LLM-01～08）；無自動擴縮</td>
 <td>Run:ai（自動擴縮）；基本部署相當</td>
 <td>高</td>
+<td>中（訓練後驗證部署）</td>
 </tr>
 <tr>
 <td>建立工作的方式</td>
 <td>網頁表單、範本（環境／資源／資料來源資產）、CLI、REST API／SDK；YAML 為選項之一</td>
 <td>部署精靈（內建模型與固定組合）、REST API；無 CLI、無範本</td>
 <td>入門：AIDMS；通用性與範本：Run:ai</td>
+<td>高</td>
 <td>高</td>
 </tr>
 <tr>
@@ -170,6 +185,7 @@
 <td>自訂 args（LLM-04）；自動帶入 vLLM 建議環境變數並依 GPU 記憶體自動算使用比例（LLM-05）；context length 需手打</td>
 <td>AIDMS（記憶體對齊已做掉）</td>
 <td>高</td>
+<td>低</td>
 </tr>
 <tr>
 <td>RAG／MCP 應用一次部署</td>
@@ -177,6 +193,7 @@
 <td>有：LLM-02，失敗元件可單獨重試</td>
 <td>AIDMS</td>
 <td>中（RAG 客戶為高）</td>
+<td>低</td>
 </tr>
 <tr>
 <td>健康檢查與停止緩衝</td>
@@ -184,6 +201,7 @@
 <td>Startup／Readiness／Liveness 與 vLLM 建議值一鍵套用、停止緩衝（JOB-03／04）</td>
 <td>AIDMS</td>
 <td>高</td>
+<td>低</td>
 </tr>
 <tr>
 <td>連接埠與叢集內服務互連</td>
@@ -191,6 +209,7 @@
 <td>連接埠區段、TCP／UDP、固定服務名稱互連（JOB-05／06）</td>
 <td>相當</td>
 <td>高</td>
+<td>中（分散式 worker 互連）</td>
 </tr>
 <tr>
 <td>日誌與失敗原因</td>
@@ -198,16 +217,19 @@
 <td>重啟前日誌保留、失敗原因即時反映（JOB-09～11）</td>
 <td>相當</td>
 <td>高</td>
+<td>高</td>
 </tr>
 <tr>
-<td>Workload 視覺化</td>
-<td>Workload Map</td>
-<td>無</td>
+<td>Workload 視覺化（叢集全貌圖）</td>
+<td>Workload Map：所有工作負載與其節點／GPU／專案／Data Source 的關係畫成一張圖</td>
+<td>部分：專案資源配置（PRJ-04）、節點與各 GPU 使用狀況（NOD-02）、用量統計（MON-03）以清單呈現，無全貌圖</td>
 <td>Run:ai</td>
 <td>低</td>
+<td>中</td>
 </tr>
 <tr>
 <td><strong>模型與資料</strong></td>
+<td></td>
 <td></td>
 <td></td>
 <td></td>
@@ -219,6 +241,7 @@
 <td>內建支援模型清單（附錄），平台持續更新</td>
 <td>連網：Run:ai；斷網：AIDMS</td>
 <td>高</td>
+<td>中（基底模型取得）</td>
 </tr>
 <tr>
 <td>模型庫（存模型：上傳、版本、隔離）</td>
@@ -226,6 +249,7 @@
 <td>系統模型／專案模型、分塊續傳、&gt;8 GiB、Harbor 映像庫、專案隔離（MDL-01～09）</td>
 <td>AIDMS</td>
 <td>高</td>
+<td>高（基底與產出模型的版本）</td>
 </tr>
 <tr>
 <td>離線環境的模型供應</td>
@@ -233,6 +257,7 @@
 <td>內建模型隨平台提供，可離線部署</td>
 <td>AIDMS</td>
 <td>高（地端斷網客戶）</td>
+<td>中</td>
 </tr>
 <tr>
 <td>工作任務提交為模型</td>
@@ -240,12 +265,14 @@
 <td>commit 成新模型（MDL-05）</td>
 <td>AIDMS</td>
 <td>中</td>
+<td>高（訓練成果保存）</td>
 </tr>
 <tr>
 <td>模型打包為 OCI image</td>
 <td>無</td>
 <td>模型即映像，與 RTX Software Pack 共用</td>
 <td>AIDMS（大模型時見第 3 節評價）</td>
+<td>中</td>
 <td>中</td>
 </tr>
 <tr>
@@ -254,12 +281,14 @@
 <td>無</td>
 <td>Run:ai</td>
 <td>中（大模型多副本時為高）</td>
+<td>低</td>
 </tr>
 <tr>
 <td>模型跨專案共享</td>
 <td>改 Data Source 的 scope 即可</td>
 <td>專案模型不可跨專案（MDL-08），需管理員重匯入為系統模型</td>
 <td>Run:ai</td>
+<td>中</td>
 <td>中</td>
 </tr>
 <tr>
@@ -268,6 +297,7 @@
 <td>內建 Harbor，含空間檢查與回收（MDL-09、OPS-08）</td>
 <td>無平台團隊：AIDMS；已有 registry：Run:ai</td>
 <td>高</td>
+<td>高（訓練環境映像）</td>
 </tr>
 <tr>
 <td>專案共享儲存</td>
@@ -275,6 +305,7 @@
 <td>共享磁碟區（ZFS＋NFS-Ganesha）、多任務掛載、網頁上傳下載與檔案管理（VOL-01～08）</td>
 <td>AIDMS</td>
 <td>中</td>
+<td>高（資料集、checkpoint）</td>
 </tr>
 <tr>
 <td>外部儲存掛載</td>
@@ -282,6 +313,7 @@
 <td>外部 NFS 白名單（JOB-07）；S3／Git 無</td>
 <td>Run:ai</td>
 <td>中</td>
+<td>高（資料在 NetApp／VAST）</td>
 </tr>
 <tr>
 <td>儲存走儲存埠／RDMA</td>
@@ -289,9 +321,11 @@
 <td>無：未整合 Network Operator</td>
 <td>Run:ai</td>
 <td>低（推論載入權重一次；GDS 訓練為中）</td>
+<td>高（資料吞吐、GDS）</td>
 </tr>
 <tr>
 <td><strong>平台與營運</strong></td>
+<td></td>
 <td></td>
 <td></td>
 <td></td>
@@ -303,6 +337,7 @@
 <td>最高管理員／管理員／開發者＋專案管理員／成員（ACC、4.3）</td>
 <td>相當</td>
 <td>高</td>
+<td>高</td>
 </tr>
 <tr>
 <td>SSO／外部目錄</td>
@@ -310,12 +345,14 @@
 <td>本機帳號（JWT、bcrypt）</td>
 <td>Run:ai</td>
 <td>中（企業客戶為高）</td>
+<td>中</td>
 </tr>
 <tr>
 <td>多租戶</td>
 <td>Department 層、multi-tenant 版本</td>
 <td>Project 單層隔離</td>
 <td>Run:ai</td>
+<td>低</td>
 <td>低</td>
 </tr>
 <tr>
@@ -324,6 +361,7 @@
 <td>DCGM 即時監控、儀表板、用量統計（MON-01～04）</td>
 <td>Run:ai（歷史分析）；即時監控相當</td>
 <td>中</td>
+<td>高（GPU 利用率、訓練進度）</td>
 </tr>
 <tr>
 <td>稽核紀錄</td>
@@ -331,6 +369,7 @@
 <td>無（僅敏感資訊遮罩 SEC-06）</td>
 <td>Run:ai</td>
 <td>中（公部門為高）</td>
+<td>中</td>
 </tr>
 <tr>
 <td>API／CLI</td>
@@ -338,6 +377,7 @@
 <td>REST API＋OpenAPI；無 CLI</td>
 <td>Run:ai</td>
 <td>中</td>
+<td>高（腳本提交 Job）</td>
 </tr>
 <tr>
 <td>多語系介面</td>
@@ -345,6 +385,7 @@
 <td>繁中、簡中、英、日、韓、越（ACC-07）</td>
 <td>AIDMS</td>
 <td>中</td>
+<td>低</td>
 </tr>
 <tr>
 <td>授權</td>
@@ -352,9 +393,11 @@
 <td>授權檔、依 GPU 數計價、最低 2 張（LIC-01～03）</td>
 <td>相當</td>
 <td>—</td>
+<td>—</td>
 </tr>
 <tr>
 <td><strong>部署與維運</strong></td>
+<td></td>
 <td></td>
 <td></td>
 <td></td>
@@ -366,6 +409,7 @@
 <td>文字安裝精靈、部署前磁碟檢查、一體機／單管理節點／HA（OPS-01／02、3.2）</td>
 <td>AIDMS</td>
 <td>高</td>
+<td>中</td>
 </tr>
 <tr>
 <td>高可用</td>
@@ -373,6 +417,7 @@
 <td>三管理節點＋VIP、自動轉移、Longhorn 三副本（HA-01～05）</td>
 <td>AIDMS</td>
 <td>高（正式服務）</td>
+<td>低（訓練可重跑）</td>
 </tr>
 <tr>
 <td>離線運作</td>
@@ -380,6 +425,7 @@
 <td>安裝後斷網運作、內建 DNS 轉送（OPS-06）</td>
 <td>AIDMS</td>
 <td>高（地端客戶）</td>
+<td>中</td>
 </tr>
 <tr>
 <td>升級與備份</td>
@@ -387,6 +433,7 @@
 <td>線上升級保留資料、資料庫每日備份保留 7 份（OPS-04／05）</td>
 <td>AIDMS</td>
 <td>高</td>
+<td>中</td>
 </tr>
 <tr>
 <td>一鍵健康檢查</td>
@@ -394,6 +441,7 @@
 <td>OPS-03</td>
 <td>AIDMS</td>
 <td>中</td>
+<td>低</td>
 </tr>
 <tr>
 <td>操作門檻</td>
@@ -401,9 +449,11 @@
 <td>使用者低但窄；管理員低</td>
 <td>入門：AIDMS；上限：Run:ai</td>
 <td>高</td>
+<td>中（使用者多為工程師）</td>
 </tr>
 <tr>
 <td><strong>NVIDIA Operator 整合</strong></td>
+<td></td>
 <td></td>
 <td></td>
 <td></td>
@@ -415,19 +465,22 @@
 <td>內建，管 Driver 與 Container Toolkit；DCGM 收指標（3.1、NOD-05）</td>
 <td>相當</td>
 <td>高</td>
+<td>高</td>
 </tr>
 <tr>
 <td>Network Operator</td>
 <td>RDMA／多節點時必要（25.10–26.1）</td>
-<td>無</td>
+<td>無；<strong>應增加</strong>（2026-12-09 使用者指示）：Pod 用 BF3 儲存埠、RDMA、GDS 與多節點 NCCL 的前提</td>
 <td>Run:ai</td>
 <td>低（推論）／中（訓練）</td>
+<td>高（多節點 NCCL、儲存 RDMA）</td>
 </tr>
 <tr>
 <td>NIM Operator</td>
 <td>可選整合（3.0.x）</td>
-<td>無；不整合</td>
-<td>Run:ai（客戶指定 NIM 時）</td>
+<td>無；<strong>應增加</strong>（2026-12-09 使用者指示）：以 NIM 為 image 類型之一，客戶指定 NIM 時可用</td>
+<td>Run:ai</td>
+<td>低（客戶指定 NIM 時為高）</td>
 <td>低</td>
 </tr>
 <tr>
@@ -436,6 +489,7 @@
 <td>無；不實作</td>
 <td>皆無</td>
 <td>低</td>
+<td>低</td>
 </tr>
 <tr>
 <td>Kubernetes 發行版</td>
@@ -443,10 +497,12 @@
 <td>Kubespray 上游，Ubuntu 24.04</td>
 <td>Run:ai</td>
 <td>低</td>
+<td>低</td>
 </tr>
 </tbody>
 </table>
 <p><strong>讀法</strong>：只看「必要性＝高」的列，AIDMS 佔優或相當的有：建立工作的方式（入門）、vLLM 參數的記憶體對齊、健康檢查、模型庫、斷網模型供應、內建 registry（無平台團隊客戶）、安裝、HA、離線、升級備份、操作門檻；Run:ai 佔優的高必要性項目只有推論自動擴縮與連網時的模型目錄。Run:ai 的優勢多集中在必要性低或中的排程、配額公平、多租戶、分散式訓練、外部儲存種類、SSO 與稽核。對以 LLM 推論為主的地端客戶，AIDMS 最該補的是<strong>推論自動擴縮</strong>；對混跑 fine-tune 或企業整合要求高的客戶，再補 SSO、稽核、排程。</p>
+<p><strong>Fine-tune 場景的讀法</strong>：把篩選切到「Fine-tune 必要性＝高」，優勢幾乎全在 Run:ai——排程器、佇列、配額公平、訓練 Job（分散式）、外部儲存種類、RDMA／Network Operator、CLI；AIDMS 佔優的只剩模型庫、commit 成模型、內建 registry 與共享儲存。AIDMS 若要承接 fine-tune 客戶，缺的不是介面而是整個訓練工作負載層：專用訓練 Job、gang scheduling、佇列與搶佔、分散式（多節點 NCCL 需 Network Operator）、外部儲存與 RDMA、CLI／SDK 腳本提交。這正是第 2 節建議內嵌開源元件的理由，也與儲存存取研究的結論相接。</p>
 <h2>4. 風險</h2>
 <ul>
 <li>開源 Run:ai 的控制平面也開源了，生態夥伴已在整合；AIDMS 與這些人同場。</li>
@@ -496,7 +552,8 @@
 <ul>
 <li><strong>排程在推論場景的權重（2026-12-09 討論）</strong>：推論服務長駐，不像訓練 Job 排隊釋放，gang／佇列／fairshare／搶佔對純推論客戶價值低，K8s 預設排程器＋專案配額即可。排程重新變重要的條件：同叢集混跑 fine-tune 與推論（優先權與搶佔）、模型多 GPU 少（scale-to-zero、依流量起停、fraction 塞小模型）、跨節點推論（gang scheduling）、長期開關造成 GPU 碎片（bin-packing）。因此內嵌開源元件的優先序調整為：推論自動擴縮與放置（fraction／MIG）→ 混跑時的優先權與搶佔 → 其他排程功能；不為純推論客戶整套搬 KAI。</li>
 <li>採做法二時，AIDMS 的安裝前提自動變成：<strong>GPU Operator（必要）＋ Network Operator（要 RDMA／GDS 時）＋ Prometheus</strong>；與儲存存取研究推出的清單一致。</li>
-<li>NIM Operator：客戶指定 NIM 時才裝，設計成 image 類型之一。</li>
+<li><strong>Operator 整合的方向（2026-12-09 使用者指示）</strong>：AIDMS 應增加 Network Operator 與 NIM Operator 的整合；GPU Operator 已內建；DPU Operator 不實作。</li>
+<li>NIM Operator：<strong>應增加</strong>（2026-12-09 使用者指示，取代先前「客戶指定時才裝」的保留意見）：設計成 image 類型之一，與自封裝 vLLM 並列。</li>
 <li><strong>DPU Operator（DPF）：不實作。</strong> 理由：AIDMS 用 BF3 只到 NIC 模式（儲存埠＋前端），由 Network Operator 解決；DPF 解的是多租戶零信任、CNI 資料平面卸載、儲存協定卸載等機房營運者的問題，客戶是自用企業、主機與租戶同一信任域；DPF 需多維運跑在 DPU 上的第二個 K8s 叢集與 BFB 韌體，v25.10 才 GA、K8s 相容 1.32–1.34，放大交付失敗面積。<strong>重新評估條件</strong>：客戶要求租戶級網路隔離到硬體（公有雲型、學研共享中心標案）、要把前端流量加密或防火牆卸載到卡上、或 NVIDIA 將 DPF 納入 DGX 標準交付。</li>
 <li>NVIDIA 在 K8s 上的其他元件與 AIDMS 的優先序：GPU Operator（已有）→ Network Operator → DCGM／GFD 接進儀表板 → 視需求 NIM Operator；DRA driver 列觀察（NVIDIA 已捐給 CNCF，支援 MPS 與 MIG 共享）；IMEX 只有機櫃級多節點 NVLink 需要，B300 單機不需要。</li>
 </ul>
@@ -517,4 +574,29 @@
 <li><a href="../../requirements/inference-deploy/research.md">AIDMS 的一鍵部署推論服務</a></li>
 <li><a href="../../architecture/gpu-sharing/aidms_mps_mig_full_report.html">AIDMS GPU Sharing Strategy（舊報告）</a></li>
 <li><a href="../backend-ai/backend_ai_vs_aidms_table.html">Backend.AI vs AIDMS（舊報告）</a></li>
-</ul></main></body></html>
+</ul></main><script>(function(){
+document.querySelectorAll('table').forEach(function(t){
+  var ths=[].map.call(t.querySelectorAll('thead th'),function(x){return x.textContent.trim()});
+  var ia=ths.findIndex(function(x){return x.indexOf('優勢')>-1});
+  var necCols=[];ths.forEach(function(x,k){if(x.indexOf('必要性')>-1)necCols.push({i:k,label:x,state:{}});});
+  if(ia<0||!necCols.length)return;
+  var rows=[].slice.call(t.querySelectorAll('tbody tr'));
+  rows.forEach(function(r){var c=r.children;if(c.length&&[].slice.call(c,1).every(function(x){return !x.textContent.trim()}))r.classList.add('sec');});
+  var adv=['Run:ai','AIDMS','相當','皆無'],nec=['高','中','低'];var sa={};
+  var bar=document.createElement('div');bar.className='flt';
+  function grp(label,items,state){var l=document.createElement('span');l.className='lbl';l.textContent=label;bar.appendChild(l);
+    items.forEach(function(v){var b=document.createElement('button');b.textContent=v;b.onclick=function(){state[v]=!state[v];b.classList.toggle('on',!!state[v]);run();};bar.appendChild(b);});
+    var sp=document.createElement('span');sp.style.width='10px';bar.appendChild(sp);}
+  grp('優勢：',adv,sa);necCols.forEach(function(c){grp(c.label+'：',nec,c.state);});
+  var cnt=document.createElement('span');cnt.className='cnt';bar.appendChild(cnt);
+  function run(){var A=adv.filter(function(v){return sa[v]}),any=A.length>0,shown=0,total=0,lastSec=null,secHas=false;
+    var N=necCols.map(function(c){var sel=nec.filter(function(v){return c.state[v]});if(sel.length)any=true;return sel;});
+    rows.forEach(function(r){if(r.classList.contains('sec')){if(lastSec)lastSec.classList.toggle('hide',!secHas);lastSec=r;secHas=false;return;}
+      total++;var ta=r.children[ia].textContent;
+      var ok=!A.length||A.some(function(v){return ta.indexOf(v)>-1});
+      necCols.forEach(function(c,k){if(!ok||!N[k].length)return;var tn=(r.children[c.i]||{textContent:''}).textContent.trim();ok=N[k].some(function(v){return tn.charAt(0)===v});});
+      r.classList.toggle('hide',!ok);if(ok){shown++;secHas=true;}});
+    if(lastSec)lastSec.classList.toggle('hide',!secHas);
+    cnt.textContent=any?('顯示 '+shown+' / '+total+' 列'):(total+' 列');}
+  t.parentNode.insertBefore(bar,t);run();
+});})();</script></body></html>

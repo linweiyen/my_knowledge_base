@@ -34,7 +34,8 @@ AIDMS 的「一鍵部署推論服務」是：起一個我們自己封裝的 vLLM
 
 ## 4. 對 AIDMS 的判斷
 
-- **不需要整合 NIM Operator**。走自封裝 vLLM 是合理的，尤其客戶要跑自己微調的模型、或不想綁 NVAIE 授權時。
+- **不需要整合 NIM Operator**（2026-12-09 上午的判斷）。走自封裝 vLLM 是合理的，尤其客戶要跑自己微調的模型、或不想綁 NVAIE 授權時。
+  - **更新（同日下午，使用者指示）**：AIDMS 應增加 NIM Operator 整合，作為 image 類型之一與自封裝 vLLM 並列；見 [Run:ai 比較](../../competitors/run-ai/research.md) 第 6 節。
 - **NIM Operator 的設計可當 AIDMS 一鍵部署功能的規格參考**，這幾項遲早要自己做：
   - 模型快取與服務分開：先把權重下載到共享儲存，再起服務；多台 DGX 共享同一份權重。
   - 服務起來前的 readiness probe（vLLM 載入模型需時數分鐘）。
