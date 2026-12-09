@@ -1,7 +1,7 @@
 ---
 title: Agent Pack 全庫閱讀與單機管理系統研究
 created: 2026-10-21
-updated: 2026-10-21
+updated: 2026-10-29
 verified: null
 status: draft
 tags: [agent-pack, single-machine, nemoclaw, openclaw, hermes]
@@ -12,6 +12,8 @@ tags: [agent-pack, single-machine, nemoclaw, openclaw, hermes]
 **這份 repository 是有實作腳本的安裝、維運與實測研究庫，可以作為單機管理系統的工程基礎，但還不是完成的管理產品。** 它最有價值的內容，是記錄安裝、設定、重建、憑證、記憶及故障復原的真實邊界。產品開發要把這些邊界轉成使用者可理解、可恢復、可驗收的操作。
 
 依使用者描述，AIDMS 負責多 GPU node 管理；本研究聚焦「安裝在一台電腦上的簡易管理系統」。兩者如何整合尚未核定。
+
+> **狀態更新（2026-10-29）**：依[2026-10-28 第一版範圍決策](../decisions/v1-scope-tui-model-launcher/index.html)，RTX Software Pack 2.0（當時稱 Agent Pack）第一版不包含任何 Agent、不採用本庫的 NemoClaw／OpenShell／DinD 部署，管理介面為 TUI。本研究 §3、§5、§6、§8–§10 關於 OpenClaw／Hermes 與 Agent 管理的內容對第一版不適用，保留供後續版本加入 Agent 時使用；§4 中安裝、備份、監控與資源的經驗，以及 §7 的靜態檢視發現，仍是第一版維護與災難復原設計的參考。以下為 2026-10-21 的研究內容。
 
 ## 1. 版本、閱讀範圍與限制
 

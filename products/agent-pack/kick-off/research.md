@@ -1,19 +1,19 @@
 ---
-title: Agent Pack 產品規劃啟動會議
+title: RTX Software Pack 2.0 產品規劃啟動會議
 created: 2026-10-21
-updated: 2026-10-28
+updated: 2026-11-03
 verified: null
 status: draft
 tags: [agent-pack, kick-off, product-planning, docker, single-machine]
 ---
 
-## Agent Pack (RTX Pack 2.0)
+## RTX Software Pack 2.0
 ### 產品規劃啟動會議
 
 單機 GPU 資源、模型服務與 Agent Container 管理
 
 :::notes
-本版由 26 頁精簡為 10 頁，並依 2026-10-22 決策更新：預整合 Agent 以驗證過的 Docker image 提供，第一版不依賴 NemoClaw／OpenShell。原 26 頁版本保留於 Git 歷史（2026-10-21 提交）。RTX Pack 與 GDMS 準備退場；面向單台設備的小型客戶；採 Docker、不採 Kubernetes；免帳號管理。具體硬體、共享方式、初版範圍、工期與維護責任仍待規劃。
+2026-11-03 產品名稱由 Agent Pack 改為 RTX Software Pack 2.0，本簡報為 10-28 會議當天使用的版本，僅更新封面標題，內文仍以 Agent Pack 稱呼。本版由 26 頁精簡為 10 頁，並依 2026-10-22 決策更新：預整合 Agent 以驗證過的 Docker image 提供，第一版不依賴 NemoClaw／OpenShell。原 26 頁版本保留於 Git 歷史（2026-10-21 提交）。RTX Pack 與 GDMS 準備退場；面向單台設備的小型客戶；採 Docker、不採 Kubernetes；免帳號管理。具體硬體、共享方式、初版範圍、工期與維護責任仍待規劃。
 :::
 
 ## 本次會議的範圍與已確認方向
@@ -83,7 +83,7 @@ tags: [agent-pack, kick-off, product-planning, docker, single-machine]
 | 單一容器跨多卡 | A 使用 GPU 0、GPU 1 | 模型實際跨卡運行 |
 
 :::notes
-Agent 可連接同機模型服務或指定的外部模型 API；並非每個 Agent 都需直接取得 GPU。單卡共享分兩層：API 層（一個模型服務占 GPU，多個 Agent 共用其 API）優先，GPU 層依硬體驗證；工作站等級 RTX 卡無 MIG，誠實答案可能是時間切片共享加 VRAM 可視與超額警告，不是硬體隔離。多卡需分開驗證容器可見性與模型服務實際 tensor parallel，取決於推論引擎、模型大小與 PCIe／NVLink 拓樸。初版 image 目錄可以很小：一個模型服務加一個對話介面即達成開機可用；OpenClaw、Hermes 是否納入依技術驗證結果決定。
+Agent 可連接同機模型服務或指定的外部模型 API；並非每個 Agent 都需直接取得 GPU。單卡共享分兩層：API 層（一個模型服務占 GPU，多個 Agent 共用其 API）優先，GPU 層依硬體驗證；RTX PRO 6000 Blackwell 支援最多 4 個 MIG 實例、RTX PRO 5000／4500 Blackwell 支援 2 個（NVIDIA MIG 支援清單，2026-10-29 查閱），Ada 世代與更早的 RTX 卡不支援；初版不管理 MPS／MIG，同卡共享為 Docker 預設時間切片加 VRAM 可視與超額警告，MIG 列為後續評估。多卡需分開驗證容器可見性與模型服務實際 tensor parallel，取決於推論引擎、模型大小與 PCIe／NVLink 拓樸。初版 image 目錄可以很小：一個模型服務加一個對話介面即達成開機可用；OpenClaw、Hermes 是否納入依技術驗證結果決定。
 :::
 
 ## 4. 核心情境

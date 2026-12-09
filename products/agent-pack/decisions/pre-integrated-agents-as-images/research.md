@@ -1,15 +1,17 @@
 ---
 title: 決策：預整合 Agent 以驗證過的 Docker image 提供，第一版不依賴 NemoClaw／OpenShell
 created: 2026-10-22
-updated: 2026-10-22
+updated: 2026-10-29
 verified: null
-status: accepted
+status: partially-superseded
 tags: [agent-pack, decision, docker, openshell, nemoclaw, pre-integrated-agents]
 ---
 
 # 決策：預整合 Agent 以驗證過的 Docker image 提供，第一版不依賴 NemoClaw／OpenShell
 
-**決策日期：2026-10-22｜狀態：使用者核定，工程驗證待執行**
+**決策日期：2026-10-22｜狀態：2026-10-28 會議結論部分取代本決策**
+
+> **狀態更新（2026-10-29）**：依[2026-10-28 第一版範圍決策](../v1-scope-tui-model-launcher/index.html)，第一版不包含任何 Agent，第 4.3 節的 OpenClaw／Hermes 技術驗證不再是第一版前置工作。本決策「預整合 Agent 以普通 Docker image 提供、不依賴 NemoClaw／OpenShell」的原則保留，適用於日後重新加入 Agent 時。以下內容為 10-22 當時的紀錄。
 
 > Agent Pack 第一版是「通用 Docker 容器平台＋驗證過的 image 目錄」。預整合 Agent（OpenClaw、Hermes 等）以經驗證的普通 Docker image 提供，與客戶自行上傳的 image 走同一套管理機制；第一版不把 NemoClaw／OpenShell 堆疊納入產品架構。
 

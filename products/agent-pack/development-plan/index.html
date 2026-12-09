@@ -1,0 +1,702 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RTX Software Pack 2.0 第一版開發計畫</title><style>.arch{border:2px solid #4676ac;border-radius:14px;padding:18px 20px 20px;margin:22px 0;background:#fff}.arch-title{font-weight:700;color:#245b9b;margin-bottom:14px;font-size:17px}.arch-layer{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:#eaf0f7;border-radius:10px;padding:10px 14px;font-size:15px}.arch-layer.host span{background:#fff;border:1px solid #c9d6e6;border-radius:8px;padding:4px 12px}.arch-layer.data{margin-top:14px}.arch-row{display:grid;grid-template-columns:1fr auto 1.6fr;gap:14px;align-items:stretch;margin:16px 0}.arch-row.containers{grid-template-columns:repeat(3,1fr)}.arch-row.single{grid-template-columns:1fr}.arch-card{border:1px solid #c9d6e6;border-radius:12px;padding:14px 16px;background:#f8fafd;font-size:15px;line-height:1.6}.arch-card h4{margin:0 0 6px;font-size:17px;color:#1d3b5c}.arch-card p{margin:4px 0;max-width:none}.arch-card ul{margin:8px 0 0;padding-left:18px}.arch-card li{margin:4px 0}.arch-card.manager{background:#eef5ee;border-color:#9cc4a4}.arch-card.client{background:#fff8ea;border-color:#e3cf9a}.arch-card.ctr{background:#f3f0fa;border-color:#c7bde6}.arch-arrow{display:flex;flex-direction:column;align-items:center;justify-content:center;color:#4676ac;font-size:28px;line-height:1}.arch-arrow span{font-size:12px;color:#53667d;margin-bottom:4px;white-space:nowrap}.arch-label{font-size:13px;color:#53667d;letter-spacing:.05em;margin:18px 0 -8px}.muted{color:#63758b}@media(max-width:700px){.arch-row,.arch-row.containers{grid-template-columns:1fr}.arch-arrow{transform:rotate(90deg);padding:6px 0}}*{box-sizing:border-box}body{margin:0;color:#213044;background:#f5f7fb;font:17px/1.85 system-ui,"Segoe UI","Noto Sans TC",sans-serif}main{max-width:1160px;margin:auto;padding:36px 30px 80px}nav{font-size:14px;display:flex;gap:24px;flex-wrap:wrap}a{color:#245b9b;text-underline-offset:4px}header{padding:45px 0 25px;border-bottom:1px solid #d9e1eb}.eyebrow{color:#53667d;letter-spacing:.1em;font-size:13px}h1{font-size:clamp(28px,4vw,44px);line-height:1.3;margin:15px 0}h2{font-size:25px;margin:52px 0 20px}h3{font-size:20px;margin:36px 0 14px}p{max-width:900px}table{width:100%;border-collapse:collapse;background:#fff;font-size:16px;line-height:1.75}th,td{padding:15px 18px;border:1px solid #dbe3ed;text-align:left;vertical-align:top}th{background:#eaf0f7;white-space:nowrap}.table-wrap{overflow-x:auto;border-radius:10px;margin:22px 0}blockquote{background:#eaf0f7;border-left:4px solid #4676ac;margin:24px 0;padding:16px 24px}blockquote p{margin:0;max-width:none}code{background:#e9edf4;padding:2px 5px;border-radius:4px;font-size:.88em}pre{overflow:auto;padding:18px;background:#1f2b3a;color:#e6edf5;border-radius:10px;font-size:13px;line-height:1.5}pre code{background:none;color:inherit;padding:0;font-size:inherit}li{margin:7px 0}footer{margin-top:60px;border-top:1px solid #d9e1eb;padding-top:18px;color:#63758b;font-size:13px}@media(max-width:700px){main{padding:22px 17px 50px}table{min-width:750px}h2{font-size:23px}header{padding-top:28px}}@media print{body{background:white}main{padding:0;max-width:none}nav{display:none}table{font-size:12px}h2{break-after:avoid}tr{break-inside:avoid}pre{color:#000;background:#eee}}</style></head><body><main><nav><a href="../index.html">Agent Pack 入口</a><a href="../decisions/index.html">決策紀錄</a><a href="../../../index.html">知識庫首頁</a><a href="research.md">Markdown 原文</a></nav><header><div class="eyebrow">DEVELOPMENT PLAN · 2026-10-29 · 更新 2026-11-03 · DRAFT</div><h1>RTX Software Pack 2.0 第一版開發計畫</h1></header>
+<p><strong>依據 <a href="../decisions/v1-scope-tui-model-launcher/index.html">2026-10-28 第一版範圍決策</a>。本計畫只訂目標、範圍、里程碑順序與驗收條件，不含工時與日期，也不規定實作方式；實作由 RD 決定。規劃討論中提過的做法收在文末附錄，僅供參考。</strong></p>
+<blockquote>
+<p>第一版要交付的是一台開機就能跑起大語言模型的 GPU 工作站：使用者在 TUI 上選擇模型與資源就能啟動模型服務，並有 Flowise 可以直接使用；可匯入自己的 image；授權綁定機器；出問題時客戶能自行復原；由工廠或夥伴以 USB 安裝整套系統後出貨。開發分七個里程碑 M0–M6。</p>
+</blockquote>
+<h2>產品目標</h2>
+<ol>
+<li>提供系統開箱即用的軟體：客戶拿到 GPU 工作站後，不需自行安裝與設定，開機即可使用。</li>
+<li>以 USB 安裝：工廠或夥伴以 USB 開機完成整套系統（Ubuntu、驅動、函式庫、Docker Engine、RTX Software Pack 2.0 程式）的安裝。</li>
+<li>單機版本，使用 Docker Engine：不採 Kubernetes，不做多節點。</li>
+<li>License 機制延續 AIDMS 2.0：仿照 AIDMS 2.0 的授權機制實作，不共用同一個 License Server。</li>
+<li>產品定位：RTX Software Pack 1.0 主要提供系統各種 framework 的開發環境；RTX Software Pack 2.0 提供 LLM 推論模型。</li>
+</ol>
+<p>產品名稱（2026-11-03 核定）：第一版對外名稱為 <strong>RTX Software Pack 2.0</strong>，程式代號 <code>rtxpack</code>。</p>
+<h2>1. 第一版範圍</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>第一版包含</th>
+<th>第一版不包含</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>單機、Ubuntu 24.04 LTS、Docker Engine</td>
+<td>Kubernetes、多節點、排程</td>
+</tr>
+<tr>
+<td>TUI 操作介面：選模型、指定 GPU、設定 CPU 與 RAM、啟動與停止、查看狀態與日誌</td>
+<td>Web 管理介面與帳號系統</td>
+</tr>
+<tr>
+<td>模型沿用 AIDMS 已封裝的模型 image（vLLM），提供 OpenAI 相容 API</td>
+<td>任何 Agent 與 Agent 目錄</td>
+</tr>
+<tr>
+<td>GPU 指派：整卡分配、單一模型跨多卡</td>
+<td>MPS／MIG 管理；同卡共享的隔離保證</td>
+</tr>
+<tr>
+<td>Flowise，開箱即可與本機模型對話</td>
+<td></td>
+</tr>
+<tr>
+<td>客戶自製 image 的匯入與啟動</td>
+<td></td>
+</tr>
+<tr>
+<td>授權綁定機器，機制仿照 AIDMS 2.0</td>
+<td></td>
+</tr>
+<tr>
+<td>使用者自助災難復原（範圍待討論，見 3.3）</td>
+<td>自動快照與回到任意時間點</td>
+</tr>
+<tr>
+<td>我方版本的離線更新</td>
+<td></td>
+</tr>
+<tr>
+<td>以 USB 安裝整套系統、工廠／夥伴預裝、使用者文件</td>
+<td></td>
+</tr>
+<tr>
+<td>升級至 AIDMS 時的資產搬遷（見 3.4）</td>
+<td>原地升級為 AIDMS</td>
+</tr>
+</tbody>
+</table></div>
+<h2>2. 系統概念</h2>
+<div class="arch">
+<div class="arch-title">GPU 工作站（Ubuntu 24.04 LTS）</div>
+<div class="arch-layer host"><span>GPU 驅動與執行環境</span><span>Docker Engine</span></div>
+<div class="arch-row single">
+<div class="arch-card manager"><h4>rtxpack</h4><p class="muted">使用者登入作業系統後使用的 TUI 操作介面</p><ul>
+<li>看到這台機器的 GPU、顯示記憶體、CPU 與 RAM</li>
+<li>選擇模型 image，指定 GPU、CPU 與 RAM，啟動或停止</li>
+<li>查看狀態、日誌與 API 位址</li>
+<li>匯入並啟動自己的 image</li>
+<li>授權啟用</li>
+<li>復原與更新</li>
+</ul></div>
+</div>
+<div class="arch-label">由 rtxpack 啟動的容器</div>
+<div class="arch-row containers">
+<div class="arch-card ctr"><h4>AIDMS 模型 image</h4><p class="muted">vLLM 引擎＋模型權重</p><p>提供 OpenAI 相容 API</p></div>
+<div class="arch-card ctr"><h4>Flowise</h4><p class="muted">預裝</p><p>開箱即可與本機模型對話</p></div>
+<div class="arch-card ctr"><h4>客戶自製 image</h4><p class="muted">由客戶匯入</p><p>可使用本機模型服務</p></div>
+</div>
+</div>
+
+<p><strong>rtxpack 的目的：使用者不用輸入 docker 指令、也不用下 nvidia-smi，就能在畫面上選擇 image、要多少 CPU 與 RAM、開在哪張 GPU 上。</strong> 客戶完成任何日常操作（啟動或停止模型、看狀態與日誌、匯入 image、復原）都不需要輸入這些指令；凡是需要的，就視為功能缺口。</p>
+<p>客戶擁有作業系統與 Docker 的權限，自行直接操作 Docker 是允許的，但不在支援範圍。</p>
+<h2>3. 模組與目標</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>模組</th>
+<th>目標</th>
+<th>完成定義</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A. 基礎環境</td>
+<td>作業系統採 Ubuntu 24.04 LTS；出廠時 GPU、Docker 與模型執行環境已就緒，版本組合固定且可重現；安全更新後 GPU 與模型服務仍可用（見 3.2）；有一份明確的支援 GPU 清單</td>
+<td>乾淨機器可重現安裝；安全更新並重開機後 GPU 與模型服務自動恢復</td>
+</tr>
+<tr>
+<td>B. 模型啟動與資源指定</td>
+<td>使用者選定模型 image、GPU、CPU 與 RAM 後即可啟動模型服務；可停止；重開機後已啟動的服務自行恢復；資源不足或衝突時讓使用者看得懂原因</td>
+<td>整卡分配與單一模型跨多卡皆可啟動並實際推論；重開機後服務自行恢復</td>
+</tr>
+<tr>
+<td>C. TUI 操作介面</td>
+<td>一個非工程人員看得懂的操作畫面，涵蓋總覽、啟動模型、狀態與日誌、image 匯入、授權、維護</td>
+<td>非工程人員依畫面完成啟動模型與查看狀態，全程不需輸入 docker 或 nvidia-smi 指令</td>
+</tr>
+<tr>
+<td>D. 模型供應</td>
+<td>沿用 AIDMS 已封裝的模型 image，不另做一套封裝；出廠時已預載選定的模型；客戶可離線加入新的模型 image；新增模型不需修改 rtxpack</td>
+<td>預載模型在支援硬體上以單卡與跨多卡成功推論；加入新模型 image 後可直接選用</td>
+</tr>
+<tr>
+<td>E. Flowise</td>
+<td>開箱後打開 Flowise 就能與本機模型對話；客戶建立的流程在重開機與更新後仍在</td>
+<td>開箱後不需設定即可在 Flowise 對話</td>
+</tr>
+<tr>
+<td>F. 自製 image 匯入</td>
+<td>客戶可匯入自己的 Docker image，在畫面上設定資源後啟動，並能使用本機模型服務；預設設定不危及主機安全；支援責任範圍有明文</td>
+<td>客戶 image 經 TUI 匯入、啟動，重啟後符合設定</td>
+</tr>
+<tr>
+<td>G. 授權</td>
+<td>授權綁定機器，目的為防止整套軟體複製到非 Leadtek 機器；機制仿照 AIDMS 2.0；內網與離線客戶可完成啟用；不妨礙開箱即用（見 3.1）</td>
+<td>離線啟用成功；未授權時的行為符合規格</td>
+</tr>
+<tr>
+<td>H. 維護與災難復原</td>
+<td>客戶不需原廠到場即可自行把機器救回可用狀態；範圍待討論（見 3.3）；可取得診斷資訊交給支援人員；我方版本可離線更新</td>
+<td>非工程人員照一頁文件完成復原演練，記錄步驟數與時間</td>
+</tr>
+<tr>
+<td>I. USB 安裝與工廠交付</td>
+<td>工廠或夥伴以一支 USB 開機，不需連網、不需人工操作即可完成整套系統安裝；適用不同硬體配置，不限固定機型；每台機器出廠前有自動驗機結果；模型出廠時已預載；同一支 USB 可供客戶重灌系統。交付物：工廠安裝 SOP 與 QA 檢查表、使用者與維護文件、業務展示腳本</td>
+<td>工廠在支援硬體上以 USB 無人值守完成安裝並通過自動驗機</td>
+</tr>
+<tr>
+<td>J. 升級至 AIDMS</td>
+<td>客戶擴充為多節點時，模型、Flowise 流程、自製 image 與資料都帶得走（見 3.4）</td>
+<td>一台機器改佈署為 AIDMS 節點後，原有模型與流程可用，不需重新封裝</td>
+</tr>
+<tr>
+<td>K. 測試與驗收</td>
+<td>在支援的硬體組合上驗證全部驗收項目；量測交付成本並與現行出貨方式比較</td>
+<td>驗收項目全數通過並有量測紀錄</td>
+</tr>
+</tbody>
+</table></div>
+<h3>3.1 授權的目標</h3>
+<p>授權綁定機器，每台機器有一個「機器單一識別序號」，授權檔依這個序號簽發。目標如下：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>目標</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>防止複製</td>
+<td>整套軟體搬到非 Leadtek 機器上無法使用；不追求 DRM 等級的保護</td>
+</tr>
+<tr>
+<td>可離線啟用</td>
+<td>機器不需連外網即可完成啟用</td>
+</tr>
+<tr>
+<td>不妨礙開箱即用</td>
+<td>客戶第一次開機不應被授權流程擋住；是否由工廠在出貨前完成啟用，待決定</td>
+</tr>
+<tr>
+<td>硬體更換有路可走</td>
+<td>客戶更換部分硬體後，有明確的重新啟用方式</td>
+</tr>
+<tr>
+<td>與 AIDMS 2.0 一致</td>
+<td>機制仿照 AIDMS 2.0，降低兩個產品各做一套的成本</td>
+</tr>
+</tbody>
+</table></div>
+<p>綁定依據（以哪些硬體資訊組成識別序號）尚未決定。</p>
+<h3>3.2 系統更新的目標</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>目標</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>安全更新不中斷</td>
+<td>客戶機器可正常取得 Ubuntu 的安全更新，客戶也可自行執行一般更新</td>
+</tr>
+<tr>
+<td>驗證過的組合不被意外破壞</td>
+<td>自動更新或例行更新後，GPU、Docker 與模型服務仍可使用，不出現「昨天能用、今天不能用」</td>
+</tr>
+<tr>
+<td>更新後自動恢復</td>
+<td>需要重開機的更新完成後，模型服務自行啟動，不需客戶操作</td>
+</tr>
+<tr>
+<td>不做跨版本升級</td>
+<td>客戶不會被引導去升級到下一個 Ubuntu 發行版</td>
+</tr>
+<tr>
+<td>我方更新可離線</td>
+<td>我方的版本更新以驗證過的整包提供，內網客戶可離線安裝</td>
+</tr>
+<tr>
+<td>先於客戶發現問題</td>
+<td>我方有辦法在客戶之前得知某次系統更新會造成問題</td>
+</tr>
+</tbody>
+</table></div>
+<h3>3.3 災難復原的目標（範圍待討論）</h3>
+<p>目標是降低維運成本：機器出問題時，客戶照文件自己就能救回來，不需要原廠到場。需要復原的情境分三種，第一版要涵蓋到哪一種尚待決定：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>情境</th>
+<th>例子</th>
+<th>期望結果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>軟體層損壞</td>
+<td>模型服務或 Flowise 起不來、設定被改亂、image 被誤刪</td>
+<td>回到出廠狀態，已載入的模型、自製 image 與授權保留</td>
+</tr>
+<tr>
+<td>主機環境損壞</td>
+<td>客戶自行安裝或升級 GPU 驅動等，導致 GPU 無法使用</td>
+<td>回到出廠時驗證過的環境，資料保留</td>
+</tr>
+<tr>
+<td>作業系統無法開機</td>
+<td>系統損壞或系統碟更換</td>
+<td>重灌後回到出廠狀態；模型與資料是否保留待決定</td>
+</tr>
+</tbody>
+</table></div>
+<p>使用者設想的復原包含主機環境損壞這一層。另一個目標是客戶不需自行判斷該用哪一種復原方式，由產品指引。候選做法見附錄。</p>
+<h3>3.4 升級至 AIDMS 的方式</h3>
+<p>客戶先買一台用 RTX Software Pack 2.0，之後擴充為多節點時升級到 AIDMS 2.0。兩者的執行環境不同，無法原地轉換，所以升級的定義是：<strong>把機器重新佈署為 AIDMS 節點，資產搬過去。</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>資產</th>
+<th>升級時的處理</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>模型 image</td>
+<td>與 AIDMS 是同一批，直接沿用，不需重新封裝</td>
+</tr>
+<tr>
+<td>Flowise 流程</td>
+<td>匯出後匯入 AIDMS 的 Flowise</td>
+</tr>
+<tr>
+<td>客戶自製 image 與資料</td>
+<td>搬移後沿用</td>
+</tr>
+<tr>
+<td>授權</td>
+<td>兩個產品機制相同但各自簽發，升級時簽發 AIDMS 授權；是否折抵的商務規則待定</td>
+</tr>
+<tr>
+<td>本產品的設定</td>
+<td>不保留，重新設定</td>
+</tr>
+</tbody>
+</table></div>
+<p>第一版提供把上述資產一次匯出的功能，AIDMS 端提供對應的匯入。業務話術：先買一台，加機器時升級 AIDMS，模型與流程都帶得走。</p>
+<h2>4. 里程碑順序</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>里程碑</th>
+<th>目標</th>
+<th>進入下一階段的條件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>M0 規格定案</td>
+<td>把第 7 節的待定事項變成規格</td>
+<td>待定事項全部有決定，或有負責人與期限；支援的硬體組合定稿</td>
+</tr>
+<tr>
+<td>M1 環境與模型驗證</td>
+<td>證明 AIDMS 的模型 image 能在目標硬體上跑起來；基礎環境可用 USB 安裝</td>
+<td>預載模型在支援硬體上可重現啟動，單卡與跨多卡皆實際推論</td>
+</tr>
+<tr>
+<td>M2 模型啟動功能</td>
+<td>透過 rtxpack 指定模型與資源後啟動、停止模型</td>
+<td>可啟停模型；重開機後服務自行恢復；狀態正確反映模型是否可用</td>
+</tr>
+<tr>
+<td>M3 TUI 第一版</td>
+<td>使用者自己把模型跑起來</td>
+<td>非工程人員在乾淨機器上不看文件完成啟動模型並送出測試請求</td>
+</tr>
+<tr>
+<td>M4 Flowise 與 image 匯入</td>
+<td>開箱有畫面可用，客戶能接自己的容器</td>
+<td>開箱打開 Flowise 即可對話；客戶 image 匯入後能使用本機模型</td>
+</tr>
+<tr>
+<td>M5 授權、更新與災難復原</td>
+<td>具備出貨所需的保護與可維護性</td>
+<td>離線啟用與未授權行為通過；非工程人員完成復原演練；離線更新成功</td>
+</tr>
+<tr>
+<td>M6 USB 安裝、工廠交付與試用</td>
+<td>交到客戶手上</td>
+<td>工廠以 USB 完成安裝並通過自動驗機；驗收項目全數通過；試用回饋關閉；工廠 SOP 與支援方案確認</td>
+</tr>
+</tbody>
+</table></div>
+<p>並行說明：USB 安裝從 M1 起就開始做，隨里程碑逐步納入新完成的部分，到 M6 成為完整的出廠安裝媒介；模型供應從 M1 持續到 M4；文件與測試案例隨各里程碑累積，不留到最後；升級至 AIDMS 的搬遷功能於 M6 前完成。</p>
+<h2>5. 驗收項目</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>驗收項目</th>
+<th>證據</th>
+<th>對應里程碑</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>整卡分配</td>
+<td>不同模型指派不同 GPU，指派與實際使用一致</td>
+<td>M2、M3</td>
+</tr>
+<tr>
+<td>單一模型跨多卡</td>
+<td>模型實際使用多張 GPU 完成推論</td>
+<td>M1、M3</td>
+</tr>
+<tr>
+<td>同卡共享（不保證隔離）</td>
+<td>兩個工作共用一張卡時有風險提示；資源不足時失敗原因看得懂、可恢復</td>
+<td>M3</td>
+</tr>
+<tr>
+<td>不需指令操作</td>
+<td>非工程人員完成日常操作，全程未輸入 docker 或 nvidia-smi 指令</td>
+<td>M3</td>
+</tr>
+<tr>
+<td>Flowise</td>
+<td>開箱後不需設定即可與本機模型對話</td>
+<td>M4</td>
+</tr>
+<tr>
+<td>image 接入</td>
+<td>匯入、設定資源、使用本機模型、查看日誌、重啟後符合設定</td>
+<td>M4</td>
+</tr>
+<tr>
+<td>日常維護</td>
+<td>停止、重開機恢復、離線更新後，模型與設定仍在</td>
+<td>M5</td>
+</tr>
+<tr>
+<td>災難復原（使用者自助）</td>
+<td>依 3.3 決定的情境，由非工程人員照文件完成，記錄步驟數與時間</td>
+<td>M5</td>
+</tr>
+<tr>
+<td>授權</td>
+<td>離線啟用、未授權行為、硬體更換後重新啟用</td>
+<td>M5</td>
+</tr>
+<tr>
+<td>USB 安裝</td>
+<td>工廠在不同硬體配置上以 USB 無人值守完成安裝，自動驗機通過</td>
+<td>M6</td>
+</tr>
+<tr>
+<td>升級至 AIDMS</td>
+<td>機器改佈署為 AIDMS 節點後，模型與流程可用</td>
+<td>M6</td>
+</tr>
+<tr>
+<td>交付成本</td>
+<td>工廠／夥伴預裝工時；客戶開機到模型可用的時間與人工介入；交機後支援工時；基準為現行出貨方式</td>
+<td>M6（基準於 M0–M1 先量）</td>
+</tr>
+</tbody>
+</table></div>
+<h2>6. 風險</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>風險</th>
+<th>影響</th>
+<th>因應方向</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>跨多卡推論受硬體與模型大小影響</td>
+<td>部分模型在部分機型無法跨卡或效能不佳</td>
+<td>M1 在支援硬體上實測；只提供驗證過的模型與硬體組合</td>
+</tr>
+<tr>
+<td>模型 image 體積大</td>
+<td>影響出廠硬碟配置、USB 容量與預裝時間；內網客戶無法下載</td>
+<td>M0 決定預載清單與硬碟配置；提供離線加入模型的方式</td>
+</tr>
+<tr>
+<td>模型 image 缺少資源需求資訊</td>
+<td>產品無法得知各模型需要多少顯示記憶體與幾張卡</td>
+<td>M0 與 AIDMS 封裝團隊約定如何提供這些資訊</td>
+</tr>
+<tr>
+<td>Flowise 版本變動頻繁</td>
+<td>升級後預設流程或客戶流程失效</td>
+<td>採固定版本；升級隨我方更新包提供並經回歸測試</td>
+</tr>
+<tr>
+<td>同卡共享無隔離</td>
+<td>顯示記憶體不足導致服務啟動失敗或互相影響</td>
+<td>啟動前提示風險；文件說明不保證隔離</td>
+</tr>
+<tr>
+<td>AIDMS 2.0 授權機制中依賴連線的部分</td>
+<td>單機內網客戶無法完成啟用</td>
+<td>M0 盤點 AIDMS 2.0 的授權機制，確認離線啟用的做法</td>
+</tr>
+<tr>
+<td>授權流程擋住開箱即用</td>
+<td>客戶第一次開機無法直接使用</td>
+<td>M0 決定是否由工廠在出貨前完成啟用</td>
+</tr>
+<tr>
+<td>系統更新破壞驗證過的組合</td>
+<td>GPU 或模型服務在更新後失效</td>
+<td>依 3.2 的目標；做法由 RD 決定</td>
+</tr>
+<tr>
+<td>客戶自行安裝驅動把主機弄壞</td>
+<td>GPU 無法使用，支援成本回升</td>
+<td>依 3.3 決定主機環境損壞是否列入第一版復原範圍</td>
+</tr>
+<tr>
+<td>硬體配置不固定</td>
+<td>部分機器裝不起來，或 GPU 不在支援範圍</td>
+<td>維護支援 GPU 清單，清單外標示為未驗證；每台出廠前自動驗機</td>
+</tr>
+<tr>
+<td>TUI 對非技術客戶仍有門檻</td>
+<td>支援電話未減少</td>
+<td>M3 以非工程人員實測為通過條件；出廠時模型與 Flowise 已預先啟動</td>
+</tr>
+<tr>
+<td>第一版不做自動快照</td>
+<td>設定損壞只能回到出廠狀態</td>
+<td>文件明確說明；有客戶反映再評估</td>
+</tr>
+<tr>
+<td>客戶直接操作 Docker</td>
+<td>與產品顯示的狀態不一致，支援範圍有爭議</td>
+<td>文件明訂支援範圍</td>
+</tr>
+<tr>
+<td>預裝 Ubuntu 的再散布條件</td>
+<td>商標與授權條件未確認</td>
+<td>M0 由法務或向 Canonical 確認</td>
+</tr>
+</tbody>
+</table></div>
+<h2>7. M0 需回答的待定事項</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>待定事項</th>
+<th>建議負責角色</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>初版硬體（GPU 型號與數量）與支援的 GPU 清單</td>
+<td>硬體／驗證、產品</td>
+</tr>
+<tr>
+<td>預載哪些 AIDMS 模型 image；模型的資源需求資訊如何提供</td>
+<td>軟體、AIDMS 封裝團隊、硬體／驗證</td>
+</tr>
+<tr>
+<td>災難復原第一版涵蓋到哪一種情境（3.3）；重灌後模型與資料是否保留；出廠狀態的定義</td>
+<td>產品、軟體、技術支援</td>
+</tr>
+<tr>
+<td>授權是否由工廠在出貨前啟用</td>
+<td>產品、軟體、工廠</td>
+</tr>
+<tr>
+<td>授權綁定依據與硬體更換後的重新啟用規則</td>
+<td>產品、軟體</td>
+</tr>
+<tr>
+<td>AIDMS 2.0 授權機制中哪些可直接仿照、哪些需調整為離線；簽發由誰負責</td>
+<td>軟體、AIDMS 團隊</td>
+</tr>
+<tr>
+<td>Flowise 的版本、對外開放範圍與登入方式；授權條款核對</td>
+<td>軟體、法務</td>
+</tr>
+<tr>
+<td>自製 image 的匯入方式、可設定項目與安全邊界</td>
+<td>軟體</td>
+</tr>
+<tr>
+<td>USB 安裝的做法；USB 容量與模型預載方式</td>
+<td>軟體、工廠、技術支援</td>
+</tr>
+<tr>
+<td>我方更新包的提供方式與發布流程</td>
+<td>軟體、技術支援</td>
+</tr>
+<tr>
+<td>預裝 Ubuntu 的再散布條件；Ubuntu 24.04 標準支援至 2029 年後的處理</td>
+<td>法務、產品</td>
+</tr>
+<tr>
+<td>成本基準的量測方法與現行流程對照</td>
+<td>業務／售前、技術支援</td>
+</tr>
+<tr>
+<td>既有 RTX Software Pack 1.0 客戶的升級方案</td>
+<td>產品、業務</td>
+</tr>
+<tr>
+<td>升級 AIDMS 時授權是否折抵；AIDMS 端的匯入方式</td>
+<td>產品、軟體、AIDMS 團隊</td>
+</tr>
+</tbody>
+</table></div>
+<h2>8. 相關研究</h2>
+<ul>
+<li><a href="../decisions/v1-scope-tui-model-launcher/index.html">2026-10-28 第一版範圍決策</a></li>
+<li><a href="../decisions/index.html">決策清單</a></li>
+<li><a href="../kick-off/index.html">產品規劃啟動會議簡報</a></li>
+<li><a href="../repository-review/index.html">全庫閱讀與單機管理系統研究</a>（安裝、備份、健康檢查經驗）</li>
+<li><a href="../index.html">研究入口</a></li>
+</ul>
+<h2>附錄：技術參考（非實作規定）</h2>
+<p>以下是規劃討論中提過的做法，保留供 RD 參考；採用與否、以何種方式達成正文的目標，由 RD 決定。</p>
+<h3>rtxpack 程式結構（對應模組 B、C）</h3>
+<ul>
+<li>討論中傾向第一版做成單一程式：TUI 加上少數子命令（例如 <code>rtxpack recover</code>、<code>rtxpack status</code>、<code>rtxpack export</code>），直接呼叫 <code>docker</code> 指令，不另做常駐管理服務與本機 API；日後需要 Web 介面或背景監控時再抽出服務。</li>
+<li>使用者的選擇可對應為 <code>--gpus</code>、<code>--cpus</code>、<code>--memory</code> 與連接埠對應；GPU 與顯示記憶體可由 <code>nvidia-smi</code> 取得。</li>
+<li>重開機後的恢復可交給 Docker 的 restart policy。</li>
+<li>狀態可在開啟介面時當場查詢容器並呼叫模型與 Flowise 的 API，不做背景監控；若要處理「容器活著但服務無回應」，可用 Docker 的 HEALTHCHECK。</li>
+<li>使用者設定可存成單一設定檔。</li>
+<li>單一程式的做法下，授權只在使用者啟動模型時檢查，重開機後由 Docker 拉起的容器不再檢查；討論中認為第一版可接受。</li>
+<li>可用 Docker 標籤辨識由 rtxpack 建立的容器。</li>
+</ul>
+<h3>模型 image（對應模組 D）</h3>
+<ul>
+<li>AIDMS 的模型 image 是 vLLM 引擎加模型權重的完整可執行 OCI image，API endpoint 已內建。</li>
+<li>模型的資源需求（模型名稱、最低顯示記憶體、建議的跨卡數量）可用 OCI label 寫在 image 內，以 <code>docker image inspect</code> 讀取；Kubernetes 不會直接讀 image label，AIDMS 端可在發布時自 registry 抽出寫入模型目錄。既有 image 沒有 label 時，可由產品附帶一份對照表作為後備。</li>
+<li>權重位於 image layer 內，Docker 的儲存會多占空間，硬碟與 USB 容量宜以 image 大小估算。</li>
+<li>離線加入模型可用 image tar。</li>
+</ul>
+<h3>自製 image 匯入（對應模組 F）</h3>
+<ul>
+<li>來源可為 image tar 或 registry。</li>
+<li>可設定項目：GPU、CPU、RAM、環境變數、連接埠、掛載；可自動注入本機模型 API 位址。</li>
+<li>安全預設：不給 privileged、不掛 Docker socket、GPU 只給指定的卡。</li>
+</ul>
+<h3>授權（對應模組 G、3.1）</h3>
+<ul>
+<li>機器單一識別序號可由 MAC address、主機板序號或系統 UUID、GPU UUID 等組合計算；可設定容忍規則（例如三項中兩項相同即視為同一台），避免更換單一零件就失效。GPU UUID 加主機板序號是較自然的組合。</li>
+<li>離線啟用流程：TUI 顯示識別序號，交給業務以簽發工具簽出授權檔，再匯入 TUI。</li>
+<li>若由工廠啟用，工廠端需能取得簽發能力或離線簽發流程。</li>
+</ul>
+<h3>系統更新（對應 3.2）</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>項目</th>
+<th>做法</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>一般套件與安全更新</td>
+<td>保留 Ubuntu 預設的 unattended-upgrades，客戶也可自行 <code>apt upgrade</code></td>
+<td>不犧牲安全性；hold 只影響被鎖的套件，其他照常更新</td>
+</tr>
+<tr>
+<td>NVIDIA 驅動版本</td>
+<td><code>apt-mark hold</code> 鎖住驅動系列（<code>nvidia-driver-*</code>、<code>libnvidia-*</code>）、CUDA、<code>docker-ce*</code>、<code>nvidia-container-toolkit</code></td>
+<td>防止自動更新或例行 <code>apt upgrade</code> 造成版本漂移；客戶刻意 unhold 升級屬自行承擔</td>
+</tr>
+<tr>
+<td>核心</td>
+<td>不鎖；驅動改用 Ubuntu 預編且 Canonical 簽章的 <code>linux-modules-nvidia-&lt;版本&gt;-generic</code> 套件，與核心成對發布</td>
+<td>核心安全更新自動安裝，模組不需在客戶機器上編譯，Secure Boot 直接通過；對應模組未發布時 apt 會自動保留核心更新</td>
+</tr>
+<tr>
+<td>發行版升級</td>
+<td><code>/etc/update-manager/release-upgrades</code> 設 <code>Prompt=never</code>，文件明講不可 <code>do-release-upgrade</code></td>
+<td>跨版本升級會整組替換核心、驅動與 Docker，hold 擋不住</td>
+</tr>
+<tr>
+<td>我方更新</td>
+<td>離線更新包內先 unhold、升級固定版本、再 hold 回去</td>
+<td>更新只以驗證過的整包發布</td>
+</tr>
+<tr>
+<td>早期預警</td>
+<td>內部保留至少一台與客戶相同設定、吃自動更新的機器</td>
+<td>核心小版本更新影響 vLLM 或 Container Toolkit 的機率低，但要先於客戶發現</td>
+</tr>
+</tbody>
+</table></div>
+<p>驅動可採 Ubuntu 預編並簽章的模組套件，避免在客戶機器上現場編譯（DKMS）於核心更新時失敗，或因無簽章而無法在 Secure Boot 下載入；若初版 GPU 需要的驅動版本不在 Ubuntu 倉庫，則需另行處理 Secure Boot（關閉並寫入 SOP，或出廠時註冊簽章金鑰）。</p>
+<h3>災難復原的候選做法（對應 3.3）</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>做法</th>
+<th>能救什麼</th>
+<th>做不到什麼</th>
+<th>代價</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>軟體層重置（<code>rtxpack recover</code>）：刪除所管容器、從本機保存的 image 重新載入固定版本、設定重置、重建預設 Flowise 流程</td>
+<td>軟體層損壞</td>
+<td>驅動或 Docker 本身損壞</td>
+<td>本機需保存一份出廠 image</td>
+</tr>
+<tr>
+<td>鎖定套件並於文件禁止自行安裝驅動</td>
+<td>例行更新不會動到驅動</td>
+<td>擋不住客戶刻意覆蓋安裝</td>
+<td>幾乎沒有</td>
+</tr>
+<tr>
+<td>主機環境重裝（<code>rtxpack recover --host</code>）：本機保存出廠版本的驅動與工具鏈套件，移除後重裝固定版本</td>
+<td>大多數裝壞驅動的情境</td>
+<td>核心被升級導致驅動不相容、Secure Boot 簽章、套件系統本身損壞</td>
+<td>本機多存數 GB 套件；驅動更新時需同步</td>
+</tr>
+<tr>
+<td>recovery USB 重灌系統</td>
+<td>任何作業系統層損壞</td>
+<td>模型需重新載入，除非放在獨立資料分區</td>
+<td>出廠安裝媒介本來就要做；客戶需保管 USB</td>
+</tr>
+<tr>
+<td>復原分區一鍵還原</td>
+<td>同 USB，且不需保管 USB</td>
+<td>系統碟整顆損壞</td>
+<td>占 20–30 GB 硬碟；需分區設計與開機選單</td>
+</tr>
+</tbody>
+</table></div>
+<p>產品開啟時若偵測到 GPU 無法使用，可直接指示客戶該執行哪一種復原。</p>
+<h3>USB 安裝與工廠交付（對應模組 I）</h3>
+<ul>
+<li>以 Ubuntu autoinstall 製作無人值守安裝 USB：重新打包 ISO、autoinstall 設定（依規則選最大硬碟、分區、使用者）、USB 上的本機套件庫（驅動、CUDA、Docker、Container Toolkit、rtxpack）與容器 image tar、安裝後腳本。</li>
+<li>依 <code>lspci</code> 偵測 GPU 挑選驅動。</li>
+<li>首次開機腳本：重新產生 machine-id 與 SSH 金鑰、擴展分區、主機名稱、識別序號、啟動服務。</li>
+<li>preflight 驗機：nvidia-smi 看到所有卡、CUDA 容器可執行、vLLM 小模型推論成功，並產出報告。</li>
+<li>BIOS 設定 SOP：UEFI、Secure Boot、Above 4G、Resizable BAR。</li>
+<li>模型由工廠另行灌入資料目錄。</li>
+<li>同一支 USB 提供「重灌但保留資料分區」模式作為 recovery USB。</li>
+<li>同批相同硬體可選用 Clonezilla 映像加速；其限制為硬碟大小、磁區大小、開機模式與驅動涵蓋的 GPU 世代。</li>
+</ul>
+<h3>升級至 AIDMS（對應模組 J、3.4）</h3>
+<ul>
+<li>匯出功能（<code>rtxpack export</code>）可打包已載入的模型 image 清單、自製 image、Flowise 流程（JSON）與設定摘要。</li>
+<li>模型 image 可推送到 AIDMS 的 registry 或直接載入節點。</li>
+</ul>
+<p>本計畫為草稿，未經工程估工與評審；<code>verified: null</code>。</p><footer>內容以 research.md 維護，再由 build-report.py 產生閱讀頁。草稿，未經估工與評審。</footer></main></body></html>

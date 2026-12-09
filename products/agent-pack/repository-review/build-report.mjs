@@ -102,6 +102,5 @@ for(const [stem,title] of [['research','Agent Pack 全庫閱讀與單機管理�
  const md=fs.readFileSync(path.join(here,stem+'.md'),'utf8');
  fs.writeFileSync(path.join(here,stem==='research'?'index.html':stem+'.html'),render(title,md,'<a href="../index.html">Agent Pack 入口</a><a href="../../../index.html">知識庫</a><a href="'+stem+'.md">Markdown 原文</a>'));
 }
-const overview='# Agent Pack 研究\n\n重新設計 Agent Pack 取代 RTX Pack，為小型客戶提供 Docker 單機資源、模型服務及 Agent Container 管理。RTX Pack 與 GDMS 準備退場；AIDMS 維持多 GPU node 分工。\n\n## 目前研究\n\n- [產品規劃啟動會議簡報](kick-off/index.html)：最新定位、產品替代關係、三種 GPU 配置、模型與 Agent 工作負載，以及第一版驗收安排。\n- [產品定位：Kick off 討論稿](positioning/index.html)：早期三個方向的討論紀錄，目前定位以啟動會議簡報為準。\n- [全庫閱讀與單機管理系統研究](repository-review/index.html)：62 個檔案盤點、架構、現有能力、規格缺口、實測條件與待驗證事項。\n- [完整來源索引](repository-review/source-inventory.html)：逐檔用途、固定版本連結與雜湊。\n\n## 核心判斷\n\nAgent Pack 採 Docker、免產品帳號，管理單機 GPU、模型及自製／預整合 Agent Container。GPU 需求包含整卡分配、單卡共享、單容器跨多卡；支援範圍及共享保證需驗證。GitLab 提供工程研究基礎，尚需產品化。\n\n## 待研究\n\n首發硬體／OS、GPU 共享與多卡模型方案、容器接入規則、OpenClaw／Hermes 整合清單、存取與資料保存、舊產品退場銜接。\n\n## 相關研究\n\n- [知識庫首頁](../../index.html)\n- [AIDMS 推論路由器](../aidms/architecture/inference-router/index.html)\n';
-fs.writeFileSync(path.join(here,'..','index.html'),render('Agent Pack 研究',overview,'<a href="../../index.html">知識庫首頁</a>'));
-console.log('Generated research, inventory and Agent Pack entry pages.');
+// Agent Pack 入口頁（../index.html）自 2026-10-29 起手動維護，不再由本腳本產生。
+console.log('Generated research and inventory pages.');
