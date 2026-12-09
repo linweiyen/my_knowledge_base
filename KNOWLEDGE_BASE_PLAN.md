@@ -165,6 +165,8 @@ tags: [gpu-sharing, mps, mig, multi-tenancy]
 
 ## 目前落實範圍
 
+2026-12-09：依使用者指示記錄 `products/aidms/architecture/multi-cluster-management/`（status draft、verified null）：以 Nutanix NKP 納管多個 Kubespray／HA 的 AIDMS 叢集——Ultimate 才能附掛、附掛只得治理層、kubeconfig 用 HA VIP、網路受限模式、平台服務限制在管理節點、帳號與監控重疊、待查證。`index.html` 由同目錄 `build.py` 自 `research.md` 產生。首頁、README 已加入口。
+
 2026-12-09：依使用者指示記錄 `products/aidms/competitors/run-ai/`（status draft、verified null）：Run:ai 於 2026-10-13 整個開源、四個元件、AIDMS「取代 Run:ai」的兩種做法（建議內嵌開源元件）、差異化、與 GPU／Network／NIM／DPU Operator 的關係及安裝前提；同篇記錄「DPU Operator（DPF）不實作」與重新評估條件。同日另記錄 `products/aidms/requirements/inference-deploy/`（自封裝 vLLM 與 NIM／NIM Operator）。首頁、README 已加入口。未 commit。 後續同日補入第 3b 節「Run:ai（商業版）vs AIDMS v2.2.3-rc.1 功能比較表」（五欄：功能、Run:ai、AIDMS、優勢、LLM 推論必要性；AIDMS 欄依 v2.2.3-rc.1 規格書功能編號）、操作門檻、排程在推論場景的權重、內建映像庫與模型庫的評價；該目錄的 `index.html` 改由 `build.py`（與 vast-data 同版型）自 `research.md` 產生，修改內容時改 Markdown 再重跑。
 
 2026-12-09：依使用者要求重新設計根目錄 `index.html`：由卡片牆改為「分類區塊＋逐列清單」，每列含子分類、標題、一句摘要、狀態標籤（草稿／研究筆記／進行中／已採用／部分被取代／舊報告／導覽頁）與 `updated` 日期；新增置頂分類分頁（點選只顯示該分類，不捲動；狀態寫入網址 hash）、分頁下方的子分類標籤篩選（可複選）、標題與摘要的即時搜尋（`/` 聚焦）、「最近更新」區（僅在「全部」顯示）；分為「產品」與「主題」兩群。補列先前未在首頁的 RTX Software Pack 2.0 開發計畫與兩份決策；僅有 HTML 的早期報告標為「舊報告」且不標日期。新增研究時在對應區塊加一列並更新篇數、最近更新與頁首統計。未 commit。

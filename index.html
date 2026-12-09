@@ -109,7 +109,7 @@
         <p class="intro">AIDMS、RTX Software Pack、儲存與 GPU 產品，以及 AI 基礎設施、AI coding、AI research 的研究筆記；依分類列出，可用上方搜尋快速定位。</p>
       </div>
       <div class="hero-meta">
-        <div><strong>23</strong> 篇研究 · <strong>7</strong> 個分類</div>
+        <div><strong>24</strong> 篇研究 · <strong>7</strong> 個分類</div>
         <div>最後更新 2026-12-09</div>
         <div><a href="README.md">閱讀 README →</a></div>
       </div>
@@ -130,12 +130,12 @@
     <section class="recent" aria-label="最近更新">
       <h2>最近更新</h2>
       <ul>
+        <li><a href="products/aidms/architecture/multi-cluster-management/index.html">以 NKP 納管多個 AIDMS 叢集</a><time>2026-12-09</time></li>
         <li><a href="products/aidms/competitors/run-ai/index.html">開源 Run:ai 與 AIDMS 的取代策略</a><time>2026-12-09</time></li>
         <li><a href="products/aidms/requirements/inference-deploy/index.html">AIDMS 的一鍵部署推論服務</a><time>2026-12-09</time></li>
         <li><a href="products/aidms/requirements/storage-access/index.html">AIDMS 的共享儲存存取</a><time>2026-12-09</time></li>
         <li><a href="products/vast-data/architecture/index.html">VAST Data：DASE 與 AI 資料平台</a><time>2026-12-09</time></li>
-        <li><a href="topics/ai-infrastructure/dgx-b300-network/index.html">DGX B300 的三套網路</a><time>2026-12-08</time></li>
-              </ul>
+                      </ul>
     </section>
 
     <p class="nohit" id="nohit">沒有符合的研究。</p>
@@ -143,10 +143,11 @@
     <div class="group-title" data-group="products">產品</div>
 
     <section class="collection blue" id="aidms">
-      <div class="section-heading"><h2><span class="section-dot"></span>AIDMS</h2><span class="section-count">9 篇</span><span class="section-scope">AI Development Management System：需求、架構、競品與版本比較</span></div>
+      <div class="section-heading"><h2><span class="section-dot"></span>AIDMS</h2><span class="section-count">10 篇</span><span class="section-scope">AI Development Management System：需求、架構、競品與版本比較</span></div>
       <ul class="rows">
         <li class="row"><span class="sub">需求</span><h3><a href="products/aidms/requirements/inference-deploy/index.html">AIDMS 的一鍵部署推論服務</a></h3><div class="meta"><span class="chip draft">草稿</span><time>2026-12-09</time></div><p>自封裝 vLLM image 與 NIM／NIM Operator 的差別、不需整合 NIM Operator 的理由、可借鏡的設計與保留 NIM 為 image 類型。</p></li>
         <li class="row"><span class="sub">需求</span><h3><a href="products/aidms/requirements/storage-access/index.html">AIDMS 的共享儲存存取</a></h3><div class="meta"><span class="chip draft">草稿</span><time>2026-12-09</time></div><p>Pod 怎麼走儲存埠讀到 VAST／NetApp 的資料、權限的兩道關卡、靜態掛載與 CSI／PVC、Network Operator 的前提、AIDMS 要新增的功能。</p></li>
+        <li class="row"><span class="sub">架構</span><h3><a href="products/aidms/architecture/multi-cluster-management/index.html">以 Nutanix NKP 納管多個 AIDMS 叢集</a></h3><div class="meta"><span class="chip draft">草稿</span><time>2026-12-09</time></div><p>Ultimate 才能附掛外部叢集、附掛只得治理層不含生命週期、kubeconfig 用 HA VIP、網路受限模式、平台服務限制在管理節點、帳號與監控兩套的重疊。</p></li>
         <li class="row"><span class="sub">架構</span><h3><a href="products/aidms/architecture/inference-router/index.html">AIDMS 推論路由器設計</a></h3><div class="meta"><span class="chip draft">草稿</span><time>2026-09-10</time></div><p>Project 下的推論路由器、LLM Job 管理、固定 endpoint 與自動擴縮流程（llm-d）。</p></li>
         <li class="row"><span class="sub">架構</span><h3><a href="products/aidms/architecture/inference-engineering/aidms-evolution-inference.html">AIDMS 的演進與推論工程定位</a></h3><div class="meta"><span class="chip legacy">舊報告</span><time></time></div><p>從單機 Docker 到 Kubernetes 多節點，整理 Project、Agent Harness 與推論請求的責任分工。</p></li>
         <li class="row"><span class="sub">架構</span><h3><a href="products/aidms/architecture/gpu-sharing/aidms_mps_mig_full_report.html">AIDMS GPU Sharing Strategy</a></h3><div class="meta"><span class="chip legacy">舊報告</span><time></time></div><p>比較 NVIDIA MPS 與 MIG，說明彈性共享、硬體隔離與 AIDMS Project 邊界的適用情境。</p></li>

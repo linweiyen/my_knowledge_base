@@ -21,6 +21,7 @@
 - [AIDMS 的共享儲存存取（待研究）](products/aidms/requirements/storage-access/index.html)：Pod 走儲存埠、權限兩道關卡、靜態掛載 vs CSI／PVC、AIDMS 要新增的功能
 - [AIDMS 的一鍵部署推論服務（待研究）](products/aidms/requirements/inference-deploy/index.html)：自封裝 vLLM vs NIM／NIM Operator、可借鏡的設計、模型快取與儲存的關係
 - [開源 Run:ai 與 AIDMS 的取代策略（待研究）](products/aidms/competitors/run-ai/index.html)：四個開源元件、內嵌 vs 自做、差異化、Operator 依賴、DPU Operator 不實作
+- [以 Nutanix NKP 納管多個 AIDMS 叢集（待研究）](products/aidms/architecture/multi-cluster-management/index.html)：Ultimate 附掛、治理層 vs 生命週期、HA VIP、網路受限模式、帳號重疊
 
 ### GPU
 
