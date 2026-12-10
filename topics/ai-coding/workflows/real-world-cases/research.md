@@ -9,6 +9,8 @@ tags: [ai-coding, case-study, domain-expertise, medai, legal-rag, lovable]
 
 # AI Coding 民間案例研究
 
+> 閱讀方式：[導覽頁：這個說法，證據到哪一層（8 步，可選案例與說法、調對照實驗的數字、算平台費之外的成本）](real-world-cases.html)
+
 從 MedAI、法律偵探／TW Legal RAG 出發，對照 Elora Health 與 Kbag，研究專業工作者如何把需求變成產品、AI 如何參與開發，以及從展示走向營運的條件。
 
 > 查證日：2026-10-21。verified 表示已核對可取得的公開來源，不表示所有主張均已獨立驗證。MedAI 與法律偵探的 AI coding 工具仍待確認。本次未註冊帳號、提交病歷或案件資料、實測服務效能或執行第三方程式碼。

@@ -185,7 +185,7 @@ const arrow=(l='',w=54,d=0)=>`<div class="col ac a fade" data-d="${d}" style="ga
 const col={fe:'#3b6fb6',st:'rgb(38,128,120)',be:'rgb(196,140,40)',be2:'#8a6bb0',mg:'#9aa3ad'};
 const U={nvspec:'https://docs.nvidia.com/dgx/dgxb300-user-guide/introduction-to-dgxb300.html',nvra:'https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-b300-xdr/latest/network-fabrics.html',
  bf3:'https://docs.nvidia.com/networking/display/BF3DPU/Setting+High-Speed-Port+Link+Type',cvd:'https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cvd-for-data-center-networking-blueprint-for-ai.html',
- vast:'https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/cisco_aipod_pure.html',era:'https://www.cisco.com/c/en/us/products/collateral/data-center-networking/n9000-gb300-nvl72-era.html',
+ aipod:'https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/cisco_aipod_pure.html',era:'https://www.cisco.com/c/en/us/products/collateral/data-center-networking/n9000-gb300-nvl72-era.html',
  rfc3021:'https://www.rfc-editor.org/rfc/rfc3021',roce:'https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-513/Layer-1-and-Switch-Ports/Quality-of-Service/RDMA-over-Converged-Ethernet-RoCE/'};
 const L=(t,u)=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
 const XL='本筆記的範例配置（示範設計，依 NVIDIA DGX B300 與 Cisco AI POD 參考架構的典型接法；位址與埠位不對應任何實際環境）';
@@ -303,7 +303,7 @@ const STEPS=[
   $$('button[data-cut]',r).forEach(b=>b.onclick=()=>{cut=+b.dataset.cut;draw()});draw()}},
 
 {g:'二、前端與儲存：BF3 的四條線',t:'儲存網路：兩條線、兩個 IP、巨型封包',io:['2 條儲存線（各 400G）','不綁定：各自一個 IP，MTU 9216','DGX 同時走兩條路讀寫儲存系統'],f:'封包數 = 檔案大小 ÷（MTU − 40）；MTU 越大，封包越少、表頭負擔越小',
- src:`儲存 IP、埠位、MTU 與 儲存節點的 8 台 × 8 個 IP：${XL}。主機 MTU 9000、交換器 MTU 9216 的搭配見 ${L('Cisco AI POD 部署指南',U.vast)}。「每個 IP 走一個 NFS 連線」為一般做法，實際的多路徑方式依儲存端設定 ${'⚠'}。表頭以 IP＋TCP 共 40 bytes 計，為簡化示意。`,
+ src:`儲存 IP、埠位、MTU 與 儲存節點的 8 台 × 8 個 IP：${XL}。主機 MTU 9000、交換器 MTU 9216 的搭配見 ${L('Cisco AI POD 部署指南',U.aipod)}。「每個 IP 走一個 NFS 連線」為一般做法，實際的多路徑方式依儲存端設定 ${'⚠'}。表頭以 IP＋TCP 共 40 bytes 計，為簡化示意。`,
  render(){const n=N();return `<div class="row g28 as"><div class="col g10"><svg width="620" height="250">
    <rect class="a fade" data-d=".1" x="10" y="40" width="240" height="170" rx="12" fill="#f7f8fa" stroke="#c3cbd5" stroke-width="1.5"/><text class="a fade" data-d=".1" x="22" y="62" font-size="12.5" font-weight="700">${n.name}</text>
    ${n.stor.map((s,k)=>`<g class="a pop" data-d="${.3+k*.3}" style="transform-box:fill-box;transform-origin:center" data-r="${esc('<b>Slot'+s.slot+' P1</b>　'+s.ifn+'　IP '+s.ip+'/24　→ '+s.sw+' '+s.swport+'　主機名 '+s.host+'　MTU 9216（巨型封包）')}"><rect x="40" y="${80+k*60}" width="180" height="44" rx="6" fill="rgba(38,128,120,.10)" stroke="${col.st}" stroke-width="1.4"/><text x="52" y="${98+k*60}" font-size="11" font-weight="700">Slot${s.slot} P1</text><text x="52" y="${114+k*60}" font-size="11" font-family="var(--mono)" fill="#1c655f">${s.ip}</text></g>

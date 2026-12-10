@@ -82,7 +82,8 @@
     .chip.accepted { background:#e3f1ff; color:#0b4f9c; }
     .chip.superseded { background:#f3f4f6; color:#6b7280; text-decoration:line-through; }
     .chip.legacy { background:#f1f4f9; color:#6b7280; }
-    .chip.guide { background:#efe9ff; color:#5b21b6; }
+    .chip.guide { background:#efe9ff; color:#5b21b6; text-decoration:none; }
+    a.chip.guide:hover { background:#e2d8ff; }
     .meta time { color:var(--muted); font-size:.78rem; font-variant-numeric:tabular-nums; min-width:5.6em; text-align:right; }
 
     footer { color:var(--muted); font-size:.8rem; padding-top:35px; }
@@ -130,12 +131,12 @@
     <section class="recent" aria-label="最近更新">
       <h2>最近更新</h2>
       <ul>
-        <li><a href="products/aidms/architecture/multi-cluster-management/index.html">以 NKP 納管多個 AIDMS 叢集</a><time>2026-12-09</time></li>
-        <li><a href="products/aidms/competitors/run-ai/index.html">開源 Run:ai 與 AIDMS 的取代策略</a><time>2026-12-09</time></li>
-        <li><a href="products/aidms/requirements/inference-deploy/index.html">AIDMS 的一鍵部署推論服務</a><time>2026-12-09</time></li>
-        <li><a href="products/aidms/requirements/storage-access/index.html">AIDMS 的共享儲存存取</a><time>2026-12-09</time></li>
-        <li><a href="products/vast-data/architecture/index.html">VAST Data：DASE 與 AI 資料平台</a><time>2026-12-09</time></li>
-                      </ul>
+        <li><a href="products/aidms/competitors/backend-ai/index.html">Backend.AI vs AIDMS：重新核對後的比較</a><time>2026-12-11</time></li>
+        <li><a href="topics/ai-coding/tools/claude-code/index.html">Claude Code 的鷹架：使用者能動到多深</a><time>2026-12-11</time></li>
+        <li><a href="products/gpu/b300-vs-rtx-pro-6000/index.html">B300 vs RTX PRO 6000 Blackwell 選型</a><time>2026-12-11</time></li>
+        <li><a href="products/aidms/version-comparison/index.html">AIDMS 1.0 與 2.0 功能比較</a><time>2026-12-11</time></li>
+        <li><a href="products/aidms/requirements/storage-access/index.html">AIDMS 的共享儲存存取（更正 Network Operator 的前提）</a><time>2026-12-10</time></li>
+      </ul>
     </section>
 
     <p class="nohit" id="nohit">沒有符合的研究。</p>
@@ -145,42 +146,42 @@
     <section class="collection blue" id="aidms">
       <div class="section-heading"><h2><span class="section-dot"></span>AIDMS</h2><span class="section-count">10 篇</span><span class="section-scope">AI Development Management System：需求、架構、競品與版本比較</span></div>
       <ul class="rows">
-        <li class="row"><span class="sub">需求</span><h3><a href="products/aidms/requirements/inference-deploy/index.html">AIDMS 的一鍵部署推論服務</a></h3><div class="meta"><span class="chip draft">草稿</span><time>2026-12-09</time></div><p>自封裝 vLLM image 與 NIM／NIM Operator 的差別、不需整合 NIM Operator 的理由、可借鏡的設計與保留 NIM 為 image 類型。</p></li>
-        <li class="row"><span class="sub">需求</span><h3><a href="products/aidms/requirements/storage-access/index.html">AIDMS 的共享儲存存取</a></h3><div class="meta"><span class="chip draft">草稿</span><time>2026-12-09</time></div><p>Pod 怎麼走儲存埠讀到 VAST／NetApp 的資料、權限的兩道關卡、靜態掛載與 CSI／PVC、Network Operator 的前提、AIDMS 要新增的功能。</p></li>
-        <li class="row"><span class="sub">架構</span><h3><a href="products/aidms/architecture/multi-cluster-management/index.html">以 Nutanix NKP 納管多個 AIDMS 叢集</a></h3><div class="meta"><span class="chip draft">草稿</span><time>2026-12-09</time></div><p>Ultimate 才能附掛外部叢集、附掛只得治理層不含生命週期、kubeconfig 用 HA VIP、網路受限模式、平台服務限制在管理節點、帳號與監控兩套的重疊。</p></li>
-        <li class="row"><span class="sub">架構</span><h3><a href="products/aidms/architecture/inference-router/index.html">AIDMS 推論路由器設計</a></h3><div class="meta"><span class="chip draft">草稿</span><time>2026-09-10</time></div><p>Project 下的推論路由器、LLM Job 管理、固定 endpoint 與自動擴縮流程（llm-d）。</p></li>
-        <li class="row"><span class="sub">架構</span><h3><a href="products/aidms/architecture/inference-engineering/aidms-evolution-inference.html">AIDMS 的演進與推論工程定位</a></h3><div class="meta"><span class="chip legacy">舊報告</span><time></time></div><p>從單機 Docker 到 Kubernetes 多節點，整理 Project、Agent Harness 與推論請求的責任分工。</p></li>
-        <li class="row"><span class="sub">架構</span><h3><a href="products/aidms/architecture/gpu-sharing/aidms_mps_mig_full_report.html">AIDMS GPU Sharing Strategy</a></h3><div class="meta"><span class="chip legacy">舊報告</span><time></time></div><p>比較 NVIDIA MPS 與 MIG，說明彈性共享、硬體隔離與 AIDMS Project 邊界的適用情境。</p></li>
-        <li class="row"><span class="sub">架構</span><h3><a href="products/aidms/architecture/hgx-b300/aidms-hgx-b300.html">AIDMS × Supermicro HGX B300</a></h3><div class="meta"><span class="chip legacy">舊報告</span><time></time></div><p>HGX B300 的算力如何透過模型、Runtime 與營運能力轉化為企業可用的平台。</p></li>
-        <li class="row"><span class="sub">競品</span><h3><a href="products/aidms/competitors/run-ai/index.html">開源 Run:ai 與 AIDMS 的取代策略</a></h3><div class="meta"><span class="chip draft">草稿</span><time>2026-12-09</time></div><p>Run:ai 整個開源後的四個元件、兩種取代做法（建議內嵌開源元件）、Run:ai 商業版 vs AIDMS v2.2.3 的功能比較表（含優勢與 LLM 推論必要性）、與四個 NVIDIA Operator 的關係、DPU Operator 不實作的理由。</p></li>
-        <li class="row"><span class="sub">競品</span><h3><a href="products/aidms/competitors/backend-ai/backend_ai_vs_aidms_table.html">Backend.AI vs AIDMS</a></h3><div class="meta"><span class="chip legacy">舊報告</span><time></time></div><p>以比較表整理 Backend.AI 與 AIDMS 的產品定位差異。</p></li>
-        <li class="row"><span class="sub">版本比較</span><h3><a href="products/aidms/version-comparison/index.html">AIDMS 1.0 與 2.0 功能比較</a></h3><div class="meta"><span class="chip draft">草稿</span><time>2026-09-23</time></div><p>以表格比較兩個版本的系統架構、Job、資源管理與後續規劃。</p></li>
+        <li class="row"><span class="sub">需求</span><h3><a href="products/aidms/requirements/inference-deploy/index.html">AIDMS 的一鍵部署推論服務</a></h3><div class="meta"><span class="chip draft">草稿</span><a class="chip guide" href="products/aidms/requirements/inference-deploy/inference-deploy.html">導覽頁</a><time>2026-12-10</time></div><p>自封裝 vLLM image 與 NIM／NIM Operator 的差別、不需整合 NIM Operator 的理由、可借鏡的設計與保留 NIM 為 image 類型。</p></li>
+        <li class="row"><span class="sub">需求</span><h3><a href="products/aidms/requirements/storage-access/index.html">AIDMS 的共享儲存存取</a></h3><div class="meta"><span class="chip draft">草稿</span><a class="chip guide" href="products/aidms/requirements/storage-access/storage-access.html">導覽頁</a><time>2026-12-10</time></div><p>Pod 怎麼走儲存埠讀到 VAST／NetApp 的資料、權限的兩道關卡、靜態掛載與 CSI／PVC、哪些情況才需要 Network Operator（2026-12-10 更正）、AIDMS 要新增的功能。</p></li>
+        <li class="row"><span class="sub">架構</span><h3><a href="products/aidms/architecture/multi-cluster-management/index.html">以 Nutanix NKP 納管多個 AIDMS 叢集</a></h3><div class="meta"><span class="chip draft">草稿</span><a class="chip guide" href="products/aidms/architecture/multi-cluster-management/multi-cluster-management.html">導覽頁</a><time>2026-12-10</time></div><p>Ultimate 才能附掛外部叢集、附掛只得治理層不含生命週期、kubeconfig 用 HA VIP、網路受限模式、平台服務限制在管理節點、帳號與監控兩套的重疊。</p></li>
+        <li class="row"><span class="sub">架構</span><h3><a href="products/aidms/architecture/inference-router/index.html">AIDMS 推論路由器設計</a></h3><div class="meta"><span class="chip draft">草稿</span><a class="chip guide" href="products/aidms/architecture/inference-router/inference-router.html">導覽頁</a><time>2026-12-10</time></div><p>Project 下的推論路由器、LLM Job 管理、固定 endpoint 與自動擴縮流程（llm-d）。</p></li>
+        <li class="row"><span class="sub">架構</span><h3><a href="products/aidms/architecture/inference-engineering/index.html">AIDMS 的演進與推論工程定位</a></h3><div class="meta"><span class="chip draft">草稿</span><a class="chip guide" href="products/aidms/architecture/inference-engineering/inference-engineering.html">導覽頁</a><time>2026-12-11</time></div><p>從單機 Docker 到 Kubernetes 多節點，整理 Project、Agent Harness 與推論請求的責任分工。</p></li>
+        <li class="row"><span class="sub">架構</span><h3><a href="products/aidms/architecture/gpu-sharing/index.html">AIDMS GPU Sharing Strategy</a></h3><div class="meta"><span class="chip draft">草稿</span><a class="chip guide" href="products/aidms/architecture/gpu-sharing/gpu-sharing.html">導覽頁</a><time>2026-12-10</time></div><p>比較 NVIDIA MPS 與 MIG，說明彈性共享、硬體隔離與 AIDMS Project 邊界的適用情境。</p></li>
+        <li class="row"><span class="sub">架構</span><h3><a href="products/aidms/architecture/hgx-b300/index.html">AIDMS × Supermicro HGX B300</a></h3><div class="meta"><span class="chip draft">草稿</span><a class="chip guide" href="products/aidms/architecture/hgx-b300/hgx-b300.html">導覽頁</a><time>2026-12-11</time></div><p>HGX B300 的算力如何透過模型、Runtime 與營運能力轉化為企業可用的平台。</p></li>
+        <li class="row"><span class="sub">競品</span><h3><a href="products/aidms/competitors/run-ai/index.html">開源 Run:ai 與 AIDMS 的取代策略</a></h3><div class="meta"><span class="chip draft">草稿</span><a class="chip guide" href="products/aidms/competitors/run-ai/run-ai.html">導覽頁</a><time>2026-12-10</time></div><p>Run:ai 整個開源後的四個元件、兩種取代做法（建議內嵌開源元件）、Run:ai 商業版 vs AIDMS v2.2.3 的功能比較表（含優勢與 LLM 推論必要性）、與四個 NVIDIA Operator 的關係、DPU Operator 不實作的理由。</p></li>
+        <li class="row"><span class="sub">競品</span><h3><a href="products/aidms/competitors/backend-ai/index.html">Backend.AI vs AIDMS</a></h3><div class="meta"><span class="chip draft">草稿</span><a class="chip guide" href="products/aidms/competitors/backend-ai/backend-ai.html">導覽頁</a><time>2026-12-11</time></div><p>兩個產品的定位與逐項比較；2026-12 重新核對後，Backend.AI 也有模型服務與 Model Store，AIDMS 目前沒有排程，差異集中在排程、CV 流程、資料集與應用情境。</p></li>
+        <li class="row"><span class="sub">版本比較</span><h3><a href="products/aidms/version-comparison/index.html">AIDMS 1.0 與 2.0 功能比較</a></h3><div class="meta"><span class="chip draft">草稿</span><a class="chip guide" href="products/aidms/version-comparison/version-comparison.html">導覽頁</a><time>2026-12-11</time></div><p>以表格比較兩個版本的系統架構、Job、資源管理與後續規劃。</p></li>
       </ul>
     </section>
 
     <section class="collection teal" id="rtxpack">
       <div class="section-heading"><h2><span class="section-dot"></span>RTX Software Pack 2.0</h2><span class="section-count">6 篇</span><span class="section-scope">單機 Docker LLM 推論產品（原稱 Agent Pack）：定位、啟動會議、開發計畫與決策</span><a class="section-link" href="products/agent-pack/index.html">產品入口 →</a></div>
       <ul class="rows">
-        <li class="row"><span class="sub">開發計畫</span><h3><a href="products/agent-pack/development-plan/index.html">RTX Software Pack 2.0 第一版開發計畫</a></h3><div class="meta"><span class="chip draft">草稿</span><time>2026-11-19</time></div><p>只寫目標與完成定義：範圍、各模組目標、里程碑順序、驗收、風險與 M0 待定事項；做法列於附錄。</p></li>
-        <li class="row"><span class="sub">啟動會議</span><h3><a href="products/agent-pack/kick-off/index.html">RTX Software Pack 2.0 產品規劃啟動會議</a></h3><div class="meta"><span class="chip draft">草稿</span><time>2026-11-03</time></div><p>10 頁簡報：三種 GPU 配置、工作負載與第一版範圍；保留為會議當天版本。</p></li>
-        <li class="row"><span class="sub">決策</span><h3><a href="products/agent-pack/decisions/v1-scope-tui-model-launcher/index.html">第一版縮為 TUI 模型啟動器與 Flowise，不含 Agent</a></h3><div class="meta"><span class="chip accepted">已採用</span><time>2026-11-03</time></div><p>Docker 架構、TUI 模型啟動器、模型服務與 Flowise image；不管理 MPS／MIG。</p></li>
-        <li class="row"><span class="sub">決策</span><h3><a href="products/agent-pack/decisions/pre-integrated-agents-as-images/index.html">預整合 Agent 以驗證過的 Docker image 提供</a></h3><div class="meta"><span class="chip superseded">部分被取代</span><time>2026-10-29</time></div><p>通用 Docker 容器平台＋驗證過的 image 目錄；不納入 NemoClaw／OpenShell。原則保留，範圍由 11-03 決策取代。</p></li>
-        <li class="row"><span class="sub">研究</span><h3><a href="products/agent-pack/repository-review/index.html">Agent Pack 全庫閱讀與單機管理系統研究</a></h3><div class="meta"><span class="chip draft">草稿</span><time>2026-10-29</time></div><p>盤點 62 個檔案，釐清部署架構、共享模型路由、資料保存、管理功能缺口與後續驗證（OpenClaw／Hermes）。</p></li>
-        <li class="row"><span class="sub">定位</span><h3><a href="products/agent-pack/positioning/index.html">Agent Pack 產品定位：Kick off 討論稿</a></h3><div class="meta"><span class="chip draft">草稿</span><time>2026-10-21</time></div><p>比較個人 AI 助理工作站、企業部門套件與部署管理工具；早期定位稿，最新定位以啟動會議為準。</p></li>
+        <li class="row"><span class="sub">開發計畫</span><h3><a href="products/agent-pack/development-plan/index.html">RTX Software Pack 2.0 第一版開發計畫</a></h3><div class="meta"><span class="chip draft">草稿</span><a class="chip guide" href="products/agent-pack/development-plan/development-plan.html">導覽頁</a><time>2026-11-19</time></div><p>只寫目標與完成定義：範圍、各模組目標、里程碑順序、驗收、風險與 M0 待定事項；做法列於附錄。</p></li>
+        <li class="row"><span class="sub">啟動會議</span><h3><a href="products/agent-pack/kick-off/index.html">RTX Software Pack 2.0 產品規劃啟動會議</a></h3><div class="meta"><span class="chip draft">草稿</span><a class="chip guide" href="products/agent-pack/kick-off/kick-off.html">導覽頁</a><time>2026-11-03</time></div><p>10 頁簡報：三種 GPU 配置、工作負載與第一版範圍；保留為會議當天版本。</p></li>
+        <li class="row"><span class="sub">決策</span><h3><a href="products/agent-pack/decisions/v1-scope-tui-model-launcher/index.html">第一版縮為 TUI 模型啟動器與 Flowise，不含 Agent</a></h3><div class="meta"><span class="chip accepted">已採用</span><a class="chip guide" href="products/agent-pack/decisions/v1-scope-tui-model-launcher/v1-scope-tui-model-launcher.html">導覽頁</a><time>2026-11-03</time></div><p>Docker 架構、TUI 模型啟動器、模型服務與 Flowise image；不管理 MPS／MIG。</p></li>
+        <li class="row"><span class="sub">決策</span><h3><a href="products/agent-pack/decisions/pre-integrated-agents-as-images/index.html">預整合 Agent 以驗證過的 Docker image 提供</a></h3><div class="meta"><span class="chip superseded">部分被取代</span><a class="chip guide" href="products/agent-pack/decisions/pre-integrated-agents-as-images/pre-integrated-agents-as-images.html">導覽頁</a><time>2026-10-29</time></div><p>通用 Docker 容器平台＋驗證過的 image 目錄；不納入 NemoClaw／OpenShell。原則保留，範圍由 11-03 決策取代。</p></li>
+        <li class="row"><span class="sub">研究</span><h3><a href="products/agent-pack/repository-review/index.html">Agent Pack 全庫閱讀與單機管理系統研究</a></h3><div class="meta"><span class="chip draft">草稿</span><a class="chip guide" href="products/agent-pack/repository-review/repository-review.html">導覽頁</a><time>2026-10-29</time></div><p>盤點 62 個檔案，釐清部署架構、共享模型路由、資料保存、管理功能缺口與後續驗證（OpenClaw／Hermes）。</p></li>
+        <li class="row"><span class="sub">定位</span><h3><a href="products/agent-pack/positioning/index.html">Agent Pack 產品定位：Kick off 討論稿</a></h3><div class="meta"><span class="chip draft">草稿</span><a class="chip guide" href="products/agent-pack/positioning/positioning.html">導覽頁</a><time>2026-10-21</time></div><p>比較個人 AI 助理工作站、企業部門套件與部署管理工具；早期定位稿，最新定位以啟動會議為準。</p></li>
       </ul>
     </section>
 
     <section class="collection blue" id="vast">
       <div class="section-heading"><h2><span class="section-dot"></span>VAST Data</h2><span class="section-count">1 篇</span><span class="section-scope">儲存廠商研究：DASE 架構與 AI 資料平台</span><a class="section-link" href="products/vast-data/index.html">產品入口 →</a></div>
       <ul class="rows">
-        <li class="row"><span class="sub">架構</span><h3><a href="products/vast-data/architecture/index.html">VAST Data：DASE 與 AI 資料平台</a></h3><div class="meta"><span class="chip note">研究筆記</span><span class="chip guide">導覽頁</span><time>2026-12-09</time></div><p>共享資料與 metadata、讀寫流程、EBox、容量估算，以及 AI 負載的架構取捨；附 12 步導覽頁（一次讀取 vs 一次寫入）。</p></li>
+        <li class="row"><span class="sub">架構</span><h3><a href="products/vast-data/architecture/index.html">VAST Data：DASE 與 AI 資料平台</a></h3><div class="meta"><span class="chip note">研究筆記</span><a class="chip guide" href="products/vast-data/architecture/vast-data-architecture.html">導覽頁</a><time>2026-12-10</time></div><p>共享資料與 metadata、讀寫流程、EBox、容量估算，以及 AI 負載的架構取捨；附 12 步導覽頁（一次讀取 vs 一次寫入）。</p></li>
       </ul>
     </section>
 
     <section class="collection violet" id="gpu">
       <div class="section-heading"><h2><span class="section-dot"></span>GPU</h2><span class="section-count">1 篇</span><span class="section-scope">GPU 產品規格與選型比較</span></div>
       <ul class="rows">
-        <li class="row"><span class="sub">選型</span><h3><a href="products/gpu/b300-vs-rtx-pro-6000/pro6000_vs_b300.html">B300 vs RTX PRO 6000 Blackwell</a></h3><div class="meta"><span class="chip legacy">舊報告</span><time></time></div><p>從規格、LLM、Omniverse、價格與整機採購情境分析兩種 GPU 平台的選型差異。</p></li>
+        <li class="row"><span class="sub">選型</span><h3><a href="products/gpu/b300-vs-rtx-pro-6000/index.html">B300 vs RTX PRO 6000 Blackwell</a></h3><div class="meta"><span class="chip draft">草稿</span><a class="chip guide" href="products/gpu/b300-vs-rtx-pro-6000/b300-vs-rtx-pro-6000.html">導覽頁</a><time>2026-12-11</time></div><p>從規格、LLM、Omniverse、價格與整機採購情境分析兩種 GPU 平台的選型差異。</p></li>
       </ul>
     </section>
 
@@ -189,24 +190,24 @@
     <section class="collection violet" id="infra">
       <div class="section-heading"><h2><span class="section-dot"></span>AI 基礎設施</h2><span class="section-count">1 篇</span><span class="section-scope">GPU 叢集的網路、儲存與機房</span><a class="section-link" href="topics/ai-infrastructure/index.html">主題入口 →</a></div>
       <ul class="rows">
-        <li class="row"><span class="sub">網路</span><h3><a href="topics/ai-infrastructure/dgx-b300-network/index.html">DGX B300 的三套網路：前端、儲存、後端</a></h3><div class="meta"><span class="chip note">研究筆記</span><span class="chip guide">導覽頁</span><time>2026-12-08</time></div><p>ConnectX-8 的 /31 點對點與 RoCEv2 無損、BlueField-3 的儲存雙 IP 與前端 bond0；附 12 步導覽頁。</p></li>
+        <li class="row"><span class="sub">網路</span><h3><a href="topics/ai-infrastructure/dgx-b300-network/index.html">DGX B300 的三套網路：前端、儲存、後端</a></h3><div class="meta"><span class="chip note">研究筆記</span><a class="chip guide" href="topics/ai-infrastructure/dgx-b300-network/dgx-b300-network.html">導覽頁</a><time>2026-12-10</time></div><p>ConnectX-8 的 /31 點對點與 RoCEv2 無損、BlueField-3 的儲存雙 IP 與前端 bond0；附 12 步導覽頁。</p></li>
       </ul>
     </section>
 
     <section class="collection amber" id="coding">
       <div class="section-heading"><h2><span class="section-dot"></span>AI Coding</h2><span class="section-count">3 篇</span><span class="section-scope">工具、harness engineering 與工作流</span><a class="section-link" href="topics/ai-coding/index.html">主題入口 →</a></div>
       <ul class="rows">
-        <li class="row"><span class="sub">工作流</span><h3><a href="topics/ai-coding/workflows/real-world-cases/index.html">AI Coding 民間案例研究</a></h3><div class="meta"><span class="chip wip">進行中</span><time>2026-10-21</time></div><p>從 MedAI、法律偵探／TLR 出發，對照 Elora 與 Kbag，分析開發證據、專業工作流、成果與營運限制。</p></li>
-        <li class="row"><span class="sub">Harness</span><h3><a href="topics/ai-coding/harness-engineering/overview/ai_harness_engineering_report.html">AI Harness Engineering 與 Context Engineering</a></h3><div class="meta"><span class="chip legacy">舊報告</span><time></time></div><p>harness engineering 的概念、查核點與生產級 AI agent 的背景、目標與完成定義。</p></li>
-        <li class="row"><span class="sub">工具</span><h3><a href="topics/ai-coding/tools/claude-code/harness_engineering_of_claude_code.html">Harness Engineering of Claude Code</a></h3><div class="meta"><span class="chip legacy">舊報告</span><time></time></div><p>分層說明 Claude Code 的代理人鷹架，以及它對工具、流程與執行環境的控制範圍。</p></li>
+        <li class="row"><span class="sub">工作流</span><h3><a href="topics/ai-coding/workflows/real-world-cases/index.html">AI Coding 民間案例研究</a></h3><div class="meta"><span class="chip wip">進行中</span><a class="chip guide" href="topics/ai-coding/workflows/real-world-cases/real-world-cases.html">導覽頁</a><time>2026-10-21</time></div><p>從 MedAI、法律偵探／TLR 出發，對照 Elora 與 Kbag，分析開發證據、專業工作流、成果與營運限制。</p></li>
+        <li class="row"><span class="sub">Harness</span><h3><a href="topics/ai-coding/harness-engineering/overview/index.html">AI Harness Engineering 與 Context Engineering</a></h3><div class="meta"><span class="chip draft">草稿</span><a class="chip guide" href="topics/ai-coding/harness-engineering/overview/overview.html">導覽頁</a><time>2026-12-11</time></div><p>harness engineering 的概念、查核點與生產級 AI agent 的背景、目標與完成定義。</p></li>
+        <li class="row"><span class="sub">工具</span><h3><a href="topics/ai-coding/tools/claude-code/index.html">Harness Engineering of Claude Code</a></h3><div class="meta"><span class="chip draft">草稿</span><a class="chip guide" href="topics/ai-coding/tools/claude-code/claude-code.html">導覽頁</a><time>2026-12-11</time></div><p>分層說明 Claude Code 的代理人鷹架，以及它對工具、流程與執行環境的控制範圍。</p></li>
       </ul>
     </section>
 
     <section class="collection rose" id="research">
       <div class="section-heading"><h2><span class="section-dot"></span>AI Research</h2><span class="section-count">2 篇</span><span class="section-scope">模型、agent、評估、推論與訓練</span></div>
       <ul class="rows">
-        <li class="row"><span class="sub">評估</span><h3><a href="topics/ai-research/evaluation/agent-evaluation/agent_evaluation_methodology_report.html">Agentic AI 的 Agent Evaluation 方法論</a></h3><div class="meta"><span class="chip legacy">舊報告</span><time></time></div><p>Agent 評估的流程、指標、工具、限制與落地方法。</p></li>
-        <li class="row"><span class="sub">評估</span><h3><a href="topics/ai-research/evaluation/llm-evaluation/llm_evaluation_methodology.html">驗證 Fine-tuned LLM 的方法論</a></h3><div class="meta"><span class="chip legacy">舊報告</span><time></time></div><p>程式結構化比對與 blind LLM-as-judge 的雙層評估架構，降低評估偏差。</p></li>
+        <li class="row"><span class="sub">評估</span><h3><a href="topics/ai-research/evaluation/agent-evaluation/index.html">Agentic AI 的 Agent Evaluation 方法論</a></h3><div class="meta"><span class="chip draft">草稿</span><a class="chip guide" href="topics/ai-research/evaluation/agent-evaluation/agent-evaluation.html">導覽頁</a><time>2026-12-11</time></div><p>Agent 評估的流程、指標、工具、限制與落地方法。</p></li>
+        <li class="row"><span class="sub">評估</span><h3><a href="topics/ai-research/evaluation/llm-evaluation/index.html">驗證 Fine-tuned LLM 的方法論</a></h3><div class="meta"><span class="chip draft">草稿</span><a class="chip guide" href="topics/ai-research/evaluation/llm-evaluation/llm-evaluation.html">導覽頁</a><time>2026-12-11</time></div><p>程式結構化比對與 blind LLM-as-judge 的雙層評估架構，降低評估偏差。</p></li>
       </ul>
     </section>
 

@@ -1,8 +1,110 @@
-<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AIDMS 的一鍵部署推論服務</title><style>body{font-family:Segoe UI,Microsoft JhengHei,sans-serif;max-width:900px;margin:50px auto;padding:20px;line-height:1.9;background:#f5f8fc;color:#172033}a{color:#1756b9}article{padding:25px;background:white;border-radius:16px;margin-bottom:18px}.meta{color:#64748b;font-size:.9em}</style></head><body>
-<a href="../../../../index.html">知識庫首頁</a>
-<h1>AIDMS 的一鍵部署推論服務：自封裝 vLLM image 與 NIM／NIM Operator 的關係</h1>
-<p class="meta">待研究事項・建立 2026-12-09・未查證、未實測、未決策（status: draft）</p>
-<article><h2>摘要</h2><p>AIDMS 的一鍵部署是起自封裝的 vLLM image，不是 NIM，所以不需要整合 NIM Operator（它只認 NIM image）。但 NIM Operator 的設計——模型快取與服務分開、readiness probe、以指標自動擴縮、多模型路由——可當 AIDMS 這項功能的規格參考；模型快取會回到共享儲存存取的問題。若客戶指定 NIM，建議把 NIM 設計成 image 類型之一，屆時再用 NIM Operator。</p>
-<p><a href="research.md">research.md</a>（含 vLLM 與 NIM 的比較表與待查證清單）</p></article>
-<article><h2>相關研究</h2><ul><li><a href="../storage-access/index.html">AIDMS 的共享儲存存取</a></li><li><a href="../../../../topics/ai-infrastructure/dgx-b300-network/index.html">DGX B300 的三套網路</a></li></ul></article>
-</body></html>
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AIDMS 的一鍵部署推論服務：自封裝 vLLM image 與 NIM／NIM Operator 的關係</title><style>body{margin:0;background:#f4f7fb;color:#172033;font-family:Segoe UI,Microsoft JhengHei,sans-serif;line-height:1.85}main{max-width:1180px;margin:30px auto;padding:32px;background:white;border-radius:18px}h1,h2{line-height:1.4}h2{margin-top:2.2em;border-bottom:1px solid #dde4ef;padding-bottom:10px}a{color:#1756b9}table{width:100%;border-collapse:collapse;font-size:.9rem;display:block;overflow-x:auto}td,th{border:1px solid #dce3ee;padding:8px 10px;text-align:left;vertical-align:top}th{background:#eef4fc;white-space:nowrap}tr td:first-child{font-weight:600}pre{overflow:auto;background:#eef3fa;padding:20px;border-radius:10px}code{background:#eef3fa;padding:1px 5px;border-radius:4px;font-size:.92em}pre code{background:none;padding:0}blockquote{margin:14px 0;padding:10px 16px;border-left:4px solid #9fb8f5;background:#f3f7ff;border-radius:0 8px 8px 0}nav{font-size:.9rem}.meta{color:#64748b;font-size:.88rem;margin:-6px 0 18px}.flt{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:14px 0 8px;font-size:.88rem}.flt .lbl{color:#64748b;margin-right:2px}.flt button{font:inherit;font-size:.82rem;padding:4px 10px;border:1px solid #cfd8e6;border-radius:999px;background:#fff;color:#334155;cursor:pointer}.flt button.on{background:#172033;color:#fff;border-color:#172033}.flt .cnt{color:#64748b;margin-left:auto}tr.sec td{background:#f6f8fc}tr.hide{display:none}@media(max-width:700px){main{margin:0;padding:20px;border-radius:0}}</style></head><body><main><nav><a href="../../../../index.html">知識庫首頁</a> · <a href="research.md">Markdown 原文</a> · <a href="inference-deploy.html"><b>導覽頁</b></a></nav><h1>AIDMS 的一鍵部署推論服務</h1><p class="meta">建立 2026-12-09・更新 2026-12-10・查證 2026-12-10・狀態 draft</p>
+<blockquote>
+<p>閱讀方式：<a href="inference-deploy.html">導覽頁：一鍵部署推論服務</a>（10 步，可調模型大小、節點數與速度，比較「模型即映像」與「引擎＋共享快取」的空間、啟動時間與健康檢查等待）。</p>
+</blockquote>
+<p>待研究事項，2026-12-09 記錄；2026-12-10 對照 NVIDIA 公開文件查證 NIM 與 NIM Operator 的說明並修正第 2 節。未實測；沒有作出採用決策。</p>
+<h2>1. 現況</h2>
+<p>AIDMS 的「一鍵部署推論服務」是：起一個我們自己封裝的 vLLM image。不是部署 NVIDIA NIM。</p>
+<h2>2. NIM 與 NIM Operator 是什麼（2026-12-10 查證）</h2>
+<ul>
+<li><strong>NIM</strong>：NVIDIA 把推論引擎連同整理過的權重、驗證過的設定、API server、健康檢查與指標打包成的 container image。現行的 NIM for LLM／VLM（2.x）文件寫明它建立在開源的 <strong>vLLM 與 SGLang</strong> 之上，每個映像內含其中一個引擎；較早的版本另以 TensorRT-LLM 為後端（NIM Operator 仍有 <code>nimbuild</code> 資源用來產生 TRT-LLM 引擎）。除模型專屬的 NIM 外，也有可載入自有權重的版本。需要 NVIDIA AI Enterprise 授權，拉映像與下載權重要 NGC API key。</li>
+<li><strong>NIM Operator</strong>（現行 3.1.x）：管「怎麼在 Kubernetes 上起 NIM」的 Operator。自訂資源：<code>nimcaches</code>（把模型下載到 PVC；PVC 可由 Operator 建立或自備）、<code>nimservices</code>（起服務，可用既有的快取或 PVC；可設副本數、自動擴縮、KServe、多節點）、<code>nimpipelines</code>（一組服務）、<code>nimbuild</code>。3.0.0 把 NIMService 的啟動檢查逾時加長到 20 分鐘，以免模型未預先快取時被重啟。3.x 支援 NeMo 微服務與以 DRA 配置 GPU。</li>
+<li><strong>它只管 NIM 的映像</strong>，不會幫忙起自封裝的 vLLM image。</li>
+</ul>
+<h2>3. 自封裝 vLLM 與 NIM 的比較</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>NIM＋NIM Operator</th>
+<th>自封裝 vLLM＋AIDMS</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>引擎版本與調校</td>
+<td>NVIDIA 選好引擎（vLLM 或 SGLang）與驗證過的設定檔</td>
+<td>自己挑 vLLM 版本、自己調參數；彈性大，要自己測</td>
+</tr>
+<tr>
+<td>模型來源</td>
+<td>NGC 的 NIM 目錄，或 multi-LLM NIM 吃 HF 模型</td>
+<td>任何 HF／本地模型，含客戶自訓的</td>
+</tr>
+<tr>
+<td>授權</td>
+<td>要 NVAIE 授權</td>
+<td>vLLM Apache-2.0，無授權成本</td>
+</tr>
+<tr>
+<td>模型快取</td>
+<td><code>NIMCache</code> 管 PVC</td>
+<td>AIDMS 自己管（回到共享儲存存取的問題）</td>
+</tr>
+<tr>
+<td>擴縮與觀測</td>
+<td>Operator 內建 HPA、Prometheus 指標</td>
+<td>AIDMS 自己接 vLLM 的 <code>/metrics</code> 與 HPA</td>
+</tr>
+<tr>
+<td>與 Run:ai 的關係</td>
+<td>可當一般 workload 跑在 Run:ai 專案下</td>
+<td>同樣可以</td>
+</tr>
+</tbody>
+</table>
+<h2>4. 對 AIDMS 的判斷</h2>
+<ul>
+<li><strong>不需要整合 NIM Operator</strong>（2026-12-09 上午的判斷）。走自封裝 vLLM 是合理的，尤其客戶要跑自己微調的模型、或不想綁 NVAIE 授權時。</li>
+<li><strong>更新（同日下午，使用者指示）</strong>：AIDMS 應增加 NIM Operator 整合，作為 image 類型之一與自封裝 vLLM 並列；見 <a href="../../competitors/run-ai/research.md">Run:ai 比較</a> 第 6 節。</li>
+<li><strong>NIM Operator 的設計可當 AIDMS 一鍵部署功能的規格參考</strong>，這幾項遲早要自己做：</li>
+<li>模型快取與服務分開：先把權重下載到共享儲存，再起服務；多台 DGX 共享同一份權重。</li>
+<li>服務起來前的 readiness probe（vLLM 載入模型需時數分鐘）。</li>
+<li>以 Prometheus 指標（vLLM <code>/metrics</code>）做自動擴縮。</li>
+<li>多模型路由。</li>
+<li><strong>模型快取會碰到儲存存取的問題</strong>：權重放在 NetApp／VAST 上，Pod 要掛得到，走 hostPath 還是 PVC，見 <a href="../storage-access/research.md">共享儲存存取</a>。</li>
+<li><strong>保留 NIM 作為 image 類型之一</strong>：若客戶指定要 NIM（部分政府或大型企業標案會寫），AIDMS 部署層要能起 NIM image；屆時用 NIM Operator 比自己兜省事。建議設計成「image 類型」的選項，而非另一套流程。</li>
+</ul>
+<h2>5. 待查證與未解</h2>
+<ul>
+<li>NIM Operator 現行版本的 CRD 欄位與相容的 K8s／GPU Operator 版本。</li>
+<li>自封裝 vLLM image 的版本策略：跟 vLLM 上游多快、哪些 GPU（B300 的 Blackwell Ultra）要哪個最低版本。</li>
+<li>模型權重快取的放置：共享儲存上的目錄結構、多 Pod 同時讀同一份權重的效能（與 GDS／RDMA 是否有關）。</li>
+<li>若要支援 NIM image：NVAIE 授權取得方式、NGC API key 在 AIDMS 裡怎麼保管。</li>
+</ul>
+<h2>來源（查詢日期 2026-12-10）</h2>
+<ul>
+<li>NVIDIA：<a href="https://docs.nvidia.com/nim/large-language-models">NIM for LLM and VLM 文件</a>、<a href="https://docs.nvidia.com/nim/large-language-models/2.1.5/resources/legal.html">開源授權致謝</a></li>
+<li>NVIDIA：<a href="https://docs.nvidia.com/nim-operator/3.1.4/index.html">NIM Operator 3.1.4</a>、<a href="https://docs.nvidia.com/nim-operator/3.1.3/cache.html">Caching NIM Models</a>、<a href="https://docs.nvidia.com/nim-operator/3.0.0/release-notes.html">3.0.0 Release Notes</a>、<a href="https://docs.nvidia.com/nim/large-language-models/2.1.5-pb7/deployment/kubernetes-deployment/nim-operator-deployment">NIM Operator Deployment</a></li>
+<li>AIDMS v2.2.3-rc.1 軟體功能規格（模型管理、LLM 工作任務、健康檢查的預設與上限）</li>
+</ul>
+<h2>相關</h2>
+<ul>
+<li><a href="../storage-access/research.md">AIDMS 的共享儲存存取</a></li>
+<li><a href="../../../../topics/ai-infrastructure/dgx-b300-network/index.html">DGX B300 的三套網路</a></li>
+</ul></main><script>(function(){
+document.querySelectorAll('table').forEach(function(t){
+  var ths=[].map.call(t.querySelectorAll('thead th'),function(x){return x.textContent.trim()});
+  var ia=ths.findIndex(function(x){return x.indexOf('優勢')>-1});
+  var necCols=[];ths.forEach(function(x,k){if(x.indexOf('必要性')>-1)necCols.push({i:k,label:x,state:{}});});
+  if(ia<0||!necCols.length)return;
+  var rows=[].slice.call(t.querySelectorAll('tbody tr'));
+  rows.forEach(function(r){var c=r.children;if(c.length&&[].slice.call(c,1).every(function(x){return !x.textContent.trim()}))r.classList.add('sec');});
+  var adv=['Run:ai','AIDMS','相當','皆無'],nec=['高','中','低'];var sa={};
+  var bar=document.createElement('div');bar.className='flt';
+  function grp(label,items,state){var l=document.createElement('span');l.className='lbl';l.textContent=label;bar.appendChild(l);
+    items.forEach(function(v){var b=document.createElement('button');b.textContent=v;b.onclick=function(){state[v]=!state[v];b.classList.toggle('on',!!state[v]);run();};bar.appendChild(b);});
+    var sp=document.createElement('span');sp.style.width='10px';bar.appendChild(sp);}
+  grp('優勢：',adv,sa);necCols.forEach(function(c){grp(c.label+'：',nec,c.state);});
+  var cnt=document.createElement('span');cnt.className='cnt';bar.appendChild(cnt);
+  function run(){var A=adv.filter(function(v){return sa[v]}),any=A.length>0,shown=0,total=0,lastSec=null,secHas=false;
+    var N=necCols.map(function(c){var sel=nec.filter(function(v){return c.state[v]});if(sel.length)any=true;return sel;});
+    rows.forEach(function(r){if(r.classList.contains('sec')){if(lastSec)lastSec.classList.toggle('hide',!secHas);lastSec=r;secHas=false;return;}
+      total++;var ta=r.children[ia].textContent;
+      var ok=!A.length||A.some(function(v){return ta.indexOf(v)>-1});
+      necCols.forEach(function(c,k){if(!ok||!N[k].length)return;var tn=(r.children[c.i]||{textContent:''}).textContent.trim();ok=N[k].some(function(v){return tn.charAt(0)===v});});
+      r.classList.toggle('hide',!ok);if(ok){shown++;secHas=true;}});
+    if(lastSec)lastSec.classList.toggle('hide',!secHas);
+    cnt.textContent=any?('顯示 '+shown+' / '+total+' 列'):(total+' 列');}
+  t.parentNode.insertBefore(bar,t);run();
+});})();</script></body></html>

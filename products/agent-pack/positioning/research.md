@@ -9,6 +9,8 @@ tags: [agent-pack, positioning, kick-off]
 
 # Agent Pack 產品定位
 
+> 閱讀方式：[導覽頁：先決定為誰解決什麼（8 步，可回答四個問題看最接近哪個方向）](positioning.html)
+
 **Kick off 討論稿｜三個候選方向，尚未選定定位**
 
 先對齊「為誰解決什麼問題」，再決定功能與技術。

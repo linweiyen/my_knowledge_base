@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AIDMS 1.0 與 2.0：同一件事，兩個版本各怎麼做</title>
+<meta name="claude:search" content="個人知識庫的互動導覽頁：1.0 是單機 Docker、以電腦視覺訓練為主；2.0 是 Kubernetes 多節點、以 LLM 服務為主。8 步，可勾選需求看哪個版本適用。">
+<style>
+:root{--acc:#3b6fb6;--ink:#262a30;--mut:#7a828c;--line:#e4e7eb;--spd:1;--teal:rgb(38,128,120);--red:rgb(214,96,77);--amb:rgb(160,110,20);
+  --cfe:#3b6fb6;--cst:rgb(38,128,120);--cbe:rgb(196,140,40);--cbe2:#8a6bb0;--cmg:#9aa3ad;
+  --mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,"Noto Sans Mono CJK TC","Noto Sans TC",monospace}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;color:var(--ink);background:#fff;display:flex;flex-direction:column;overflow:hidden;font-size:14px}
+header{display:flex;align-items:center;gap:16px;padding:6px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+h1{font-size:15px;margin:0;font-weight:700;white-space:nowrap}
+.seg{display:inline-flex;border:1px solid #cfd5dc;border-radius:8px;overflow:hidden}
+.seg button{border:0;background:#fff;padding:4px 10px;font:inherit;font-size:12.5px;cursor:pointer;color:#4a525c;border-right:1px solid #e1e5e9}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--acc);color:#fff}
+.tog{display:inline-flex;align-items:center;gap:5px;font-size:13px;color:#4a525c;cursor:pointer;user-select:none}
+.tog input{accent-color:var(--acc);margin:0}
+.flex1{flex:1}
+#stepper{display:flex;gap:16px;padding:0;overflow-x:auto;min-width:0}
+.sg{display:flex;flex-direction:column;gap:3px;flex:none}
+.sg .gl{font-size:11px;color:#8a9099;white-space:nowrap}
+.sg .bs{display:flex;gap:4px}
+.sb{width:26px;height:26px;border-radius:50%;border:1px solid #d5d9de;background:#fff;font-size:12px;cursor:pointer;color:#59616b;padding:0}
+.sb.done{border-color:#a9bedc;color:var(--acc)}
+.sb.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+#stephead{padding:7px 22px;display:flex;flex-direction:column;gap:5px;border-bottom:1px solid #f1f3f5}
+#stephead .r1{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+#stephead .r2{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+#stephead .sn{color:var(--acc);font-weight:700;font-size:13px;white-space:nowrap}
+#stephead .st{font-size:17.5px;font-weight:700}
+#stephead .sf{background:#f3f4f6;padding:3px 10px;border-radius:5px;font-size:13px;color:#3e454e}
+.iob{display:inline-flex;align-items:center;background:#e9f0f9;border-radius:4px;font-size:13px;height:28px}
+.iob .c{display:flex;gap:7px;padding:0 11px;white-space:nowrap;height:100%;align-items:center}
+.iob .c.f{border-left:1px dashed #b7c7dc;border-right:1px dashed #b7c7dc;color:#5a636e;font-size:12px}
+.iob .lab{font-size:11px;color:#7a8696;font-weight:700}
+.iob .v{color:#1d4f96;font-weight:700}.iob .c.o .v{color:rgb(28,100,94)}
+body.noshape .iob .v{color:transparent;background:repeating-linear-gradient(45deg,#c9d2dd 0 2px,transparent 2px 6px);border-radius:3px}
+#stage{flex:1;position:relative;overflow:hidden;overflow:clip;cursor:default;min-height:0}
+.scene{position:absolute;inset:0;padding:14px 20px 92px;display:flex;justify-content:center;align-items:center;justify-content:safe center;align-items:safe center;overflow:auto;
+  transition:transform calc(.6s * var(--spd,1)) cubic-bezier(.2,.7,.2,1),opacity calc(.5s * var(--spd,1))}
+.scene.from-right{transform:translateX(70px);opacity:0}
+.scene.from-left{transform:translateX(-70px);opacity:0}
+.scene.exit-left{transform:translateX(-70px);opacity:0;pointer-events:none}
+.scene.exit-right{transform:translateX(70px);opacity:0;pointer-events:none}
+.fitbox{position:relative;flex:none}
+.content{position:absolute;left:0;top:0;width:max-content;transform-origin:0 0;display:flex;flex-direction:column;gap:14px}
+#readout{position:absolute;left:18px;right:18px;bottom:10px;min-height:56px;max-height:78px;overflow:hidden;background:#f6f8fb;border:1px solid #dbe3ee;border-radius:10px;padding:8px 14px;font-size:13px;line-height:1.6;color:#2c3440;opacity:0;transition:opacity .15s;pointer-events:none;z-index:30}
+#readout.on{opacity:1}
+#readout b{color:#1d4f96}
+footer{display:flex;align-items:center;gap:10px;padding:7px 18px;border-top:1px solid var(--line);flex-wrap:wrap}
+.btn{border:1px solid #cfd5dc;background:#fff;border-radius:8px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer;color:#3e454e}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.sm{padding:3px 10px;font-size:12.5px}
+.btn.sel{border-color:var(--acc);color:var(--acc);background:#f1f5fb}
+.btn:disabled{opacity:.4;cursor:default}
+#count{font-family:var(--mono);font-size:13px;color:#59616b;min-width:56px;text-align:center}
+.hint{font-size:12px;color:#9aa1a9;margin-left:auto}
+.a{opacity:0;animation-duration:calc(.55s * var(--spd,1));animation-fill-mode:forwards;animation-name:fadeUp;animation-delay:calc(var(--d,0s) * var(--k,1) * var(--spd,1));animation-timing-function:cubic-bezier(.2,.7,.2,1)}
+.a.fade{animation-name:fadeIn}.a.pop{animation-name:pop}
+.a.draw{animation-name:draw;animation-duration:calc(.7s * var(--spd,1));stroke-dasharray:1}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes pop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+@keyframes draw{from{stroke-dashoffset:1;opacity:1}to{stroke-dashoffset:0;opacity:1}}
+.row{display:flex}.col{display:flex;flex-direction:column}.ac{align-items:center}.as{align-items:flex-start}.jc{justify-content:center}.jb{justify-content:space-between}
+.g4{gap:4px}.g6{gap:6px}.g10{gap:10px}.g14{gap:14px}.g20{gap:20px}.g28{gap:28px}
+.mono{font-family:var(--mono)}.small{font-size:12px}.muted{color:#7a828c}.b{font-weight:700}
+.card{border:1px solid #e1e5e9;border-radius:10px;background:#fff;padding:10px 12px}
+.card .ct{font-size:12px;color:#5f6771;font-weight:600;margin-bottom:6px}
+.chip{display:inline-flex;align-items:center;gap:5px;border:1px solid #cfd5dc;border-radius:14px;padding:3px 10px;font-size:12.5px;background:#fff;white-space:nowrap}
+.chip.ok{border-color:rgba(38,128,120,.55);color:rgb(28,100,94);background:rgba(38,128,120,.07)}
+.chip.bad{border-color:rgba(214,96,77,.6);color:rgb(170,70,55);background:rgba(214,96,77,.07)}
+.chip.mute{color:#7a828c;background:#f5f6f8}
+.chip.acc{border-color:var(--acc);color:var(--acc);background:#f1f5fb}
+.chip.amb{border-color:rgba(196,140,40,.6);color:var(--amb);background:#fff8e8}
+.ok-t{color:rgb(28,110,100)}.bad-t{color:rgb(185,75,58)}.acc-t{color:#1d4f96}.amb-t{color:var(--amb)}
+.grp{border:1px dashed #cdd4dc;border-radius:12px;padding:16px 16px 12px;position:relative}
+.glab{position:absolute;top:-10px;left:12px;background:#fff;padding:0 6px;font-size:12px;color:#5f6771;font-weight:600}
+.src{align-self:stretch;width:0;min-width:100%;border-top:1px solid #e4e7eb;padding-top:7px;font-size:11.5px;color:#8a9099;line-height:1.6}
+.src a{color:#6b87ad}
+.tbl{display:grid;width:max-content;border:1px solid #e1e5e9;border-radius:10px;overflow:hidden;background:#fff}
+.tbl>div{padding:7px 12px;border-bottom:1px solid #eef0f2;display:flex;align-items:center;font-size:13px;gap:6px}
+.tbl .th{background:#f6f7f9;font-size:12px;color:#5f6771;font-weight:600}
+.tbl .rh{font-weight:600;color:#3e454e;background:#fbfcfd}
+.ctrl{display:flex;gap:18px;align-items:center;flex-wrap:wrap;border:1px solid #e1e5e9;border-radius:10px;padding:8px 14px;background:#fafbfc}
+.ctrl label{font-size:13px;color:#3e454e;display:flex;align-items:center;gap:8px}
+.ctrl input[type=range]{width:170px;accent-color:var(--acc)}
+.ctrl .v{font-family:var(--mono);font-size:13px;min-width:44px;color:var(--acc);font-weight:700}
+.stat{display:flex;flex-direction:column;gap:2px;padding:8px 14px;border:1px solid #e1e5e9;border-radius:10px;min-width:170px;background:#fff}
+.stat .l{font-size:12px;color:#5f6771}
+.big-n{font-size:24px;font-weight:700;font-family:var(--mono);line-height:1.15}
+.hl{outline:2.5px solid var(--acc)!important;outline-offset:1px}
+[data-r]{cursor:default}
+.warn{color:var(--amb);font-weight:700;cursor:default}
+body.nowarn .warn{display:none}
+.note{font-size:11.5px;color:#9aa1a9}
+.num{width:20px;height:20px;border-radius:50%;background:#fff;border:1.5px solid var(--acc);color:var(--acc);font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.cell{border:1.5px solid #c6ced8;border-radius:8px;background:#fff;padding:6px 10px;font-size:12.5px;line-height:1.45}
+.cell .k{font-size:11px;color:#7a828c;font-weight:600}
+.cell .v{font-family:var(--mono);font-weight:700;color:#262a30}
+.oct{width:84px;height:46px;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--mono);font-weight:700;font-size:18px;border:1.5px solid #c6ced8}
+.oct.n{background:rgba(59,111,182,.12);border-color:var(--acc)}.oct.h{background:rgba(38,128,120,.12);border-color:var(--teal)}
+.oct small{font-size:10px;font-weight:400;color:#7a828c}
+.bit{width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:12px;border:1px solid #c6ced8;border-radius:4px;background:#fff}
+.bit.diff{background:rgba(214,96,77,.18);border-color:var(--red);font-weight:700}
+.port{width:17px;height:17px;border-radius:3px;border:1px solid #fff;font-size:8.5px;display:flex;align-items:center;justify-content:center;color:#fff;font-family:var(--mono);cursor:default}
+.z-fe{background:var(--cfe)}.z-ebi{background:#7a9c6f}.z-ebe{background:var(--cst)}.z-ds{background:#1d6a63}.z-sp{background:#c9d0d8;color:#59616b}.z-up{background:#8a6bb0}
+.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:#4a525c}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px}
+svg text{font-family:inherit}
+.node{border:1.5px solid #c3cbd5;border-radius:10px;background:#fff;padding:8px 10px;text-align:center}
+.node .nt{font-weight:600;font-size:13px}.node .ns{font-size:11px;color:#7a828c;margin-top:2px}
+.cmp{display:grid;grid-template-columns:170px 330px 330px 230px 110px;width:max-content;border:1px solid #e1e5e9;border-radius:10px;overflow:hidden;background:#fff}
+.cmp>div{padding:7px 12px;border-bottom:1px solid #eef0f2;font-size:12.5px;line-height:1.5;display:flex;align-items:center;gap:6px}
+.cmp .th{background:#f6f7f9;color:#5f6771;font-weight:600;font-size:12px}
+.cmp .rh{background:#fbfcfd;font-weight:600;color:#3e454e}
+#readout{position:fixed;left:18px;right:18px;bottom:10px}
+body.reading #readout{bottom:10px}
+#drawer{position:absolute;top:0;right:0;bottom:0;width:400px;background:#fff;border-left:1px solid #dbe3ee;box-shadow:-6px 0 18px rgba(30,45,70,.08);padding:12px 18px 100px;overflow:auto;z-index:20;transform:translateX(100%);transition:transform .25s;font-size:13.5px;line-height:1.7}
+body.drawer #drawer{transform:none}
+.dh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
+.notes .nk,#drawer .nk{font-size:12px;color:#5f6771;font-weight:700;margin-top:12px}
+.notes ul,#drawer ul{margin:4px 0 0 18px;padding:0}.notes li,#drawer li{margin:3px 0}
+.notes .ans,#drawer .ans{color:#1c655f;padding:2px 0 4px}.notes summary,#drawer summary{cursor:pointer;color:#1d4f96}
+.notes h3{font-size:15px;margin:18px 0 6px}.notes table{border-collapse:collapse;width:100%;font-size:13px;margin:6px 0}.notes th,.notes td{border:1px solid #e1e5e9;padding:5px 9px;vertical-align:top;text-align:left}.notes th{background:#f6f7f9;color:#5f6771;font-weight:600}
+#about{position:fixed;inset:0;background:rgba(30,40,55,.35);z-index:40;display:none;align-items:center;justify-content:center}
+body.about #about{display:flex}
+#about .abox{width:900px;max-height:86vh;overflow:auto;background:#fff;border-radius:12px;padding:18px 26px;font-size:13.5px;line-height:1.7}
+#reading{display:none;flex:1;overflow:auto;padding:0 0 60px}
+body.reading #reading{display:block}
+body.reading #stage,body.reading #stephead,body.reading #stepper,body.reading #drawerBtn{display:none!important}
+.rsec{max-width:1200px;margin:0 auto;padding:26px 24px 10px;border-bottom:1px solid #e4e7eb}
+.rsec .rg{font-size:12px;color:#8a9099}.rsec h2{font-size:19px;margin:2px 0 8px}
+.rsec .rfig{position:relative;overflow:hidden;margin:12px 0;padding-top:14px}
+.rsec .sf{background:#f3f4f6;padding:3px 10px;border-radius:5px;font-size:13px;color:#3e454e}
+.rsec .rfig .content{position:absolute;left:0;top:14px;width:max-content;transform-origin:0 0;display:flex;flex-direction:column;gap:14px}
+.rsec .notes{border:1px solid #e1e5e9;border-radius:10px;padding:8px 18px 12px;background:#fbfcfd}
+body.reading .a{opacity:1;animation:none;transform:none}
+body.reading .a.draw{stroke-dashoffset:0}
+body.reading .scene{display:none}
+.noanim .a{opacity:1;animation:none;transform:none}.noanim .a.draw{stroke-dashoffset:0}
+.kv{display:grid;grid-template-columns:max-content 1fr;gap:3px 12px;font-size:13px}.kv b{color:#5f6771;font-weight:600}
+.tick{display:inline-flex;width:18px;height:18px;border-radius:50%;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;flex:none}
+.tick.y{background:rgb(38,128,120)}.tick.n{background:rgb(214,96,77)}.tick.p{background:rgb(196,140,40)}
+.ctrl .tog{font-size:13px}
+@media print{body{overflow:visible;height:auto}#reading{overflow:visible}header,#readout{display:none}.rsec{page-break-inside:avoid}}
+@media (max-height:760px){header{padding:5px 14px}#stephead{padding:5px 18px}#stephead .st{font-size:16px}.scene{padding-bottom:78px}#readout{min-height:46px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>AIDMS 1.0 與 2.0：同一件事，兩個版本各怎麼做</h1>
+  <span class="small muted" style="white-space:nowrap">範例</span><div class="seg" id="exseg"><button data-ex="A">A｜AIDMS 1.0</button><button data-ex="B">B｜AIDMS 2.0</button></div>
+  <span class="small muted" style="white-space:nowrap;margin-left:6px">模式</span><div class="seg" id="modeseg"><button data-mode="guide" class="on">導覽</button><button data-mode="read">閱讀</button></div>
+  <button class="btn sm" id="aboutBtn">關於這份筆記</button>
+  <span class="flex1"></span>
+  <label class="tog"><input type="checkbox" id="tgShape" checked>顯示型別／形狀</label>
+  <label class="tog"><input type="checkbox" id="tgWarn" checked>顯示 ⚠ 需確認</label>
+</header>
+<nav id="stepper" style="padding:6px 18px;border-bottom:1px solid var(--line)"></nav>
+<div id="stephead"><div class="r1"><span class="sn" id="sn"></span><span class="st" id="st"></span><span class="flex1"></span><button class="btn sm" id="drawerBtn">說明 ▸</button></div><div class="r2"><div id="iobar"></div><span class="sf" id="sf"></span></div></div>
+<main id="stage"><aside id="drawer"><div class="dh"><b id="dtitle"></b><button class="btn sm" id="drawerClose">收起 ✕</button></div><div id="dbody"></div></aside></main>
+<section id="reading"></section>
+<div id="about"><div class="abox"><div class="dh"><b style="font-size:16px">關於這份筆記</b><button class="btn sm" id="aboutClose">關閉 ✕</button></div><div id="abody" class="notes"></div></div></div>
+<div id="readout"></div>
+<svg width="0" height="0" style="position:absolute"><defs>
+  <marker id="arG" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9aa3ad"/></marker>
+  <marker id="arC" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker>
+  <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#f1f3f5"/><line x1="0" y1="0" x2="0" y2="6" stroke="#c9d0d8" stroke-width="2"/></pattern>
+</defs></svg>
+<script>
+// core.js — AIDMS 1.0 與 2.0：比較表與選版規則的單一來源（瀏覽器與 node 共用）
+const Core=(()=>{
+  // st：y＝有、p＝部分或有限制、n＝沒有、plan＝規劃中
+  const ROWS=[
+   ['作業系統','Ubuntu 20.04','Ubuntu 24.04'],['系統架構','單機 Docker','Kubernetes，可管理多台主機'],['資源與工作','以單台主機為主','以 Project 配置多台主機的資源；建立工作時可指定節點'],
+   ['Project 與使用者','支援 Project 與角色','支援 Project 與角色'],['工作類型','Instance Job、CV Job','Instance Job、LLM Job；CV Job 規劃中'],['電腦視覺訓練','完整的訓練流程','規劃中（原訂 2026/11）'],
+   ['LLM 推論','可用 Instance Job 啟動，沒有參數設定介面','LLM Job：視覺化設定；支援 vLLM'],['應用情境部署','用 Instance Job 自行處理','一鍵部署 RAG、LLM、MCP 等情境'],['後端 API','不提供','提供'],
+   ['傳輸加密','僅 HTTP','HTTPS'],['監控','Netdata API','整合 Grafana 與 Netdata 儀表板'],['GPU 資源調配','NVIDIA MPS','NVIDIA MPS'],['NVIDIA GPU Operator','不支援','已納入（依 v2.2.3-rc.1 規格）'],['後續','不再維護','發展主力']];
+  const NEEDS=[
+   {k:'multi',t:'管理多台主機',v1:'n',v2:'y'},{k:'cv',t:'電腦視覺訓練流程',v1:'y',v2:'plan'},{k:'llm',t:'用介面設定並啟動 LLM 服務',v1:'p',v2:'y'},{k:'scn',t:'一鍵部署 RAG／MCP 等情境',v1:'n',v2:'y'},
+   {k:'api',t:'用 API 串接平台',v1:'n',v2:'y'},{k:'https',t:'HTTPS 加密傳輸',v1:'n',v2:'y'},{k:'dash',t:'整合的監控儀表板',v1:'p',v2:'y'},{k:'maint',t:'持續有更新與維護',v1:'n',v2:'y'}];
+  // 選版：任何一項 n 就不適用；plan 表示要等
+  const decide=picked=>{const ns=NEEDS.filter(n=>picked.includes(n.k)),ev=v=>{const bad=ns.filter(n=>n[v]==='n'),wait=ns.filter(n=>n[v]==='plan'),part=ns.filter(n=>n[v]==='p');return {ok:!bad.length&&!wait.length,bad,wait,part}},a=ev('v1'),b=ev('v2');
+    return {n:ns.length,v1:a,v2:b,pick:ns.length===0?'none':b.ok?'v2':a.ok?'v1':b.wait.length&&!b.bad.length?'wait':'neither'}};
+  const JOBS=[['Instance Job','可操作的運算環境：開發、測試、執行自訂工作','y','y'],['CV Job','電腦視覺模型的訓練','y','plan'],['LLM Job','大型語言模型的推論服務','n','y']];
+  const LLM1=['建立 Instance Job','進入環境，自己安裝或準備推論程式','自己下指令、帶參數啟動','自己記下位址與連接埠'],LLM2=['選擇模型','在介面上設定資源與參數','按下建立','取得 API 位址'];
+  return {ROWS,NEEDS,decide,JOBS,LLM1,LLM2};
+})();
+if(typeof module!=='undefined')module.exports=Core;
+
+</script>
+<script>
+'use strict';
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const C=Core;
+const S={step:0,ex:'A',spd:1,busy:false};
+const stops=[];
+const num=n=>n.toLocaleString('en-US');
+const pct=x=>(x*100).toFixed(1)+'%';
+const W=t=>`<span class="warn" data-r="${esc(t)}">⚠</span>`;
+const arrow=(l='',w=54,d=0)=>`<div class="col ac a fade" data-d="${d}" style="gap:1px;min-width:${w}px;flex:none"><span class="small" style="color:#59616b;white-space:nowrap">${l}</span><svg width="${w}" height="10"><line x1="0" y1="5" x2="${w-2}" y2="5" stroke="#9aa3ad" stroke-width="1.6" marker-end="url(#arG)"/></svg></div>`;
+const col={a:'#3b6fb6',b:'rgb(38,128,120)',c:'rgb(196,140,40)',d:'#8a6bb0',mg:'#9aa3ad'};   // 類別色：每一種網路／類別一個，全頁一致
+const U={};                                                                                     // 公開文件的連結，給出處欄用
+const L=(t,u)=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
+/* ---------- 共用畫圖（K：各導覽頁共用的小工具；不夠用再於步驟區自行補） ---------- */
+const A_=(d,cls='')=>`class="a ${cls}" data-d="${(+d).toFixed(2)}"`;
+const R_=r=>r?` data-r="${esc(r)}"`:'';
+const K={
+ tint(c,a){if(c[0]==='#'){const n=parseInt(c.slice(1),16);return `rgba(${n>>16},${n>>8&255},${n&255},${a})`}return c.replace('rgb(','rgba(').replace(')',`,${a})`)},
+ svg:(w,h,inner)=>`<svg width="${w}" height="${h}" style="flex:none">${inner}</svg>`,
+ box(x,y,w,h,t,s,o={}){const c=o.c||'#c3cbd5',f=o.f||(o.c?K.tint(o.c,.08):'#f7f8fa'),fs=o.fs||13;
+  return `<g style="transform-box:fill-box;transform-origin:center" ${A_(o.d??0,'pop')}${R_(o.r)}><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${o.rx??10}" fill="${f}" stroke="${c}" stroke-width="${o.sw||1.5}"${o.dash?' stroke-dasharray="5 4"':''}/>`+
+   (t?`<text x="${x+w/2}" y="${o.top?y+18:y+h/2+(s?-3:fs*.36)}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="${o.tc||'#262a30'}">${t}</text>`:'')+(s?`<text x="${x+w/2}" y="${o.top?y+34:y+h/2+14}" text-anchor="middle" font-size="11" fill="#7a828c">${s}</text>`:'')+`</g>`},
+ line(pts,o={}){const d=o.d??0,p='M'+pts.map(q=>q.join(',')).join(' L'),a=pts[0],b=pts[pts.length-1];
+  return `<path ${o.dash?A_(d,'fade'):A_(d,'draw')+' pathLength="1"'} d="${p}" fill="none" stroke="${o.c||'#9aa3ad'}" stroke-width="${o.w||2}"${o.dash?` stroke-dasharray="${o.dash}"`:''}${o.ar?' marker-end="url(#arC)"':''}${R_(o.r)}/>`+
+   (o.lab?K.text((a[0]+b[0])/2+(o.lx||0),(a[1]+b[1])/2-6+(o.ly||0),o.lab,{d:d+.2,fs:11,c:o.lc||'#59616b'}):'')},
+ text:(x,y,t,o={})=>`<text ${A_(o.d??0,'fade')} x="${x}" y="${y}" text-anchor="${o.an||'middle'}" font-size="${o.fs||12}" fill="${o.c||'#4a525c'}"${o.b?' font-weight="700"':''}${o.mono?' font-family="var(--mono)"':''}${R_(o.r)}>${t}</text>`,
+ dot(pts,o={}){const p='M'+pts.map(q=>q.join(',')).join(' L');return `<circle ${A_(o.d??0,'fade')} r="${o.rad||4.5}" fill="${o.c||col.a}"><animateMotion dur="${o.dur||2.4}s" repeatCount="indefinite" path="${p}"${o.begin?` begin="${o.begin}s"`:''}/></circle>`},
+ card:(t,h,o={})=>`<div class="card a ${o.cls||''}" data-d="${o.d??0}" style="${o.w?`width:${o.w}px;`:''}line-height:1.7;font-size:13px;${o.st||''}"${R_(o.r)}>${t?`<div class="ct">${t}</div>`:''}${h}</div>`,
+ stat:(l,v,o={})=>`<div class="stat a" data-d="${o.d??0}" style="${o.w?`min-width:${o.w}px;width:${o.w}px;`:''}${o.st||''}"${R_(o.r)}><span class="l">${l}</span><span class="big-n ${o.cls||''}"${o.id?` id="${o.id}"`:''}${String(v).length>9?' style="font-size:17px;line-height:1.35"':''}>${v}</span>${o.sub!==undefined?`<span class="small muted"${o.sid?` id="${o.sid}"`:''}>${o.sub}</span>`:''}</div>`,
+ chip:(t,cls='',r)=>`<span class="chip ${cls}"${R_(r)}>${t}</span>`,
+ yn:v=>v===true?'<span class="tick y">✓</span>':v===false?'<span class="tick n">✕</span>':v==='p'?'<span class="tick p">△</span>':v,
+ tbl(cols,rows,o={}){const d0=o.d??.2,st=o.step??.12;
+  return `<div class="tbl" style="grid-template-columns:${cols.map(c=>c.w?c.w+'px':'auto').join(' ')}">`+cols.map(c=>`<div class="th a fade" data-d="${d0}">${c.t}</div>`).join('')+
+   rows.map((r,i)=>r.map((cell,j)=>{const cc=(cell&&typeof cell==='object')?cell:{h:cell};return `<div class="a fade ${j===0&&!o.norh?'rh':''} ${cc.cls||''}" data-d="${(d0+st*(i+1)).toFixed(2)}"${cc.st?` style="${cc.st}"`:''}${R_(cc.r||(o.rr&&o.rr[i]))}>${K.yn(cc.h??'')}</div>`}).join('')).join('')+`</div>`},
+ cmp(rows,o={}){return `<div class="cmp" style="grid-template-columns:${o.w0||170}px ${o.w1||300}px ${o.w1||300}px ${o.w2||110}px">`+[o.h0||'項目',o.la||'範例 A',o.lb||'範例 B',o.h3||'A、B 一樣？'].map(t=>`<div class="th a fade" data-d=".2">${t}</div>`).join('')+
+   rows.map((r,i)=>{const same=r[3]??(String(r[1])===String(r[2])),d=(.3+i*.15).toFixed(2);return `<div class="rh a fade" data-d="${d}"${R_(r[4])}>${r[0]}</div><div class="a fade" data-d="${d}">${K.yn(r[1])}</div><div class="a fade" data-d="${d}">${K.yn(r[2])}</div><div class="a fade" data-d="${d}">${same===true?'<span class="chip ok">一樣</span>':same===false?'<span class="chip bad">不同</span>':same}</div>`}).join('')+`</div>`},
+ bars(items,o={}){const w=o.w||360,max=o.max||Math.max(...items.map(i=>i.v),1e-9),lw=o.lw||120;
+  return `<div class="col g6">`+items.map((it,i)=>`<div class="row ac g10 a fade" data-d="${((o.d??.2)+i*.12).toFixed(2)}"${R_(it.r)}><span class="small" style="width:${lw}px;text-align:right;color:#4a525c;flex:none">${it.l}</span><div style="width:${w}px;height:${o.h||18}px;background:#f1f3f5;border-radius:4px;overflow:hidden;flex:none"><div style="width:${Math.max(0,Math.min(1,it.v/max))*100}%;height:100%;background:${it.c||col.a};border-radius:4px"></div></div><span class="mono small b" style="min-width:${o.vw||80}px;white-space:nowrap">${it.t??(num(it.v)+(o.unit||''))}</span></div>`).join('')+`</div>`},
+ stack(segs,o={}){const w=o.w||520,h=o.h||34,tot=o.total||segs.reduce((s,x)=>s+x.v,0)||1;
+  return `<div class="a fade" data-d="${o.d??.2}" style="width:${w}px;height:${h}px;border-radius:6px;overflow:hidden;display:flex;background:#eef1f4;border:1px solid #d9dee4;flex:none">`+segs.map(sg=>`<div style="width:${Math.max(0,sg.v)/tot*100}%;height:100%;background:${sg.c};display:flex;align-items:center;justify-content:center;color:${sg.tc||'#fff'};font-size:11px;white-space:nowrap;overflow:hidden;border-right:1px solid #fff;flex:none"${R_(sg.r)}>${sg.l||''}</div>`).join('')+`</div>`},
+ slider:(id,l,min,max,step,v,u='')=>`<label>${l} <input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${v}"><span class="v" id="${id}v"></span>${u}</label>`,
+ seg:(name,items,sel)=>`<div class="seg" data-seg="${name}">${items.map(([v,t])=>`<button data-v="${v}"${String(v)===String(sel)?' class="on"':''}>${t}</button>`).join('')}</div>`,
+ presets:items=>items.map(([t,o])=>`<button class="btn sm" data-set="${esc(JSON.stringify(o))}">${t}</button>`).join(''),
+ check:(id,l,on)=>`<label class="tog"><input type="checkbox" id="${id}"${on?' checked':''}>${l}</label>`,
+ legend:(items,d=.2)=>`<div class="legend a fade" data-d="${d}">${items.map(([c,t])=>`<span><i style="background:${c}"></i>${t}</span>`).join('')}</div>`,
+ flow(nodes,o={}){const d0=o.d??.2,st=o.step??.35;return `<div class="row ac g6">`+nodes.map((n,i)=>(i?arrow(n.al||'',o.aw||46,d0+i*st-.15):'')+`<div class="node a pop" data-d="${(d0+i*st).toFixed(2)}" style="min-width:${o.nw||120}px;${n.c?`border-color:${n.c};background:${K.tint(n.c,.07)}`:''}"${R_(n.r)}><div class="nt">${n.t}</div>${n.s?`<div class="ns">${n.s}</div>`:''}</div>`).join('')+`</div>`},
+ lanes(actors,msgs,o={}){const lw=o.lw||170,gap=o.gap||34,top=58,W=actors.length*lw,H=top+msgs.length*gap+20,cx=i=>i*lw+lw/2,bw=o.bw||lw-30;
+  let s=actors.map((a,i)=>`<line class="a fade" data-d="${(.2+i*.1).toFixed(2)}" x1="${cx(i)}" y1="46" x2="${cx(i)}" y2="${H-6}" stroke="#d5dae0" stroke-width="1.2" stroke-dasharray="4 4"/>`+K.box(cx(i)-bw/2,6,bw,40,a.t,a.s,{c:a.c,d:.1+i*.1,fs:12.5,r:a.r})).join('');
+  msgs.forEach((m,k)=>{const y=top+k*gap+14,d=(o.d??.8)+k*(o.step??.45),x1=cx(m.f),x2=cx(m.t),c=m.c||'#59616b';
+   if(m.f===m.t){const tw=m.w||150;s+=`<g ${A_(d,'fade')}${R_(m.r)}><rect x="${x1-tw/2}" y="${y-13}" width="${tw}" height="22" rx="6" fill="${K.tint(c,.1)}" stroke="${c}" stroke-width="1"/><text x="${x1}" y="${y+2}" text-anchor="middle" font-size="11.5" fill="#262a30">${m.l}</text></g>`}
+   else{const dir=x2>x1?1:-1;s+=`<g${R_(m.r)}><path ${m.dash?A_(d,'fade'):A_(d,'draw')+' pathLength="1"'} d="M${x1+dir*4},${y} L${x2-dir*6},${y}" fill="none" stroke="${c}" stroke-width="1.8" marker-end="url(#arC)"${m.dash?' stroke-dasharray="5 4"':''}/><text ${A_(d+.15,'fade')} x="${(x1+x2)/2}" y="${y-5}" text-anchor="middle" font-size="11.5" fill="#262a30">${m.l}</text></g>`}});
+  return K.svg(W,H,s)},
+};
+/* 探索頁的綁定：X(r, (g, st)=>{…})。g('id') 讀滑桿／勾選的值，st.name 讀分段按鈕；out(r,'id',html) 寫回；say(html) 寫計算列 */
+const X=(r,up)=>{const st={};
+ const run=()=>{$$('input[type=range]',r).forEach(e=>{const v=$('#'+e.id+'v',r);if(v)v.textContent=e.value});up(g,st);if(r.classList.contains('scene'))fit(r);else if(r.classList.contains('rfig'))fitFig(r)};
+ const g=id=>{const e=$('#'+id,r);if(!e)return st[id];return e.type==='checkbox'?e.checked:(e.type==='range'||e.type==='number')?+e.value:e.value};
+ $$('[data-seg]',r).forEach(sg=>{const on=$('button.on',sg)||$('button',sg);on.classList.add('on');st[sg.dataset.seg]=on.dataset.v;$$('button',sg).forEach(b=>b.onclick=()=>{st[sg.dataset.seg]=b.dataset.v;$$('button',sg).forEach(x=>x.classList.toggle('on',x===b));run()})});
+ $$('input,select',r).forEach(e=>{e.oninput=e.onchange=run});
+ $$('button[data-set]',r).forEach(b=>b.onclick=()=>{const o=JSON.parse(b.dataset.set);for(const k in o){const e=$('#'+k,r);if(e){if(e.type==='checkbox')e.checked=!!o[k];else e.value=o[k]}else{st[k]=String(o[k]);const sg=$(`[data-seg="${k}"]`,r);if(sg)$$('button',sg).forEach(x=>x.classList.toggle('on',x.dataset.v===String(o[k])))}}run()});
+ run()};
+const out=(r,id,h)=>{const e=$('#'+id,r);if(e)e.innerHTML=h};
+const say=h=>{readout.innerHTML=h;readout.classList.add('on')};
+const EX=()=>S.ex==='A'?0:1;
+
+const sn=t=>STEPS.findIndex(x=>x.t.startsWith(t))+1;   // 交叉引用用：sn('步驟標題開頭') → 步驟編號
+/*STEPS-BEGIN*/
+const SRC='本筆記的選版規則（勾選的需求裡只要有一項該版本沒有，就判定不適用；規劃中的項目算「要等」）';
+const N=()=>S.ex==='A'?{k:'A',name:'AIDMS 1.0',v:'v1',i:1}:{k:'B',name:'AIDMS 2.0',v:'v2',i:2};
+const CV=[col.c,col.a];
+const stt={y:'<span class="chip ok">有</span>',p:'<span class="chip amb">有限制</span>',n:'<span class="chip bad">沒有</span>',plan:'<span class="chip" style="border-color:'+col.d+';color:'+col.d+'">規劃中</span>'};
+const arch=(n,t=0)=>n.k==='A'?K.svg(700,280,K.box(180,20,340,230,'一台主機（Ubuntu 20.04）','',{top:1,d:t+.2,f:'#fbfcfd'})+K.box(200,60,300,44,'AIDMS 1.0','',{c:CV[0],d:t+.5})+K.box(200,120,300,44,'Docker','',{c:'#8b96a3',d:t+.8,fs:12})+K.box(200,180,140,50,'Instance Job','',{c:col.b,d:t+1.1,fs:12})+K.box(360,180,140,50,'CV Job','',{c:col.b,d:t+1.2,fs:12})+K.text(350,270,'所有工作都在這一台上',{fs:11.5,d:t+1.5}))
+ :K.svg(700,280,K.box(200,10,300,44,'AIDMS 2.0','Project 配置資源、指定節點',{c:CV[1],d:t+.2})+K.line([[350,54],[350,78]],{d:t+.5,ar:1})+K.box(20,78,660,44,'Kubernetes','',{c:'#8b96a3',d:t+.6,fs:12})+[0,1,2].map(i=>K.box(20+i*225,140,210,110,'主機 '+(i+1)+'（Ubuntu 24.04）','',{top:1,d:t+.9+i*.15,f:'#fbfcfd',fs:12})+K.box(34+i*225,176,88,56,'Instance','Job',{c:col.b,d:t+1.2+i*.15,fs:11.5})+K.box(128+i*225,176,88,56,'LLM','Job',{c:col.b,d:t+1.3+i*.15,fs:11.5})).join('')+K.text(350,272,'多台主機，一個入口；建立工作時可指定在哪一台',{fs:11.5,d:t+1.9}));
+
+const STEPS=[
+{g:'一、全貌',t:'全貌：從一台主機，到多台主機',io:['同一個產品的兩個版本','看底下的架構','管理範圍差在哪'],f:'1.0：單機 Docker；2.0：Kubernetes 多節點',
+ get src(){return `依研究筆記（產品方於 2026-09-23 提供的資訊）。`},
+ render(){const n=N();return `<div class="row g20 as">${arch(n)}<div class="col g10" style="width:280px">${K.stat('目前範例',n.name,{d:1.8,st:'min-width:0'})}${K.card('',n.k==='A'?'以單台主機上的 Docker 為基礎；適合在一台機器上做電腦視覺模型的開發與訓練。不再維護。':'改用 Kubernetes，可以集中管理多台主機，並以 Project 配置資源。後續的發展主力。',{d:2.1,cls:'small'})}</div></div>`}},
+
+{g:'一、全貌',t:'三種工作（Job）',io:['使用者在平台上能開的工作','三種','哪個版本有哪幾種'],f:'',
+ get src(){return `依研究筆記的「Job 用詞說明」。`},
+ render(){return `<div class="row g20 as">${K.tbl([{t:'工作類型',w:150},{t:'用途',w:380},{t:'1.0',w:100},{t:'2.0',w:100}],C.JOBS.map(j=>[{h:`<b>${j[0]}</b>`},j[1],{h:stt[j[2]]},{h:stt[j[3]]}]),{step:.35})}<div class="col g10" style="width:290px">${K.card('','兩個版本都可以用 Instance Job 啟動 LLM 服務；差別是 2.0 多了專用的 LLM Job。',{d:1.6,cls:'small'})}${K.card('','2.0 的 CV Job 是規劃項目（原訂 2026/11）；目前是否釋出沒有確認。',{d:1.9,cls:'small'})}</div></div>`}},
+
+{g:'二、同一件事',t:'起一個 LLM 服務（跟著範例切換）',io:['想把一個語言模型變成服務','照這個版本的做法','得到可以呼叫的位址'],f:'',
+ get src(){return `1.0「可透過 Instance Job 啟動，但無參數設定介面」、2.0「透過 LLM Job 提供視覺化操作流程，支援 vLLM」依研究筆記；1.0 的四個步驟是依這句話展開的示意，不是操作手冊。`},
+ render(){const n=N(),st=n.k==='A'?C.LLM1:C.LLM2;return `<div class="col g14">${K.flow(st.map((s,i)=>({t:'① ② ③ ④'.split(' ')[i]+' '+s,s:'',c:i===st.length-1?col.b:CV[n.i-1]})),{nw:230,aw:26})}<div class="row g10">${K.stat('使用的工作類型',n.k==='A'?'Instance Job':'LLM Job',{d:1.8,w:220})}${K.stat('參數設定介面',n.k==='A'?'沒有':'有',{d:2,w:170,cls:n.k==='A'?'bad-t':'ok-t'})}${K.card('',n.k==='A'?'做得到，但每一步都要自己來；換個人做，設定可能就不一樣。':'選模型、填參數、按建立；設定留在平台上，可以重複。',{d:2.3,w:420,cls:'small'})}</div></div>`}},
+
+{g:'二、同一件事',t:'完整比較表',io:['十四個項目','兩個版本','哪些一樣、哪些不同'],f:'',
+ get src(){return `依研究筆記；「NVIDIA GPU Operator」一列於 2026-12-10 更新：原為「預計 2026/11 支援」，依 v2.2.3-rc.1 的軟體功能規格已納入。`},
+ render(){return K.cmp(C.ROWS,{la:'AIDMS 1.0',lb:'AIDMS 2.0',w0:170,w1:300,w2:360})}},
+
+{g:'三、選哪一個',t:'探索：勾選需求，看哪個版本適用',io:['一組需求','逐項對照兩個版本','適用、要等，或都不行'],f:'勾選的需求只要有一項「沒有」→ 不適用；有「規劃中」→ 要等',
+ get src(){return `<span class="chip mute" style="font-size:11px;padding:1px 7px">規則</span> ${SRC}；由 core.js 判定，各需求的狀態取自比較表。`},
+ render(){return `<div class="grp a" data-d=".2" style="width:1040px"><span class="glab">探索：需求</span>
+  <div class="ctrl" style="flex-wrap:wrap;row-gap:6px">${C.NEEDS.map(n=>K.check('n_'+n.k,n.t,['multi','llm'].includes(n.k))).join('')}</div>
+  <div class="row g20 as" style="margin-top:12px"><div id="tb" class="noanim" style="width:560px"></div><div class="col g10" style="width:400px"><div id="st" class="noanim row g10"></div><div class="small" id="sm" style="line-height:1.7;color:#3e454e;min-height:66px"></div></div></div></div>`},
+ init(r){X(r,g=>{const pk=C.NEEDS.filter(n=>g('n_'+n.k)).map(n=>n.k),x=C.decide(pk),ns=C.NEEDS.filter(n=>pk.includes(n.k));
+  out(r,'tb',ns.length?`<table class="kv" style="width:100%"><tr><th style="text-align:left">需求</th><th>1.0</th><th>2.0</th></tr>${ns.map(n=>`<tr><td>${n.t}</td><td style="text-align:center">${stt[n.v1]}</td><td style="text-align:center">${stt[n.v2]}</td></tr>`).join('')}</table>`:'<span class="muted small">還沒有勾選任何需求</span>');
+  out(r,'st',K.stat('結論',{v2:'用 2.0',v1:'用 1.0',wait:'等 2.0 補齊',neither:'兩個都不完全符合',none:'—'}[x.pick],{w:300,cls:x.pick==='v2'||x.pick==='v1'?'ok-t':x.pick==='none'?'':'amb-t'}));
+  $('#sm',r).innerHTML=x.pick==='none'?'沒有需求就沒有結論。':x.pick==='v1'?'<span class="chip amb">注意</span> 1.0 符合，但它不再維護；2.0 缺的是：'+[...x.v2.bad,...x.v2.wait].map(n=>n.t).join('、')+'。':x.pick==='wait'?'2.0 還缺規劃中的項目：'+x.v2.wait.map(n=>n.t).join('、')+'；1.0 則沒有：'+x.v1.bad.map(n=>n.t).join('、')+'。':x.pick==='neither'?'1.0 沒有：'+x.v1.bad.map(n=>n.t).join('、')+'；2.0 沒有：'+x.v2.bad.map(n=>n.t).join('、')+'。':'2.0 全部具備'+(x.v2.part.length?'（部分有限制）':'')+'。'+(x.v1.ok?'1.0 也符合，但不再維護。':'1.0 沒有：'+x.v1.bad.map(n=>n.t).join('、')+'。');
+  say(x.n?`${x.n} 項需求 → 1.0 缺 <b>${x.v1.bad.length}</b> 項；2.0 缺 <b>${x.v2.bad.length}</b> 項、要等 <b>${x.v2.wait.length}</b> 項`:'沒有勾選')})}},
+
+{g:'三、選哪一個',t:'規劃中的項目，現在到哪了',io:['2026-09 標為「預計 2026/11」的項目','逐項看現況','哪些已確認'],f:'',
+ get src(){return `原訂時程依研究筆記（2026-09-23）；現況：GPU Operator 依 v2.2.3-rc.1 的軟體功能規格；CV 相關沒有新的資訊。`},
+ render(){return `<div class="row g20 as">${K.tbl([{t:'項目',w:240},{t:'2026-09 的說法',w:230},{t:'2026-12 的現況',w:330}],[[{h:'<b>NVIDIA GPU Operator</b>'},'預計 2026/11 支援',{h:'<span class="chip ok">已納入</span> <span class="small">v2.2.3-rc.1 的規格已包含</span>'}],[{h:'<b>CV Job</b>'},'預計 2026/11 加入',{h:'<span class="chip amb">未確認</span> <span class="small">沒有新的資訊</span>'}],[{h:'<b>電腦視覺訓練功能</b>'},'預計 2026/11；初期功能尚未齊備，但可跑完整訓練流程',{h:'<span class="chip amb">未確認</span>'}]],{step:.4})}<div class="col g10" style="width:260px">${K.card('','使用情境如果依賴 CV Job，要以實際釋出的版本為準，不要以原訂時程規劃導入。',{d:1.6,cls:'small'})}</div></div>`}},
+
+{g:'四、收尾',t:'比較：兩個版本各適合誰',io:['兩個版本','各自適合的情境','後續'],f:'',
+ get src(){return `依研究筆記的「適用情境」。`},
+ render(){return K.cmp([['適合的情境','單台主機上的電腦視覺模型開發與訓練','多台主機集中管理、以 Project 配置資源、LLM 推論服務'],['LLM 服務','做得到，要自己設定','專用的 LLM Job'],['電腦視覺訓練','有完整流程','規劃中'],['GPU 資源調配','NVIDIA MPS','NVIDIA MPS'],['後續','不再維護','發展主力']],{la:'AIDMS 1.0',lb:'AIDMS 2.0',w1:320,w2:360})}},
+
+{g:'四、收尾',t:'全貌：三句話',io:['整份筆記','收成三句話',''],f:'',
+ get src(){return `依研究筆記。`},
+ render(){const n=N();return `<div class="row g20 as">${arch(n)}<div class="col g10" style="width:300px">${K.card('三句話','<ol style="margin:0 0 0 18px;padding:0"><li>1.0 是單機、以電腦視覺訓練為主；2.0 是多節點、以 LLM 服務為主。</li><li>同樣起一個 LLM 服務：1.0 要自己來，2.0 有專用的工作類型。</li><li>需要電腦視覺訓練又要多節點：目前要等 2.0 補齊。</li></ol>',{d:1.8})}</div></div>`}},
+];
+/*STEPS-END*/
+/* ---------- 每一步的說明（抽屜與閱讀模式共用）；順序對應 STEPS ---------- */
+const NOTES=(()=>{const d1=C.decide(['multi','llm']),d2=C.decide(['cv','multi']),d3=C.decide(['cv']);
+ return [
+{key:['1.0：一台 Ubuntu 20.04 主機上的 Docker。','2.0：Ubuntu 24.04 加 Kubernetes，可以集中管理多台主機。','兩個版本都有 Project 與使用者角色。'],ask:[['2.0 多了哪一層？','Kubernetes：負責跨多台主機安排容器。']],mis:['「2.0 只是 1.0 的更新版」——底層架構換了。']},
+{key:['Instance Job：可操作的運算環境。','CV Job：電腦視覺模型的訓練；1.0 有，2.0 規劃中。','LLM Job：語言模型的推論服務；只有 2.0 有。'],ask:[['1.0 能跑語言模型嗎？','能，用 Instance Job；只是沒有參數設定介面。']],mis:[]},
+{key:['1.0：開一個 Instance Job，進去自己準備、自己下指令。','2.0：用 LLM Job，在介面上選模型、填參數、按建立。','2.0 目前支援的推論引擎是 vLLM。'],ask:[['兩種做法最後得到的東西一樣嗎？','都是一個可以呼叫的模型服務；差別在設定留在哪裡、能不能重複。']],mis:[]},
+{key:['十四列裡，一樣的只有 Project 與使用者、GPU 資源調配（都用 MPS）。','2.0 新增：後端 API、HTTPS、整合儀表板、情境部署、LLM Job、GPU Operator。','1.0 獨有：完整的電腦視覺訓練流程（2.0 規劃中）。'],ask:[['哪幾列兩邊一樣？','Project 與使用者、GPU 資源調配。']],mis:[]},
+{key:['規則：勾選的需求裡，只要有一項該版本「沒有」就不適用；「規劃中」算要等。',`預設（多台主機＋介面啟動 LLM）→ ${d1.pick==='v2'?'用 2.0':''}。`,`邊界一：只勾電腦視覺訓練 → ${d3.pick==='v1'?'1.0 符合，但它不再維護':''}。`,`邊界二：電腦視覺訓練＋多台主機 → ${d2.pick==='wait'?'1.0 沒有多台主機，2.0 的 CV 還在規劃：要等':''}。`],
+ ask:[['為什麼「有限制」不算不適用？','做得到，只是比較費工；是否可接受由使用者判斷。']],mis:[]},
+{key:['GPU Operator：原訂 2026/11，現在已在 v2.2.3-rc.1 的規格裡。','CV Job 與電腦視覺訓練：沒有新的資訊，維持「未確認」。'],ask:[['可以用「原訂 2026/11」來排導入時程嗎？','不建議；以實際釋出的版本為準。']],mis:[]},
+{key:['1.0 適合單機的電腦視覺開發與訓練。','2.0 適合多台主機、Project 資源配置與 LLM 推論服務。','1.0 不再維護。'],ask:[['哪一列兩邊一樣？','GPU 資源調配：都用 MPS。']],mis:[]},
+{key:['架構不同。','起 LLM 服務的方式不同。','同時要 CV 與多節點：要等。'],ask:[],mis:[]}]})();
+const notesHTML=i=>{const n=NOTES[i];const w=t=>esc(t).replace(/⚠/g,'<span class="warn">⚠</span>');return `<div class="nk">重點</div><ul>${n.key.map(k=>`<li>${w(k)}</li>`).join('')}</ul>${n.ask.length?`<div class="nk">問問自己</div><ul class="qa">${n.ask.map(a=>`<li><details><summary>${esc(a[0])}</summary><div class="ans">→ ${esc(a[1])}</div></details></li>`).join('')}</ul>`:''}${n.mis.length?`<div class="nk">常見誤解</div><ul>${n.mis.map(m=>`<li>${esc(m)}</li>`).join('')}</ul>`:''}`};
+const aboutHTML=()=>`<h3>主線</h3><p>AIDMS 1.0 與 2.0 的底層架構不同（單機 Docker 對 Kubernetes 多節點），產品重心也從電腦視覺訓練轉到 LLM 服務；選哪一個取決於需求裡有沒有對方缺的項目。</p>
+<h3>範例</h3><table><tr><th>範例</th><th>內容</th><th>用途</th></tr><tr><td>A</td><td>AIDMS 1.0</td><td>對照：不再維護</td></tr><tr><td>B</td><td>AIDMS 2.0</td><td>主線：發展主力</td></tr></table>
+<h3>本筆記 vs 真實</h3><table><tr><th>項目</th><th>本筆記</th><th>真實</th></tr><tr><td>1.0 起 LLM 服務的四步（步驟 ${sn('起一個 LLM')}）</td><td>依「可用 Instance Job 啟動、無參數設定介面」展開的示意</td><td>實際步驟依環境與模型而定</td></tr><tr><td>選版規則（步驟 ${sn('探索：勾選')}）</td><td>一項沒有就不適用</td><td>實際還要看授權、既有環境與導入時程</td></tr><tr><td>規劃項目</td><td>依 2026-09 的說法與 2026-12 的規格</td><td>以實際釋出的版本為準</td></tr></table>
+<h3>數值來源總覽</h3><table><tr><th>類別</th><th>步驟</th></tr><tr><td>依規則判定（core.js）</td><td>${sn('探索：勾選')}</td></tr><tr><td>產品方說明（2026-09-23）</td><td>比較表各列</td></tr><tr><td>軟體功能規格（v2.2.3-rc.1）</td><td>GPU Operator 一列</td></tr></table>
+<h3>需要再確認的地方（⚠）</h3><ul><li>2.0 的 CV Job 與電腦視覺訓練功能是否已釋出、功能範圍。</li></ul>
+<h3>來源</h3><ul><li>${esc(SRC)}</li><li>研究筆記（本目錄的 research.md）：產品方於 2026-09-23 提供的資訊。</li><li>AIDMS v2.2.3-rc.1 軟體功能規格。</li></ul><div class="small muted">核對日期：2026-12-11。</div>`;
+
+/* ---------- 框架 ---------- */
+const stage=$('#stage'),readout=$('#readout');
+function buildStepper(){const gs=[];STEPS.forEach((s,i)=>{let g=gs[gs.length-1];if(!g||g.n!==s.g){g={n:s.g,it:[]};gs.push(g)}g.it.push(i)});
+  $('#stepper').innerHTML=gs.map(g=>`<div class="sg"><span class="gl">${g.n}</span><div class="bs">${g.it.map(i=>`<button class="sb" data-i="${i}" title="${esc(STEPS[i].t)}">${i+1}</button>`).join('')}</div></div>`).join('');
+  $('#stepper').style.display='flex';$('#stepper').style.gap='18px';$$('.sb').forEach(b=>b.onclick=()=>{b.blur();go(+b.dataset.i)})}
+function fit(sc){const c=$('.content',sc),fb=$('.fitbox',sc);if(!c)return;c.style.transform='none';const cw=c.offsetWidth,ch=c.offsetHeight,cs=getComputedStyle(sc);
+  const aw=sc.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),ah=sc.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
+  const z=Math.max(.35,Math.min(1.25,aw/cw,ah/ch));c.style.transform=`scale(${z})`;fb.style.width=cw*z+'px';fb.style.height=ch*z+'px'}
+function render(dir){const st=STEPS[S.step];stops.splice(0).forEach(f=>f());readout.classList.remove('on');
+  $$('.scene',stage).forEach(o=>{$$('[id]',o).forEach(e=>e.removeAttribute('id'));o.classList.add(dir<0?'exit-right':'exit-left');setTimeout(()=>o.remove(),620*S.spd)});
+  $('#sn').textContent='步驟 '+(S.step+1)+' / '+STEPS.length;$('#st').textContent=st.t;
+  $('#iobar').innerHTML=`<div class="iob"><div class="c i"><span class="lab">輸入</span><span class="v">${st.io[0]}</span></div><div class="c f">${st.io[1]}</div><div class="c o"><span class="lab">輸出</span><span class="v">${st.io[2]}</span></div></div>`;$('#sf').innerHTML=st.f;$('#sf').style.display=st.f?'':'none';
+  $$('.sb').forEach((b,i)=>{b.classList.toggle('on',i===S.step);b.classList.toggle('done',i<S.step)});
+  
+  const sc=document.createElement('div');sc.className='scene '+(dir===0?'':dir<0?'from-left':'from-right');sc.style.setProperty('--k',dir<0?.45:1);
+  sc.innerHTML=`<div class="fitbox"><div class="content">${st.render()}<div class="src">出處：${st.src}</div></div></div>`;stage.insertBefore(sc,$('#drawer'));
+  $('#dtitle').textContent='步驟 '+(S.step+1)+'　說明';$('#dbody').innerHTML=notesHTML(S.step);
+  $$('[data-d]',sc).forEach(e=>e.style.setProperty('--d',e.dataset.d+'s'));if(st.init)st.init(sc);fit(sc);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>sc.classList.remove('from-left','from-right')));
+  S.busy=true;setTimeout(()=>S.busy=false,dir===0?0:520*S.spd)}
+function go(i){if(S.busy||i<0||i>=STEPS.length||i===S.step)return;const d=i>S.step?1:-1;S.step=i;render(d)}
+
+document.addEventListener('keydown',e=>{if(S.mode==='read')return;const t=e.target,rng=t&&t.tagName==='INPUT'&&t.type==='range';
+  if(e.key==='ArrowRight'||e.key==='PageDown'){if(rng&&e.key==='ArrowRight')return;e.preventDefault();go(S.step+1)}
+  else if(e.key==='ArrowLeft'||e.key==='PageUp'){if(rng&&e.key==='ArrowLeft')return;e.preventDefault();go(S.step-1)}
+  else if(e.key==='r'||e.key==='R'){render(0)}
+  else if((e.key===' '||e.key==='Enter')&&t&&(t.tagName==='BUTTON'))e.preventDefault()});
+document.addEventListener('click',e=>{const b=e.composedPath().find(n=>n.tagName==='BUTTON'||(n.tagName==='INPUT'&&n.type==='checkbox'));if(b&&b.blur)setTimeout(()=>b.blur(),0)});
+stage.addEventListener('mouseover',e=>{if(e.composedPath().some(n=>n.id==='drawer'))return;const el=e.composedPath().find(n=>n.dataset&&n.dataset.r);$$('.hl',stage).forEach(x=>x.classList.remove('hl'));if(el){readout.innerHTML=el.dataset.r;readout.classList.add('on');if(!(el instanceof SVGElement))el.classList.add('hl')}});
+function setEx(ex){S.ex=ex;$$('#exseg button').forEach(x=>x.classList.toggle('on',x.dataset.ex===ex));if(S.mode==='read')renderReading();else render(0)}
+$$('#exseg button').forEach(b=>b.onclick=()=>{b.blur();if(b.dataset.ex!==S.ex)setEx(b.dataset.ex)});
+const setSpd=v=>{S.spd=1/v;document.documentElement.style.setProperty('--spd',S.spd)};
+$('#tgShape').onchange=e=>document.body.classList.toggle('noshape',!e.target.checked);
+$('#tgWarn').onchange=e=>document.body.classList.toggle('nowarn',!e.target.checked);
+window.addEventListener('resize',()=>{const sc=$$('.scene',stage).pop();if(sc)fit(sc)});
+document.querySelector('header').addEventListener('mouseover',e=>{const el=e.composedPath().find(n=>n.dataset&&n.dataset.r);if(el){readout.innerHTML=el.dataset.r;readout.classList.add('on')}else readout.classList.remove('on')});
+$('#drawerBtn').onclick=()=>{document.body.classList.toggle('drawer');$('#drawerBtn').textContent=document.body.classList.contains('drawer')?'說明 ◂':'說明 ▸'};
+$('#drawerClose').onclick=()=>{document.body.classList.remove('drawer');$('#drawerBtn').textContent='說明 ▸'};
+$('#aboutBtn').onclick=()=>{$('#abody').innerHTML=aboutHTML();document.body.classList.add('about')};$('#aboutClose').onclick=()=>document.body.classList.remove('about');
+$('#about').addEventListener('click',e=>{if(e.target.id==='about')document.body.classList.remove('about')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){document.body.classList.remove('about','drawer');$('#drawerBtn').textContent='說明 ▸'}});
+function fitFig(fig){const c=$('.content',fig);c.style.transform='none';const cw=c.offsetWidth,ch=c.offsetHeight,aw=fig.clientWidth,z=Math.min(1,aw/cw);c.style.transform=`scale(${z})`;fig.style.height=ch*z+14+'px'}
+function renderReading(){const R=$('#reading');stops.splice(0).forEach(f=>f());R.innerHTML=STEPS.map((st,i)=>`<div class="rsec" id="r${i+1}"><div class="rg">${esc(st.g)}</div><h2><span class="sn" style="color:var(--acc);font-size:13px;margin-right:10px">步驟 ${i+1}</span>${esc(st.t)}</h2>
+   <div class="row ac g14" style="flex-wrap:wrap;margin-bottom:4px"><div class="iob"><div class="c i"><span class="lab">輸入</span><span class="v">${st.io[0]}</span></div><div class="c f">${st.io[1]}</div><div class="c o"><span class="lab">輸出</span><span class="v">${st.io[2]}</span></div></div>${st.f?`<span class="sf">${st.f}</span>`:''}</div>
+   <div class="rfig"><div class="content">${st.render()}<div class="src">出處：${st.src}</div></div></div><div class="notes">${notesHTML(i)}</div></div>`).join('')+`<div class="rsec" id="rabout"><h2>關於這份筆記</h2><div class="notes">${aboutHTML()}</div></div>`;
+  $$('.rsec',R).forEach((sec,i)=>{if(i<STEPS.length){const fig=$('.rfig',sec);$$('[data-d]',fig).forEach(e=>e.style.setProperty('--d','0s'));if(STEPS[i].init)STEPS[i].init(fig);fitFig(fig)}});readout.classList.remove('on')}
+function setMode(m){S.mode=m;document.body.classList.toggle('reading',m==='read');document.body.classList.remove('drawer');$('#drawerBtn').textContent='說明 ▸';$$('#modeseg button').forEach(b=>b.classList.toggle('on',b.dataset.mode===m));
+  if(m==='read'){renderReading();location.hash='reading';const sec=$('#r'+(S.step+1));if(sec){const R=$('#reading');R.scrollTop=sec.offsetTop-R.offsetTop}}else{$('#reading').innerHTML='';if(location.hash==='#reading')history.replaceState(null,'',location.pathname);render(0)}}
+$$('#modeseg button').forEach(b=>b.onclick=()=>{b.blur();if(b.dataset.mode!==S.mode)setMode(b.dataset.mode)});
+$('#reading').addEventListener('scroll',()=>{const R=$('#reading'),secs=$$('.rsec',R);let best=0;secs.forEach((sec,i)=>{if(i<STEPS.length&&sec.offsetTop-R.offsetTop<=R.scrollTop+R.clientHeight*.35)best=i});S.step=best;$$('.sb').forEach((b,i)=>{b.classList.toggle('on',i===S.step);b.classList.toggle('done',i<S.step)})});
+$('#reading').addEventListener('mouseover',e=>{const el=e.composedPath().find(n=>n.dataset&&n.dataset.r);if(el){readout.innerHTML=el.dataset.r;readout.classList.add('on')}else readout.classList.remove('on')});
+window.addEventListener('resize',()=>{if(S.mode==='read')$$('.rfig').forEach(fitFig)});
+let sp=1;
+S.mode='guide';buildStepper();$$('#exseg button')[0].classList.add('on');setSpd(sp);if(location.hash==='#reading')setMode('read');else render(0);
+window.addEventListener('hashchange',()=>{const want=location.hash==='#reading'?'read':'guide';if(want!==S.mode)setMode(want)});
+</script>
+</body>
+</html>

@@ -10,52 +10,54 @@
 
 ## 目前研究
 
+每一份研究都有三種閱讀方式：`research.md`（事實與出處）、`index.html`（閱讀頁）、同名的導覽頁（逐步出場、可調參數）。2026-12-10～11 全部重新整理過一輪；各篇是否重新查證，見該篇 `research.md` 的 `verified` 與「重新核對」一節。
+
 ### AIDMS 產品與架構
 
-- [AIDMS 的演進與推論工程定位](products/aidms/architecture/inference-engineering/aidms-evolution-inference.html)
-- [AIDMS GPU Sharing Strategy：MPS 與 MIG](products/aidms/architecture/gpu-sharing/aidms_mps_mig_full_report.html)
-- [AIDMS × Supermicro HGX B300](products/aidms/architecture/hgx-b300/aidms-hgx-b300.html)
-- [Backend.AI vs AIDMS](products/aidms/competitors/backend-ai/backend_ai_vs_aidms_table.html)
-- [Inference Router 研究筆記](products/aidms/architecture/inference-router/research.md)
-
-- [AIDMS 的共享儲存存取（待研究）](products/aidms/requirements/storage-access/index.html)：Pod 走儲存埠、權限兩道關卡、靜態掛載 vs CSI／PVC、AIDMS 要新增的功能
-- [AIDMS 的一鍵部署推論服務（待研究）](products/aidms/requirements/inference-deploy/index.html)：自封裝 vLLM vs NIM／NIM Operator、可借鏡的設計、模型快取與儲存的關係
-- [開源 Run:ai 與 AIDMS 的取代策略（待研究）](products/aidms/competitors/run-ai/index.html)：四個開源元件、內嵌 vs 自做、差異化、Operator 依賴、DPU Operator 不實作
-- [以 Nutanix NKP 納管多個 AIDMS 叢集（待研究）](products/aidms/architecture/multi-cluster-management/index.html)：Ultimate 附掛、治理層 vs 生命週期、HA VIP、網路受限模式、帳號重疊
+- [AIDMS 的共享儲存存取](products/aidms/requirements/storage-access/index.html)：Pod 到儲存的路徑、權限兩道關卡、哪些情況才需要 Network Operator（2026-12-10 更正）；[12 步導覽頁](products/aidms/requirements/storage-access/storage-access.html)
+- [AIDMS 的一鍵部署推論服務](products/aidms/requirements/inference-deploy/index.html)：自封裝 vLLM 與 NIM／NIM Operator 的差別；[10 步導覽頁](products/aidms/requirements/inference-deploy/inference-deploy.html)
+- [AIDMS GPU 共享：時間切片、MPS、MIG](products/aidms/architecture/gpu-sharing/index.html)：三種共享方式的隔離程度與各型 GPU 的 MIG 上限；[11 步導覽頁](products/aidms/architecture/gpu-sharing/gpu-sharing.html)；原始報告保留
+- [以 Nutanix NKP 納管多個 AIDMS 叢集](products/aidms/architecture/multi-cluster-management/index.html)：附掛只得治理層、連線指向 HA VIP、網路受限模式；[9 步導覽頁](products/aidms/architecture/multi-cluster-management/multi-cluster-management.html)
+- [AIDMS 推論路由器設計](products/aidms/architecture/inference-router/index.html)：固定網址後面的多個工作、分配與自動擴縮（llm-d）；[10 步導覽頁](products/aidms/architecture/inference-router/inference-router.html)
+- [AIDMS 的演進與推論工程定位](products/aidms/architecture/inference-engineering/index.html)：控制面與請求路徑、TTFT／TPOT；[9 步導覽頁](products/aidms/architecture/inference-engineering/inference-engineering.html)；原始報告保留
+- [AIDMS × Supermicro HGX B300](products/aidms/architecture/hgx-b300/index.html)：硬體規格（已核對）與平台補上的那一層；[9 步導覽頁](products/aidms/architecture/hgx-b300/hgx-b300.html)；原始報告保留
+- [開源 Run:ai 與 AIDMS 的取代策略](products/aidms/competitors/run-ai/index.html)：功能比較表、配額與排程規則；[12 步導覽頁](products/aidms/competitors/run-ai/run-ai.html)
+- [Backend.AI vs AIDMS](products/aidms/competitors/backend-ai/index.html)：重新核對後有幾格與原表不同；[8 步導覽頁](products/aidms/competitors/backend-ai/backend-ai.html)；原始比較表保留
+- [AIDMS 1.0 與 2.0 功能比較](products/aidms/version-comparison/index.html)：[8 步導覽頁](products/aidms/version-comparison/version-comparison.html)
 
 ### GPU
 
-- [B300 vs RTX PRO 6000 Blackwell](products/gpu/b300-vs-rtx-pro-6000/pro6000_vs_b300.html)
+- [B300 vs RTX PRO 6000 Blackwell](products/gpu/b300-vs-rtx-pro-6000/index.html)：價格倍數與打平門檻、模型放不放得下、依工作選；[9 步導覽頁](products/gpu/b300-vs-rtx-pro-6000/b300-vs-rtx-pro-6000.html)；原始報告保留
 
 ### RTX Software Pack 2.0（研究目錄 agent-pack）
 
-- [產品規劃啟動會議簡報](products/agent-pack/kick-off/index.html)：商業價值、定位、情境、產品缺口與執行安排
-- [產品定位：Kick off 討論稿](products/agent-pack/positioning/index.html)：三個候選方向與會議決策問題
+內部規劃文件；導覽頁只是另一種閱讀方式，不改動內容。
+
 - [單機管理系統研究入口](products/agent-pack/index.html)
-- [第一版開發計畫](products/agent-pack/development-plan/index.html)：架構、模組分解、里程碑 M0–M6、驗收對應與風險（草稿）
-- [決策紀錄](products/agent-pack/decisions/index.html)：2026-10-28 第一版縮為 TUI 模型啟動器與 Flowise；2026-10-22 預整合 Agent 以普通 image 提供（部分被取代）
-- [全庫閱讀與規格影響](products/agent-pack/repository-review/index.html)：62 個檔案盤點、架構、能力與驗證缺口
-- [完整來源索引](products/agent-pack/repository-review/source-inventory.html)
+- [第一版開發計畫](products/agent-pack/development-plan/index.html)：模組、里程碑 M0–M6、驗收與風險（草稿）；[10 步導覽頁](products/agent-pack/development-plan/development-plan.html)
+- [產品規劃啟動會議簡報](products/agent-pack/kick-off/index.html)：[9 步導覽頁](products/agent-pack/kick-off/kick-off.html)（會議提案與會後定案的對照）
+- [決策紀錄](products/agent-pack/decisions/index.html)：2026-10-28 第一版縮為 TUI 模型啟動器與 Flowise（[8 步導覽頁](products/agent-pack/decisions/v1-scope-tui-model-launcher/v1-scope-tui-model-launcher.html)）；2026-10-22 預整合 Agent 以普通 image 提供，部分被取代（[8 步導覽頁](products/agent-pack/decisions/pre-integrated-agents-as-images/pre-integrated-agents-as-images.html)）
+- [產品定位：Kick off 討論稿](products/agent-pack/positioning/index.html)：[8 步導覽頁](products/agent-pack/positioning/positioning.html)
+- [全庫閱讀與規格影響](products/agent-pack/repository-review/index.html)：[9 步導覽頁](products/agent-pack/repository-review/repository-review.html)；[完整來源索引](products/agent-pack/repository-review/source-inventory.html)
 
 ### VAST Data
 
-- [VAST Data 架構研究：DASE 與 AI 資料平台](products/vast-data/architecture/index.html)：共享資料與 metadata、讀寫流程、EBox、驗證重點；附 [12 步導覽頁](products/vast-data/architecture/vast-data-architecture.html)（讀取 vs 寫入）
+- [VAST Data 架構研究：DASE 與 AI 資料平台](products/vast-data/architecture/index.html)：共享資料與 metadata、讀寫流程、EBox、驗證重點；[12 步導覽頁](products/vast-data/architecture/vast-data-architecture.html)（讀取 vs 寫入）
 
 ### AI Coding
 
-- [AI Coding 民間案例研究](topics/ai-coding/workflows/real-world-cases/index.html)
-
-- [AI Harness Engineering 與 Context Engineering](topics/ai-coding/harness-engineering/overview/ai_harness_engineering_report.html)
-- [Harness Engineering of Claude Code](topics/ai-coding/tools/claude-code/harness_engineering_of_claude_code.html)
+- [AI Coding 民間案例研究](topics/ai-coding/workflows/real-world-cases/index.html)：[8 步導覽頁](topics/ai-coding/workflows/real-world-cases/real-world-cases.html)（說法與證據的層級）
+- [AI Harness Engineering 與 Context Engineering](topics/ai-coding/harness-engineering/overview/index.html)：[9 步導覽頁](topics/ai-coding/harness-engineering/overview/overview.html)；原始報告保留
+- [Claude Code 的鷹架：使用者能動到多深](topics/ai-coding/tools/claude-code/index.html)：Agent SDK 一格已依官方文件修正；[8 步導覽頁](topics/ai-coding/tools/claude-code/claude-code.html)；原始報告保留
 
 ### AI Research
 
-- [Agentic AI 的 Agent Evaluation 方法論](topics/ai-research/evaluation/agent-evaluation/agent_evaluation_methodology_report.html)
-- [驗證 Fine-tuned LLM 的方法論](topics/ai-research/evaluation/llm-evaluation/llm_evaluation_methodology.html)
+- [Agent Evaluation 方法論](topics/ai-research/evaluation/agent-evaluation/index.html)：[9 步導覽頁](topics/ai-research/evaluation/agent-evaluation/agent-evaluation.html)；原始報告保留
+- [驗證微調後的 LLM：雙層評估](topics/ai-research/evaluation/llm-evaluation/index.html)：[9 步導覽頁](topics/ai-research/evaluation/llm-evaluation/llm-evaluation.html)；原始報告保留
 
 ### AI 基礎設施
 
-- [DGX B300 的三套網路：前端、儲存、後端](topics/ai-infrastructure/dgx-b300-network/index.html)：三種網卡、/31 點對點、RoCEv2 無損、bond0 與儲存雙 IP；附 [12 步導覽頁](topics/ai-infrastructure/dgx-b300-network/dgx-b300-network.html)
+- [DGX B300 的三套網路：前端、儲存、後端](topics/ai-infrastructure/dgx-b300-network/index.html)：三種網卡、/31 點對點、RoCEv2 無損、bond0 與儲存雙 IP；[12 步導覽頁](topics/ai-infrastructure/dgx-b300-network/dgx-b300-network.html)
 
 ## 目錄結構
 

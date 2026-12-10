@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>B300 vs RTX PRO 6000 Blackwell：貴三倍，要快多少才划算</title>
+<meta name="claude:search" content="個人知識庫的互動導覽頁：兩台都是 8 張 GPU 的整機，價格差 2.95 倍。9 步，可調 B300 的速度倍數看誰划算、調模型大小看放不放得下、選工作看建議。">
+<style>
+:root{--acc:#3b6fb6;--ink:#262a30;--mut:#7a828c;--line:#e4e7eb;--spd:1;--teal:rgb(38,128,120);--red:rgb(214,96,77);--amb:rgb(160,110,20);
+  --cfe:#3b6fb6;--cst:rgb(38,128,120);--cbe:rgb(196,140,40);--cbe2:#8a6bb0;--cmg:#9aa3ad;
+  --mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,"Noto Sans Mono CJK TC","Noto Sans TC",monospace}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;color:var(--ink);background:#fff;display:flex;flex-direction:column;overflow:hidden;font-size:14px}
+header{display:flex;align-items:center;gap:16px;padding:6px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+h1{font-size:15px;margin:0;font-weight:700;white-space:nowrap}
+.seg{display:inline-flex;border:1px solid #cfd5dc;border-radius:8px;overflow:hidden}
+.seg button{border:0;background:#fff;padding:4px 10px;font:inherit;font-size:12.5px;cursor:pointer;color:#4a525c;border-right:1px solid #e1e5e9}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--acc);color:#fff}
+.tog{display:inline-flex;align-items:center;gap:5px;font-size:13px;color:#4a525c;cursor:pointer;user-select:none}
+.tog input{accent-color:var(--acc);margin:0}
+.flex1{flex:1}
+#stepper{display:flex;gap:16px;padding:0;overflow-x:auto;min-width:0}
+.sg{display:flex;flex-direction:column;gap:3px;flex:none}
+.sg .gl{font-size:11px;color:#8a9099;white-space:nowrap}
+.sg .bs{display:flex;gap:4px}
+.sb{width:26px;height:26px;border-radius:50%;border:1px solid #d5d9de;background:#fff;font-size:12px;cursor:pointer;color:#59616b;padding:0}
+.sb.done{border-color:#a9bedc;color:var(--acc)}
+.sb.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+#stephead{padding:7px 22px;display:flex;flex-direction:column;gap:5px;border-bottom:1px solid #f1f3f5}
+#stephead .r1{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+#stephead .r2{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+#stephead .sn{color:var(--acc);font-weight:700;font-size:13px;white-space:nowrap}
+#stephead .st{font-size:17.5px;font-weight:700}
+#stephead .sf{background:#f3f4f6;padding:3px 10px;border-radius:5px;font-size:13px;color:#3e454e}
+.iob{display:inline-flex;align-items:center;background:#e9f0f9;border-radius:4px;font-size:13px;height:28px}
+.iob .c{display:flex;gap:7px;padding:0 11px;white-space:nowrap;height:100%;align-items:center}
+.iob .c.f{border-left:1px dashed #b7c7dc;border-right:1px dashed #b7c7dc;color:#5a636e;font-size:12px}
+.iob .lab{font-size:11px;color:#7a8696;font-weight:700}
+.iob .v{color:#1d4f96;font-weight:700}.iob .c.o .v{color:rgb(28,100,94)}
+body.noshape .iob .v{color:transparent;background:repeating-linear-gradient(45deg,#c9d2dd 0 2px,transparent 2px 6px);border-radius:3px}
+#stage{flex:1;position:relative;overflow:hidden;overflow:clip;cursor:default;min-height:0}
+.scene{position:absolute;inset:0;padding:14px 20px 92px;display:flex;justify-content:center;align-items:center;justify-content:safe center;align-items:safe center;overflow:auto;
+  transition:transform calc(.6s * var(--spd,1)) cubic-bezier(.2,.7,.2,1),opacity calc(.5s * var(--spd,1))}
+.scene.from-right{transform:translateX(70px);opacity:0}
+.scene.from-left{transform:translateX(-70px);opacity:0}
+.scene.exit-left{transform:translateX(-70px);opacity:0;pointer-events:none}
+.scene.exit-right{transform:translateX(70px);opacity:0;pointer-events:none}
+.fitbox{position:relative;flex:none}
+.content{position:absolute;left:0;top:0;width:max-content;transform-origin:0 0;display:flex;flex-direction:column;gap:14px}
+#readout{position:absolute;left:18px;right:18px;bottom:10px;min-height:56px;max-height:78px;overflow:hidden;background:#f6f8fb;border:1px solid #dbe3ee;border-radius:10px;padding:8px 14px;font-size:13px;line-height:1.6;color:#2c3440;opacity:0;transition:opacity .15s;pointer-events:none;z-index:30}
+#readout.on{opacity:1}
+#readout b{color:#1d4f96}
+footer{display:flex;align-items:center;gap:10px;padding:7px 18px;border-top:1px solid var(--line);flex-wrap:wrap}
+.btn{border:1px solid #cfd5dc;background:#fff;border-radius:8px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer;color:#3e454e}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.sm{padding:3px 10px;font-size:12.5px}
+.btn.sel{border-color:var(--acc);color:var(--acc);background:#f1f5fb}
+.btn:disabled{opacity:.4;cursor:default}
+#count{font-family:var(--mono);font-size:13px;color:#59616b;min-width:56px;text-align:center}
+.hint{font-size:12px;color:#9aa1a9;margin-left:auto}
+.a{opacity:0;animation-duration:calc(.55s * var(--spd,1));animation-fill-mode:forwards;animation-name:fadeUp;animation-delay:calc(var(--d,0s) * var(--k,1) * var(--spd,1));animation-timing-function:cubic-bezier(.2,.7,.2,1)}
+.a.fade{animation-name:fadeIn}.a.pop{animation-name:pop}
+.a.draw{animation-name:draw;animation-duration:calc(.7s * var(--spd,1));stroke-dasharray:1}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes pop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+@keyframes draw{from{stroke-dashoffset:1;opacity:1}to{stroke-dashoffset:0;opacity:1}}
+.row{display:flex}.col{display:flex;flex-direction:column}.ac{align-items:center}.as{align-items:flex-start}.jc{justify-content:center}.jb{justify-content:space-between}
+.g4{gap:4px}.g6{gap:6px}.g10{gap:10px}.g14{gap:14px}.g20{gap:20px}.g28{gap:28px}
+.mono{font-family:var(--mono)}.small{font-size:12px}.muted{color:#7a828c}.b{font-weight:700}
+.card{border:1px solid #e1e5e9;border-radius:10px;background:#fff;padding:10px 12px}
+.card .ct{font-size:12px;color:#5f6771;font-weight:600;margin-bottom:6px}
+.chip{display:inline-flex;align-items:center;gap:5px;border:1px solid #cfd5dc;border-radius:14px;padding:3px 10px;font-size:12.5px;background:#fff;white-space:nowrap}
+.chip.ok{border-color:rgba(38,128,120,.55);color:rgb(28,100,94);background:rgba(38,128,120,.07)}
+.chip.bad{border-color:rgba(214,96,77,.6);color:rgb(170,70,55);background:rgba(214,96,77,.07)}
+.chip.mute{color:#7a828c;background:#f5f6f8}
+.chip.acc{border-color:var(--acc);color:var(--acc);background:#f1f5fb}
+.chip.amb{border-color:rgba(196,140,40,.6);color:var(--amb);background:#fff8e8}
+.ok-t{color:rgb(28,110,100)}.bad-t{color:rgb(185,75,58)}.acc-t{color:#1d4f96}.amb-t{color:var(--amb)}
+.grp{border:1px dashed #cdd4dc;border-radius:12px;padding:16px 16px 12px;position:relative}
+.glab{position:absolute;top:-10px;left:12px;background:#fff;padding:0 6px;font-size:12px;color:#5f6771;font-weight:600}
+.src{align-self:stretch;width:0;min-width:100%;border-top:1px solid #e4e7eb;padding-top:7px;font-size:11.5px;color:#8a9099;line-height:1.6}
+.src a{color:#6b87ad}
+.tbl{display:grid;width:max-content;border:1px solid #e1e5e9;border-radius:10px;overflow:hidden;background:#fff}
+.tbl>div{padding:7px 12px;border-bottom:1px solid #eef0f2;display:flex;align-items:center;font-size:13px;gap:6px}
+.tbl .th{background:#f6f7f9;font-size:12px;color:#5f6771;font-weight:600}
+.tbl .rh{font-weight:600;color:#3e454e;background:#fbfcfd}
+.ctrl{display:flex;gap:18px;align-items:center;flex-wrap:wrap;border:1px solid #e1e5e9;border-radius:10px;padding:8px 14px;background:#fafbfc}
+.ctrl label{font-size:13px;color:#3e454e;display:flex;align-items:center;gap:8px}
+.ctrl input[type=range]{width:170px;accent-color:var(--acc)}
+.ctrl .v{font-family:var(--mono);font-size:13px;min-width:44px;color:var(--acc);font-weight:700}
+.stat{display:flex;flex-direction:column;gap:2px;padding:8px 14px;border:1px solid #e1e5e9;border-radius:10px;min-width:170px;background:#fff}
+.stat .l{font-size:12px;color:#5f6771}
+.big-n{font-size:24px;font-weight:700;font-family:var(--mono);line-height:1.15}
+.hl{outline:2.5px solid var(--acc)!important;outline-offset:1px}
+[data-r]{cursor:default}
+.warn{color:var(--amb);font-weight:700;cursor:default}
+body.nowarn .warn{display:none}
+.note{font-size:11.5px;color:#9aa1a9}
+.num{width:20px;height:20px;border-radius:50%;background:#fff;border:1.5px solid var(--acc);color:var(--acc);font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.cell{border:1.5px solid #c6ced8;border-radius:8px;background:#fff;padding:6px 10px;font-size:12.5px;line-height:1.45}
+.cell .k{font-size:11px;color:#7a828c;font-weight:600}
+.cell .v{font-family:var(--mono);font-weight:700;color:#262a30}
+.oct{width:84px;height:46px;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--mono);font-weight:700;font-size:18px;border:1.5px solid #c6ced8}
+.oct.n{background:rgba(59,111,182,.12);border-color:var(--acc)}.oct.h{background:rgba(38,128,120,.12);border-color:var(--teal)}
+.oct small{font-size:10px;font-weight:400;color:#7a828c}
+.bit{width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:12px;border:1px solid #c6ced8;border-radius:4px;background:#fff}
+.bit.diff{background:rgba(214,96,77,.18);border-color:var(--red);font-weight:700}
+.port{width:17px;height:17px;border-radius:3px;border:1px solid #fff;font-size:8.5px;display:flex;align-items:center;justify-content:center;color:#fff;font-family:var(--mono);cursor:default}
+.z-fe{background:var(--cfe)}.z-ebi{background:#7a9c6f}.z-ebe{background:var(--cst)}.z-ds{background:#1d6a63}.z-sp{background:#c9d0d8;color:#59616b}.z-up{background:#8a6bb0}
+.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:#4a525c}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px}
+svg text{font-family:inherit}
+.node{border:1.5px solid #c3cbd5;border-radius:10px;background:#fff;padding:8px 10px;text-align:center}
+.node .nt{font-weight:600;font-size:13px}.node .ns{font-size:11px;color:#7a828c;margin-top:2px}
+.cmp{display:grid;grid-template-columns:170px 330px 330px 230px 110px;width:max-content;border:1px solid #e1e5e9;border-radius:10px;overflow:hidden;background:#fff}
+.cmp>div{padding:7px 12px;border-bottom:1px solid #eef0f2;font-size:12.5px;line-height:1.5;display:flex;align-items:center;gap:6px}
+.cmp .th{background:#f6f7f9;color:#5f6771;font-weight:600;font-size:12px}
+.cmp .rh{background:#fbfcfd;font-weight:600;color:#3e454e}
+#readout{position:fixed;left:18px;right:18px;bottom:10px}
+body.reading #readout{bottom:10px}
+#drawer{position:absolute;top:0;right:0;bottom:0;width:400px;background:#fff;border-left:1px solid #dbe3ee;box-shadow:-6px 0 18px rgba(30,45,70,.08);padding:12px 18px 100px;overflow:auto;z-index:20;transform:translateX(100%);transition:transform .25s;font-size:13.5px;line-height:1.7}
+body.drawer #drawer{transform:none}
+.dh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
+.notes .nk,#drawer .nk{font-size:12px;color:#5f6771;font-weight:700;margin-top:12px}
+.notes ul,#drawer ul{margin:4px 0 0 18px;padding:0}.notes li,#drawer li{margin:3px 0}
+.notes .ans,#drawer .ans{color:#1c655f;padding:2px 0 4px}.notes summary,#drawer summary{cursor:pointer;color:#1d4f96}
+.notes h3{font-size:15px;margin:18px 0 6px}.notes table{border-collapse:collapse;width:100%;font-size:13px;margin:6px 0}.notes th,.notes td{border:1px solid #e1e5e9;padding:5px 9px;vertical-align:top;text-align:left}.notes th{background:#f6f7f9;color:#5f6771;font-weight:600}
+#about{position:fixed;inset:0;background:rgba(30,40,55,.35);z-index:40;display:none;align-items:center;justify-content:center}
+body.about #about{display:flex}
+#about .abox{width:900px;max-height:86vh;overflow:auto;background:#fff;border-radius:12px;padding:18px 26px;font-size:13.5px;line-height:1.7}
+#reading{display:none;flex:1;overflow:auto;padding:0 0 60px}
+body.reading #reading{display:block}
+body.reading #stage,body.reading #stephead,body.reading #stepper,body.reading #drawerBtn{display:none!important}
+.rsec{max-width:1200px;margin:0 auto;padding:26px 24px 10px;border-bottom:1px solid #e4e7eb}
+.rsec .rg{font-size:12px;color:#8a9099}.rsec h2{font-size:19px;margin:2px 0 8px}
+.rsec .rfig{position:relative;overflow:hidden;margin:12px 0;padding-top:14px}
+.rsec .sf{background:#f3f4f6;padding:3px 10px;border-radius:5px;font-size:13px;color:#3e454e}
+.rsec .rfig .content{position:absolute;left:0;top:14px;width:max-content;transform-origin:0 0;display:flex;flex-direction:column;gap:14px}
+.rsec .notes{border:1px solid #e1e5e9;border-radius:10px;padding:8px 18px 12px;background:#fbfcfd}
+body.reading .a{opacity:1;animation:none;transform:none}
+body.reading .a.draw{stroke-dashoffset:0}
+body.reading .scene{display:none}
+.noanim .a{opacity:1;animation:none;transform:none}.noanim .a.draw{stroke-dashoffset:0}
+.kv{display:grid;grid-template-columns:max-content 1fr;gap:3px 12px;font-size:13px}.kv b{color:#5f6771;font-weight:600}
+.tick{display:inline-flex;width:18px;height:18px;border-radius:50%;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;flex:none}
+.tick.y{background:rgb(38,128,120)}.tick.n{background:rgb(214,96,77)}.tick.p{background:rgb(196,140,40)}
+.ctrl .tog{font-size:13px}
+@media print{body{overflow:visible;height:auto}#reading{overflow:visible}header,#readout{display:none}.rsec{page-break-inside:avoid}}
+@media (max-height:760px){header{padding:5px 14px}#stephead{padding:5px 18px}#stephead .st{font-size:16px}.scene{padding-bottom:78px}#readout{min-height:46px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>B300 vs RTX PRO 6000 Blackwell：貴三倍，要快多少才划算</h1>
+  <span class="small muted" style="white-space:nowrap">範例</span><div class="seg" id="exseg"><button data-ex="A">A｜B300 × 8</button><button data-ex="B">B｜RTX PRO 6000 × 8</button></div>
+  <span class="small muted" style="white-space:nowrap;margin-left:6px">模式</span><div class="seg" id="modeseg"><button data-mode="guide" class="on">導覽</button><button data-mode="read">閱讀</button></div>
+  <button class="btn sm" id="aboutBtn">關於這份筆記</button>
+  <span class="flex1"></span>
+  <label class="tog"><input type="checkbox" id="tgShape" checked>顯示型別／形狀</label>
+  <label class="tog"><input type="checkbox" id="tgWarn" checked>顯示 ⚠ 需確認</label>
+</header>
+<nav id="stepper" style="padding:6px 18px;border-bottom:1px solid var(--line)"></nav>
+<div id="stephead"><div class="r1"><span class="sn" id="sn"></span><span class="st" id="st"></span><span class="flex1"></span><button class="btn sm" id="drawerBtn">說明 ▸</button></div><div class="r2"><div id="iobar"></div><span class="sf" id="sf"></span></div></div>
+<main id="stage"><aside id="drawer"><div class="dh"><b id="dtitle"></b><button class="btn sm" id="drawerClose">收起 ✕</button></div><div id="dbody"></div></aside></main>
+<section id="reading"></section>
+<div id="about"><div class="abox"><div class="dh"><b style="font-size:16px">關於這份筆記</b><button class="btn sm" id="aboutClose">關閉 ✕</button></div><div id="abody" class="notes"></div></div></div>
+<div id="readout"></div>
+<svg width="0" height="0" style="position:absolute"><defs>
+  <marker id="arG" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9aa3ad"/></marker>
+  <marker id="arC" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker>
+  <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#f1f3f5"/><line x1="0" y1="0" x2="0" y2="6" stroke="#c9d0d8" stroke-width="2"/></pattern>
+</defs></svg>
+<script>
+// core.js — B300 vs RTX PRO 6000 Blackwell（各 8 張）：規格、價格與選型規則的單一來源（瀏覽器與 node 共用）
+const Core=(()=>{
+  const M={b300:{name:'B300 × 8',short:'B300',n:8,mem:288,price:650000,powerW:1100,link:'NVLink 5，經 NVSwitch',rt:0,mig:7,platform:'Blackwell Ultra，HGX（SXM 模組）',memType:'HBM3e'},
+           pro:{name:'RTX PRO 6000 × 8',short:'Pro 6000',n:8,mem:96,price:220000,powerW:600,link:'沒有 NVLink，靠 PCIe',rt:188,mig:4,platform:'Blackwell，PCIe 介面卡',memType:'GDDR7（ECC）',bwGB:1597}};
+  const total=k=>M[k].n*M[k].mem;
+  const money={save:M.b300.price-M.pro.price,get savePct(){return this.save/M.b300.price},ratio:M.b300.price/M.pro.price,breakeven:M.pro.price/M.b300.price};
+  // 划不划算：speed＝B300 的吞吐量是 Pro 6000 的幾倍；回傳每單位吞吐量的價格
+  const value=({speed=2.85,pb=M.b300.price,pp=M.pro.price}={})=>{const cb=pb/speed,cp=pp,be=pb/pp;return {cb,cp,be,win:Math.abs(speed-be)<0.005?'tie':speed>be?'b300':'pro',adv:speed>be?1-cb/cp:1-cp/cb}};
+  // 公開的一組對照（原報告引用；單一視覺語言模型，僅供方向參考）
+  const BENCH=[[1,71,203],[64,685,2396],[256,622,2792]].map(r=>({conc:r[0],pro:r[1],b300:r[2],x:r[2]/r[1]}));
+  // 模型放不放得下：params 十億；bytes 每參數位元組；多留 20%
+  const fit=({params=70,bytes=2}={})=>{const need=params*bytes*1.2,f=k=>{const c=Math.ceil(need/M[k].mem);return {cards:c,fits:c<=M[k].n,one:c<=1,cross:c>1&&c<=M[k].n}};return {need,b300:f('b300'),pro:f('pro')}};
+  const WORK=[{k:'pretrain',t:'從零訓練大型語言模型',pick:'b300',why:'需要大量記憶體與高速的 GPU 互連'},{k:'fullft',t:'大型模型全參數訓練或大幅微調',pick:'b300',why:'權重之外還有梯度與最佳化器的狀態，容量壓力很大'},{k:'lora',t:'70 億到 320 億參數的 LoRA 微調',pick:'pro',why:'單卡 96 GB 已有實用的空間；8 張卡可以分給不同實驗'},{k:'rag',t:'RAG、企業問答、文件摘要、向量化',pick:'pro',why:'多數工作可以拆成各自獨立的服務，不太需要跨卡'},{k:'serve',t:'高併發的大型模型服務',pick:'b300',why:'模型愈大、同時使用者愈多，記憶體與互連的優勢愈明顯'},{k:'sim',t:'Omniverse／Isaac Sim／工廠 3D 模擬',pick:'pro',why:'有光線追蹤核心；B300 沒有'}];
+  return {M,total,money,value,BENCH,fit,WORK};
+})();
+if(typeof module!=='undefined')module.exports=Core;
+
+</script>
+<script>
+'use strict';
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const C=Core;
+const S={step:0,ex:'A',spd:1,busy:false};
+const stops=[];
+const num=n=>n.toLocaleString('en-US');
+const pct=x=>(x*100).toFixed(1)+'%';
+const W=t=>`<span class="warn" data-r="${esc(t)}">⚠</span>`;
+const arrow=(l='',w=54,d=0)=>`<div class="col ac a fade" data-d="${d}" style="gap:1px;min-width:${w}px;flex:none"><span class="small" style="color:#59616b;white-space:nowrap">${l}</span><svg width="${w}" height="10"><line x1="0" y1="5" x2="${w-2}" y2="5" stroke="#9aa3ad" stroke-width="1.6" marker-end="url(#arG)"/></svg></div>`;
+const col={a:'#3b6fb6',b:'rgb(38,128,120)',c:'rgb(196,140,40)',d:'#8a6bb0',mg:'#9aa3ad'};   // 類別色：每一種網路／類別一個，全頁一致
+const U={};                                                                                     // 公開文件的連結，給出處欄用
+const L=(t,u)=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
+/* ---------- 共用畫圖（K：各導覽頁共用的小工具；不夠用再於步驟區自行補） ---------- */
+const A_=(d,cls='')=>`class="a ${cls}" data-d="${(+d).toFixed(2)}"`;
+const R_=r=>r?` data-r="${esc(r)}"`:'';
+const K={
+ tint(c,a){if(c[0]==='#'){const n=parseInt(c.slice(1),16);return `rgba(${n>>16},${n>>8&255},${n&255},${a})`}return c.replace('rgb(','rgba(').replace(')',`,${a})`)},
+ svg:(w,h,inner)=>`<svg width="${w}" height="${h}" style="flex:none">${inner}</svg>`,
+ box(x,y,w,h,t,s,o={}){const c=o.c||'#c3cbd5',f=o.f||(o.c?K.tint(o.c,.08):'#f7f8fa'),fs=o.fs||13;
+  return `<g style="transform-box:fill-box;transform-origin:center" ${A_(o.d??0,'pop')}${R_(o.r)}><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${o.rx??10}" fill="${f}" stroke="${c}" stroke-width="${o.sw||1.5}"${o.dash?' stroke-dasharray="5 4"':''}/>`+
+   (t?`<text x="${x+w/2}" y="${o.top?y+18:y+h/2+(s?-3:fs*.36)}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="${o.tc||'#262a30'}">${t}</text>`:'')+(s?`<text x="${x+w/2}" y="${o.top?y+34:y+h/2+14}" text-anchor="middle" font-size="11" fill="#7a828c">${s}</text>`:'')+`</g>`},
+ line(pts,o={}){const d=o.d??0,p='M'+pts.map(q=>q.join(',')).join(' L'),a=pts[0],b=pts[pts.length-1];
+  return `<path ${o.dash?A_(d,'fade'):A_(d,'draw')+' pathLength="1"'} d="${p}" fill="none" stroke="${o.c||'#9aa3ad'}" stroke-width="${o.w||2}"${o.dash?` stroke-dasharray="${o.dash}"`:''}${o.ar?' marker-end="url(#arC)"':''}${R_(o.r)}/>`+
+   (o.lab?K.text((a[0]+b[0])/2+(o.lx||0),(a[1]+b[1])/2-6+(o.ly||0),o.lab,{d:d+.2,fs:11,c:o.lc||'#59616b'}):'')},
+ text:(x,y,t,o={})=>`<text ${A_(o.d??0,'fade')} x="${x}" y="${y}" text-anchor="${o.an||'middle'}" font-size="${o.fs||12}" fill="${o.c||'#4a525c'}"${o.b?' font-weight="700"':''}${o.mono?' font-family="var(--mono)"':''}${R_(o.r)}>${t}</text>`,
+ dot(pts,o={}){const p='M'+pts.map(q=>q.join(',')).join(' L');return `<circle ${A_(o.d??0,'fade')} r="${o.rad||4.5}" fill="${o.c||col.a}"><animateMotion dur="${o.dur||2.4}s" repeatCount="indefinite" path="${p}"${o.begin?` begin="${o.begin}s"`:''}/></circle>`},
+ card:(t,h,o={})=>`<div class="card a ${o.cls||''}" data-d="${o.d??0}" style="${o.w?`width:${o.w}px;`:''}line-height:1.7;font-size:13px;${o.st||''}"${R_(o.r)}>${t?`<div class="ct">${t}</div>`:''}${h}</div>`,
+ stat:(l,v,o={})=>`<div class="stat a" data-d="${o.d??0}" style="${o.w?`min-width:${o.w}px;width:${o.w}px;`:''}${o.st||''}"${R_(o.r)}><span class="l">${l}</span><span class="big-n ${o.cls||''}"${o.id?` id="${o.id}"`:''}${String(v).length>9?' style="font-size:17px;line-height:1.35"':''}>${v}</span>${o.sub!==undefined?`<span class="small muted"${o.sid?` id="${o.sid}"`:''}>${o.sub}</span>`:''}</div>`,
+ chip:(t,cls='',r)=>`<span class="chip ${cls}"${R_(r)}>${t}</span>`,
+ yn:v=>v===true?'<span class="tick y">✓</span>':v===false?'<span class="tick n">✕</span>':v==='p'?'<span class="tick p">△</span>':v,
+ tbl(cols,rows,o={}){const d0=o.d??.2,st=o.step??.12;
+  return `<div class="tbl" style="grid-template-columns:${cols.map(c=>c.w?c.w+'px':'auto').join(' ')}">`+cols.map(c=>`<div class="th a fade" data-d="${d0}">${c.t}</div>`).join('')+
+   rows.map((r,i)=>r.map((cell,j)=>{const cc=(cell&&typeof cell==='object')?cell:{h:cell};return `<div class="a fade ${j===0&&!o.norh?'rh':''} ${cc.cls||''}" data-d="${(d0+st*(i+1)).toFixed(2)}"${cc.st?` style="${cc.st}"`:''}${R_(cc.r||(o.rr&&o.rr[i]))}>${K.yn(cc.h??'')}</div>`}).join('')).join('')+`</div>`},
+ cmp(rows,o={}){return `<div class="cmp" style="grid-template-columns:${o.w0||170}px ${o.w1||300}px ${o.w1||300}px ${o.w2||110}px">`+[o.h0||'項目',o.la||'範例 A',o.lb||'範例 B',o.h3||'A、B 一樣？'].map(t=>`<div class="th a fade" data-d=".2">${t}</div>`).join('')+
+   rows.map((r,i)=>{const same=r[3]??(String(r[1])===String(r[2])),d=(.3+i*.15).toFixed(2);return `<div class="rh a fade" data-d="${d}"${R_(r[4])}>${r[0]}</div><div class="a fade" data-d="${d}">${K.yn(r[1])}</div><div class="a fade" data-d="${d}">${K.yn(r[2])}</div><div class="a fade" data-d="${d}">${same===true?'<span class="chip ok">一樣</span>':same===false?'<span class="chip bad">不同</span>':same}</div>`}).join('')+`</div>`},
+ bars(items,o={}){const w=o.w||360,max=o.max||Math.max(...items.map(i=>i.v),1e-9),lw=o.lw||120;
+  return `<div class="col g6">`+items.map((it,i)=>`<div class="row ac g10 a fade" data-d="${((o.d??.2)+i*.12).toFixed(2)}"${R_(it.r)}><span class="small" style="width:${lw}px;text-align:right;color:#4a525c;flex:none">${it.l}</span><div style="width:${w}px;height:${o.h||18}px;background:#f1f3f5;border-radius:4px;overflow:hidden;flex:none"><div style="width:${Math.max(0,Math.min(1,it.v/max))*100}%;height:100%;background:${it.c||col.a};border-radius:4px"></div></div><span class="mono small b" style="min-width:${o.vw||80}px;white-space:nowrap">${it.t??(num(it.v)+(o.unit||''))}</span></div>`).join('')+`</div>`},
+ stack(segs,o={}){const w=o.w||520,h=o.h||34,tot=o.total||segs.reduce((s,x)=>s+x.v,0)||1;
+  return `<div class="a fade" data-d="${o.d??.2}" style="width:${w}px;height:${h}px;border-radius:6px;overflow:hidden;display:flex;background:#eef1f4;border:1px solid #d9dee4;flex:none">`+segs.map(sg=>`<div style="width:${Math.max(0,sg.v)/tot*100}%;height:100%;background:${sg.c};display:flex;align-items:center;justify-content:center;color:${sg.tc||'#fff'};font-size:11px;white-space:nowrap;overflow:hidden;border-right:1px solid #fff;flex:none"${R_(sg.r)}>${sg.l||''}</div>`).join('')+`</div>`},
+ slider:(id,l,min,max,step,v,u='')=>`<label>${l} <input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${v}"><span class="v" id="${id}v"></span>${u}</label>`,
+ seg:(name,items,sel)=>`<div class="seg" data-seg="${name}">${items.map(([v,t])=>`<button data-v="${v}"${String(v)===String(sel)?' class="on"':''}>${t}</button>`).join('')}</div>`,
+ presets:items=>items.map(([t,o])=>`<button class="btn sm" data-set="${esc(JSON.stringify(o))}">${t}</button>`).join(''),
+ check:(id,l,on)=>`<label class="tog"><input type="checkbox" id="${id}"${on?' checked':''}>${l}</label>`,
+ legend:(items,d=.2)=>`<div class="legend a fade" data-d="${d}">${items.map(([c,t])=>`<span><i style="background:${c}"></i>${t}</span>`).join('')}</div>`,
+ flow(nodes,o={}){const d0=o.d??.2,st=o.step??.35;return `<div class="row ac g6">`+nodes.map((n,i)=>(i?arrow(n.al||'',o.aw||46,d0+i*st-.15):'')+`<div class="node a pop" data-d="${(d0+i*st).toFixed(2)}" style="min-width:${o.nw||120}px;${n.c?`border-color:${n.c};background:${K.tint(n.c,.07)}`:''}"${R_(n.r)}><div class="nt">${n.t}</div>${n.s?`<div class="ns">${n.s}</div>`:''}</div>`).join('')+`</div>`},
+ lanes(actors,msgs,o={}){const lw=o.lw||170,gap=o.gap||34,top=58,W=actors.length*lw,H=top+msgs.length*gap+20,cx=i=>i*lw+lw/2,bw=o.bw||lw-30;
+  let s=actors.map((a,i)=>`<line class="a fade" data-d="${(.2+i*.1).toFixed(2)}" x1="${cx(i)}" y1="46" x2="${cx(i)}" y2="${H-6}" stroke="#d5dae0" stroke-width="1.2" stroke-dasharray="4 4"/>`+K.box(cx(i)-bw/2,6,bw,40,a.t,a.s,{c:a.c,d:.1+i*.1,fs:12.5,r:a.r})).join('');
+  msgs.forEach((m,k)=>{const y=top+k*gap+14,d=(o.d??.8)+k*(o.step??.45),x1=cx(m.f),x2=cx(m.t),c=m.c||'#59616b';
+   if(m.f===m.t){const tw=m.w||150;s+=`<g ${A_(d,'fade')}${R_(m.r)}><rect x="${x1-tw/2}" y="${y-13}" width="${tw}" height="22" rx="6" fill="${K.tint(c,.1)}" stroke="${c}" stroke-width="1"/><text x="${x1}" y="${y+2}" text-anchor="middle" font-size="11.5" fill="#262a30">${m.l}</text></g>`}
+   else{const dir=x2>x1?1:-1;s+=`<g${R_(m.r)}><path ${m.dash?A_(d,'fade'):A_(d,'draw')+' pathLength="1"'} d="M${x1+dir*4},${y} L${x2-dir*6},${y}" fill="none" stroke="${c}" stroke-width="1.8" marker-end="url(#arC)"${m.dash?' stroke-dasharray="5 4"':''}/><text ${A_(d+.15,'fade')} x="${(x1+x2)/2}" y="${y-5}" text-anchor="middle" font-size="11.5" fill="#262a30">${m.l}</text></g>`}});
+  return K.svg(W,H,s)},
+};
+/* 探索頁的綁定：X(r, (g, st)=>{…})。g('id') 讀滑桿／勾選的值，st.name 讀分段按鈕；out(r,'id',html) 寫回；say(html) 寫計算列 */
+const X=(r,up)=>{const st={};
+ const run=()=>{$$('input[type=range]',r).forEach(e=>{const v=$('#'+e.id+'v',r);if(v)v.textContent=e.value});up(g,st);if(r.classList.contains('scene'))fit(r);else if(r.classList.contains('rfig'))fitFig(r)};
+ const g=id=>{const e=$('#'+id,r);if(!e)return st[id];return e.type==='checkbox'?e.checked:(e.type==='range'||e.type==='number')?+e.value:e.value};
+ $$('[data-seg]',r).forEach(sg=>{const on=$('button.on',sg)||$('button',sg);on.classList.add('on');st[sg.dataset.seg]=on.dataset.v;$$('button',sg).forEach(b=>b.onclick=()=>{st[sg.dataset.seg]=b.dataset.v;$$('button',sg).forEach(x=>x.classList.toggle('on',x===b));run()})});
+ $$('input,select',r).forEach(e=>{e.oninput=e.onchange=run});
+ $$('button[data-set]',r).forEach(b=>b.onclick=()=>{const o=JSON.parse(b.dataset.set);for(const k in o){const e=$('#'+k,r);if(e){if(e.type==='checkbox')e.checked=!!o[k];else e.value=o[k]}else{st[k]=String(o[k]);const sg=$(`[data-seg="${k}"]`,r);if(sg)$$('button',sg).forEach(x=>x.classList.toggle('on',x.dataset.v===String(o[k])))}}run()});
+ run()};
+const out=(r,id,h)=>{const e=$('#'+id,r);if(e)e.innerHTML=h};
+const say=h=>{readout.innerHTML=h;readout.classList.add('on')};
+const EX=()=>S.ex==='A'?0:1;
+
+const sn=t=>STEPS.findIndex(x=>x.t.startsWith(t))+1;   // 交叉引用用：sn('步驟標題開頭') → 步驟編號
+/*STEPS-BEGIN*/
+const SRC='整機報價（2026-09 取得的報價：B300 整機 65 萬美元、RTX PRO 6000 Blackwell Server Edition 整機 22 萬美元；會隨時間與配置變動）';
+Object.assign(U,{pro:'https://www.nvidia.com/en-in/data-center/rtx-pro-6000-blackwell-server-edition/',blog:'https://blogs.nvidia.com/blog/rtx-pro-6000-blackwell-server-edition',smc:'https://www.supermicro.com/en/products/system/datasheet/sys-822gs-nb3rt',fam:'https://www.nvidia.com/pt-br/products/workstations/professional-desktop-gpus/rtx-pro-6000-family/'});
+const N=()=>S.ex==='A'?{k:'A',m:'b300'}:{k:'B',m:'pro'};
+const MC={b300:col.c,pro:col.a},usd=v=>'US$'+Math.round(v).toLocaleString('en-US'),kusd=v=>'US$'+Math.round(v/1000)+'K';
+const two=(hi,t=0)=>`<div class="row g14 as">${['b300','pro'].map((k,i)=>{const m=C.M[k];return `<div class="a card" data-d="${t+.3+i*.5}" style="width:380px;padding:16px 18px;border-top:5px solid ${MC[k]};${hi===k?'box-shadow:0 0 0 2px '+K.tint(MC[k],.6):''}"><div class="b" style="font-size:17px">${m.name}</div><div class="small muted" style="margin:2px 0 10px">${m.platform}</div><div class="row g10">${K.stat('整機報價',kusd(m.price),{w:150,st:'min-width:0',d:t+.6+i*.5})}${K.stat('GPU 記憶體合計',C.total(k)+' GB',{w:170,st:'min-width:0',d:t+.7+i*.5,sub:`${m.n} × ${m.mem} GB`})}</div></div>`}).join('')}</div>`;
+
+const STEPS=[
+{g:'一、兩台機器',t:'全貌：一台像大貨車，一台像多用途商務車',io:['兩台都是 8 張 GPU 的整機','看價格與容量','問：差的錢換到什麼'],f:`價格差 ${C.money.ratio.toFixed(2)} 倍；記憶體差 ${(C.total('b300')/C.total('pro')).toFixed(0)} 倍`,
+ get src(){return `價格：${SRC}。記憶體：每張 288 GB（${L('Supermicro HGX B300 規格',U.smc)}）與每張 96 GB（${L('NVIDIA RTX PRO 6000 Blackwell Server Edition',U.pro)}）。`},
+ render(){const n=N();return `<div class="col g14">${two(n.m)}<div class="a small" data-d="1.8" style="max-width:780px;color:#3e454e">B300 專門搬很重的 AI 工作；Pro 6000 便宜很多，AI、3D 與模擬都能做。這份筆記要回答的是：什麼時候那三倍的價差划算。</div></div>`}},
+
+{g:'一、兩台機器',t:'規格對照',io:['兩台機器','六個項目','各自強在哪'],f:'',
+ get src(){return `Pro 6000：96 GB GDDR7、188 個第四代光線追蹤核心、記憶體頻寬 1597 GB/s（${L('NVIDIA 規格',U.pro)}），400–600 W（${L('RTX PRO 6000 系列規格',U.fam)}），最多 4 個各 24 GB 的 MIG 實例（${L('NVIDIA 部落格',U.blog)}）。B300：每張 288 GB、NVLink 1.8 TB/s、每張 1100 W（${L('Supermicro',U.smc)}）；B300 的 MIG 上限 7 個依 NVIDIA MIG 支援清單。⚠ 原報告的「B300 記憶體頻寬 8 卡合計約 64 TB/s」本次沒有找到可核對的出處，不列入。`},
+ render(){const b=C.M.b300,p=C.M.pro;return K.cmp([['平台',b.platform,p.platform],['GPU 記憶體合計',`${C.total('b300')} GB（${b.memType}）`,`${C.total('pro')} GB（${p.memType}）`],['GPU 之間的互連',b.link,p.link],['光線追蹤核心','沒有',`每張 ${p.rt} 個`],['每張卡切成幾個隔離的小 GPU（MIG）',`最多 ${b.mig} 個`,`最多 ${p.mig} 個（各 24 GB）`],['每張卡功耗',`約 ${b.powerW} W`,`最高 ${p.powerW} W`]],{la:'B300 × 8',lb:'RTX PRO 6000 × 8',w0:250,w1:300,w2:300})}},
+
+{g:'二、錢',t:'價格的三個數字',io:['兩個報價','減、除、再倒過來除','省多少、貴幾倍、打平門檻'],f:`${kusd(C.M.pro.price)} ÷ ${kusd(C.M.b300.price)} = ${(C.money.breakeven*100).toFixed(2)}%`,
+ get src(){return `由 core.js 以報價計算；${SRC}。`},
+ render(){const m=C.money;return `<div class="col g14"><div class="row g12">${K.stat('Pro 6000 少花',kusd(m.save),{d:.3,w:230,sub:`${kusd(C.M.b300.price)} − ${kusd(C.M.pro.price)}；省 ${(m.savePct*100).toFixed(1)}%`})}${K.stat('B300 的價格倍數',m.ratio.toFixed(2)+' 倍',{d:.9,w:230,sub:`${kusd(C.M.b300.price)} ÷ ${kusd(C.M.pro.price)}`})}${K.stat('打平門檻',(m.breakeven*100).toFixed(2)+'%',{d:1.5,w:230,sub:'Pro 6000 的速度只要有 B300 的這麼多',cls:'ok-t'})}</div>${K.card('',`打平門檻的意思：兩台機器「每一塊錢買到的速度」一樣。Pro 6000 的速度只要達到 B300 的 ${(m.breakeven*100).toFixed(2)}%，或反過來說 B300 沒有快到 ${m.ratio.toFixed(2)} 倍，Pro 6000 就比較划算。`,{d:2.1,w:720,cls:'small'})}</div>`}},
+
+{g:'二、錢',t:'探索：B300 要快幾倍才划算',io:['B300 相對 Pro 6000 的速度倍數','算每單位速度的價格','誰划算'],f:'每單位速度的價格 = 整機價格 ÷ 速度；B300 的速度倍數 > 價格倍數時，B300 划算',
+ get src(){return `<span class="chip mute" style="font-size:11px;padding:1px 7px">計算</span> 由 core.js 計算；價格預設為報價。三個預設倍數取自原報告引用的一組公開測試（同一個視覺語言模型，1／64／256 個同時請求）：⚠ 本次沒有找到原始出處重新核對，而且只是單一模型，不能當成所有模型的固定倍率。`},
+ render(){return `<div class="grp a" data-d=".2" style="width:1040px"><span class="glab">探索：速度倍數與價格</span>
+  <div class="ctrl">${K.slider('sp','B300 快',1,6,0.05,2.85,' 倍')}${K.slider('pb','B300 整機',300,900,10,650,' 千美元')}${K.slider('pp','Pro 6000 整機',100,400,10,220,' 千美元')}</div>
+  <div class="ctrl" style="margin-top:6px"><span class="small b" style="color:#4a525c">公開測試的倍數</span>${K.presets(C.BENCH.map(b=>[`${b.conc} 個同時請求：${b.x.toFixed(2)} 倍`,'sp='+b.x.toFixed(2)]))}</div>
+  <div class="row g20 as" style="margin-top:12px"><div id="vb" class="noanim" style="width:520px"></div><div class="col g10" style="width:440px"><div id="st" class="noanim row g10"></div><div class="small" id="sm" style="line-height:1.7;color:#3e454e;min-height:44px"></div></div></div></div>`},
+ init(r){X(r,g=>{const x=C.value({speed:g('sp'),pb:g('pb')*1000,pp:g('pp')*1000});
+  out(r,'vb',K.bars([{l:'B300',v:x.cb,c:MC.b300,t:kusd(x.cb)+' ／單位速度'},{l:'Pro 6000',v:x.cp,c:MC.pro,t:kusd(x.cp)+' ／單位速度'}],{max:Math.max(x.cb,x.cp)*1.05,w:280,lw:80,vw:150,d:0})+`<div class="small muted" style="margin-top:8px">愈短愈划算。打平的倍數：${x.be.toFixed(2)} 倍。</div>`);
+  out(r,'st',K.stat('比較划算',{b300:'B300',pro:'Pro 6000',tie:'打平'}[x.win],{w:200,cls:x.win==='tie'?'amb-t':'ok-t'})+K.stat('便宜',Math.round(x.adv*100)+'%',{w:120,sub:'每單位速度'}));
+  $('#sm',r).innerHTML=x.win==='pro'?`B300 快 ${g('sp')} 倍，但貴 ${x.be.toFixed(2)} 倍：速度沒有追上價格。`:x.win==='b300'?`B300 快 ${g('sp')} 倍，超過價格倍數 ${x.be.toFixed(2)}：多花的錢買到更多速度。`:'剛好打平。';
+  say(`${g('pb')}K ÷ ${g('sp')} = <b>${kusd(x.cb)}</b>；${g('pp')}K ÷ 1 = <b>${kusd(x.cp)}</b> → ${{b300:'B300 划算',pro:'Pro 6000 划算',tie:'打平'}[x.win]}`)})}},
+
+{g:'三、放不放得下',t:'探索：模型多大，兩台各要幾張卡',io:['模型的參數量與精度','算需要的記憶體','一張卡、跨卡，或放不下'],f:'需要 ≈ 參數量 × 每參數位元組 × 1.2',
+ get src(){return `<span class="chip mute" style="font-size:11px;padding:1px 7px">估算</span> 「多留 20%」為示範設定；實際還要看同時請求數與上下文長度。每張卡的記憶體依前述公開規格。`},
+ render(){return `<div class="grp a" data-d=".2" style="width:1040px"><span class="glab">探索：模型大小</span>
+  <div class="ctrl">${K.slider('pm','參數量',1,1200,1,70,' 十億')}<span class="small b" style="color:#4a525c">精度</span>${K.seg('by',[['2','16 位元'],['1','8 位元'],['0.5','4 位元']],'2')}</div>
+  <div class="row g14 as" style="margin-top:12px" id="fv"></div><div class="small" id="sm" style="line-height:1.7;color:#3e454e;min-height:40px;margin-top:8px"></div></div>`},
+ init(r){X(r,(g,st)=>{const x=C.fit({params:g('pm'),bytes:+st.by});
+  out(r,'fv',['b300','pro'].map(k=>{const f=x[k],m=C.M[k];return `<div class="card noanim" style="width:500px;padding:12px 14px;border-top:4px solid ${MC[k]}"><b>${m.name}</b>　${!f.fits?'<span class="chip bad">放不下</span>':f.one?'<span class="chip ok">一張卡就夠</span>':'<span class="chip amb">要跨 '+f.cards+' 張卡</span>'}<div class="row g4" style="margin-top:8px">${Array.from({length:8},(_,i)=>`<div style="flex:1;height:26px;border-radius:5px;border:1.3px solid ${i<f.cards&&f.fits?MC[k]:'#d9dee4'};background:${i<f.cards&&f.fits?K.tint(MC[k],.4):!f.fits?'rgba(214,96,77,.12)':'#f7f8fa'}"></div>`).join('')}</div><div class="small muted" style="margin-top:6px">${f.fits?(f.cross?(k==='pro'?'跨卡靠 PCIe，卡與卡之間比較慢':'跨卡靠 NVLink'):'其餘的卡可以放別的模型'):'需要 '+f.cards+' 張，超過 8 張'}</div></div>`}).join(''));
+  $('#sm',r).innerHTML=!x.pro.fits&&x.b300.fits?'<span class="chip amb">只有 B300 放得下</span> 這時候不是划不划算的問題，而是做不做得到。':!x.b300.fits?'兩台都放不下；要降低精度或換更大的系統。':x.pro.one?'兩台都是一張卡就夠：容量不是差異，看速度與價格。':'Pro 6000 需要跨卡而 B300 不用（或跨得少）：這種大小開始對 B300 有利。';
+  say(`${g('pm')} 十億 × ${st.by} × 1.2 = <b>${Math.round(x.need)}</b> GB → B300 ${x.b300.cards} 張（每張 288）、Pro 6000 ${x.pro.cards} 張（每張 96）`)})}},
+
+{g:'三、放不放得下',t:'探索：依工作選',io:['六種常見的工作','選一種','建議哪一台、為什麼'],f:'',
+ get src(){return `建議依研究筆記（原報告的選型表）；屬於方向性的判斷，不是量測結果。`},
+ render(){return `<div class="grp a" data-d=".2" style="width:1000px"><span class="glab">探索：工作</span>
+  <div class="ctrl" style="flex-wrap:wrap;row-gap:6px">${K.seg('wk',C.WORK.map(w=>[w.k,w.t]),'rag')}</div><div class="row g14 as" style="margin-top:12px" id="wv"></div></div>`},
+ init(r){X(r,(g,st)=>{const w=C.WORK.find(x=>x.k===st.wk),m=C.M[w.pick];
+  out(r,'wv',K.stat('建議',m.name,{w:300,cls:'ok-t'})+K.card('原因',w.why,{w:420})+K.card('',w.pick==='pro'?`同時省下 ${kusd(C.money.save)}。`:'這類工作 Pro 6000 可能放不下，或跨卡太慢。',{w:220,cls:'small'}));
+  say(`${w.t} → <b>${m.short}</b>`)})}},
+
+{g:'四、各自獨有',t:'價格之外：各自有、對方沒有的',io:['兩台機器','去掉都有的','獨有的能力'],f:'',
+ get src(){return `光線追蹤核心與 MIG：${L('NVIDIA 部落格',U.blog)}、${L('NVIDIA 規格',U.pro)}；NVLink：${L('Supermicro',U.smc)}。`},
+ render(){return `<div class="row g14 as">${K.card('B300 獨有','<ul style="margin:0 0 0 18px;padding:0"><li>NVLink：八張卡合作跑同一個大模型時，卡與卡之間快很多。</li><li>單卡 288 GB：很大的模型不必跨卡。</li></ul>',{d:.3,w:430})}${K.card('RTX PRO 6000 獨有','<ul style="margin:0 0 0 18px;padding:0"><li>光線追蹤核心：能做 Omniverse、Isaac Sim、3D 渲染與視覺模擬。</li><li>同一套設備 AI 與 3D 共用。</li><li>功耗較低，機房電力比較好安排（仍要看整機）。</li></ul>',{d:.9,w:430})}</div>`}},
+
+{g:'五、收尾',t:'比較：一張表收起來',io:['兩個範例','逐項','差在哪'],f:'',
+ get src(){return `由 core.js 計算；價格為報價。`},
+ render(){const f=C.fit({params:405});return K.cmp([['整機報價',kusd(C.M.b300.price),kusd(C.M.pro.price)],['GPU 記憶體合計',C.total('b300')+' GB',C.total('pro')+' GB'],['4050 億參數（16 位元）的模型',f.b300.fits?'放得下（'+f.b300.cards+' 張）':'放不下',f.pro.fits?'放得下':'放不下（要 '+f.pro.cards+' 張）'],['跨卡的互連','NVLink','PCIe'],['3D 與模擬','不適合','適合'],['划算的條件',`速度要快過 ${C.money.ratio.toFixed(2)} 倍`,`B300 沒有快到 ${C.money.ratio.toFixed(2)} 倍`]],{la:'A｜B300 × 8',lb:'B｜RTX PRO 6000 × 8',w0:240,w1:280,w2:300})}},
+
+{g:'五、收尾',t:'全貌：三句話',io:['整份筆記','收成三句話','導入前要做的事'],f:'',
+ get src(){return `依研究筆記與本次核對。`},
+ render(){return `<div class="col g14">${two(N().m)}<div class="row g12">${K.card('三句話',`<ol style="margin:0 0 0 18px;padding:0"><li>價格差 ${C.money.ratio.toFixed(2)} 倍；B300 的速度要超過這個倍數才划算。</li><li>模型大到 Pro 6000 放不下、或要跨很多張卡時，B300 才是必要的。</li><li>要做 3D 與模擬，只有 Pro 6000 可以。</li></ol>`,{d:1.8,w:500})}${K.card('導入前','用客戶指定的模型、文件長度、精度與同時請求數實測；公開的倍數只能當方向。',{d:2.2,w:330,cls:'small'})}</div></div>`}},
+];
+/*STEPS-END*/
+/* ---------- 每一步的說明（抽屜與閱讀模式共用）；順序對應 STEPS ---------- */
+const NOTES=(()=>{const m=C.money,v1=C.value({speed:C.BENCH[0].x}),v3=C.value({speed:C.BENCH[2].x}),f1=C.fit({}),f2=C.fit({params:405});const k=v=>'US$'+Math.round(v/1000)+'K';
+ return [
+{key:['兩台都是 8 張 GPU 的整機；報價 65 萬與 22 萬美元。',`GPU 記憶體合計 ${C.total('b300')} GB 對 ${C.total('pro')} GB。`,'要回答的問題：多出來的錢換到什麼、什麼時候值得。'],ask:[['兩台的 GPU 張數一樣嗎？','一樣，都是 8 張。']],mis:['「貴的一定比較好」——要看工作需不需要它強的那一部分。']},
+{key:['B300：單卡記憶體大、有 NVLink；沒有光線追蹤核心。','Pro 6000：有光線追蹤核心、功耗較低；跨卡靠 PCIe。','兩者都能把一張卡切成幾個隔離的小 GPU。'],ask:[['哪幾列兩邊一樣？','沒有。']],mis:[]},
+{key:[`少花 ${k(m.save)}（省 ${(m.savePct*100).toFixed(1)}%）。`,`B300 貴 ${m.ratio.toFixed(2)} 倍。`,`打平門檻 ${(m.breakeven*100).toFixed(2)}%：就是價格倍數倒過來。`],ask:[['打平門檻怎麼來的？','22 萬 ÷ 65 萬。'],['報價變了怎麼辦？','三個數字都要重算；下一步可以拉滑桿。']],mis:[]},
+{key:['比的是「每單位速度的價格」。',`公開測試的三個倍數：${C.BENCH.map(b=>b.x.toFixed(2)).join('、')}。`,`邊界：${C.BENCH[0].x.toFixed(2)} 倍時 Pro 6000 划算（便宜 ${Math.round(v1.adv*100)}%）；${C.BENCH[2].x.toFixed(2)} 倍時 B300 划算（便宜 ${Math.round(v3.adv*100)}%）。`,'同一組測試，同時請求數不同，結論就不同。'],ask:[['為什麼同時請求愈多，B300 領先愈多？','記憶體大、頻寬高，能同時處理更多請求而不塞住。'],['這組倍數可以直接用在我的模型上嗎？','不行；那是單一模型的結果。']],mis:['「B300 快三倍」是一個固定的數字——它隨負載改變。']},
+{key:[`700 億參數、16 位元 → 需要 ${Math.round(f1.need)} GB：B300 ${f1.b300.cards} 張、Pro 6000 ${f1.pro.cards} 張。`,`邊界：4050 億參數 → 需要 ${Math.round(f2.need)} GB：B300 ${f2.b300.cards} 張，Pro 6000 要 ${f2.pro.cards} 張，放不下。`,'放不下時，不是划不划算的問題。'],ask:[['降到 4 位元可以救回來嗎？','需要的記憶體降到四分之一；試試看。'],['Pro 6000 跨卡有什麼代價？','卡與卡之間靠 PCIe，比 NVLink 慢。']],mis:[]},
+{key:['從零訓練、大幅微調、高併發的大模型服務 → B300。','LoRA 微調、RAG 與企業問答、3D 模擬 → Pro 6000。','這是方向性的建議。'],ask:[['目標是「把 AI 用進公司」而不是自己訓練大模型，先看哪一台？','Pro 6000，先做工作負載的驗證。']],mis:[]},
+{key:['B300 獨有：NVLink、單卡 288 GB。','Pro 6000 獨有：光線追蹤核心；AI 與 3D 共用。'],ask:[['B300 能跑 Omniverse 的即時渲染嗎？','它沒有光線追蹤核心，不適合。']],mis:[]},
+{key:['價格、容量、互連、3D，四個面向各有勝負。','划算與否取決於速度倍數有沒有超過價格倍數。'],ask:[['哪一列兩邊一樣？','沒有。']],mis:[]},
+{key:['速度倍數要超過價格倍數。','放不下才非 B300 不可。','3D 只有 Pro 6000。'],ask:[],mis:[]}]})();
+const notesHTML=i=>{const n=NOTES[i];const w=t=>esc(t).replace(/⚠/g,'<span class="warn">⚠</span>');return `<div class="nk">重點</div><ul>${n.key.map(k=>`<li>${w(k)}</li>`).join('')}</ul>${n.ask.length?`<div class="nk">問問自己</div><ul class="qa">${n.ask.map(a=>`<li><details><summary>${esc(a[0])}</summary><div class="ans">→ ${esc(a[1])}</div></details></li>`).join('')}</ul>`:''}${n.mis.length?`<div class="nk">常見誤解</div><ul>${n.mis.map(m=>`<li>${esc(m)}</li>`).join('')}</ul>`:''}`};
+const aboutHTML=()=>`<h3>主線</h3><p>兩台 8 張 GPU 的整機價格差 2.95 倍。B300 的速度要超過這個倍數才划算；模型大到另一台放不下時才非它不可；要做 3D 與模擬則只有 RTX PRO 6000 可以。</p>
+<h3>範例</h3><table><tr><th>範例</th><th>內容</th><th>用途</th></tr><tr><td>A</td><td>B300 × 8</td><td>對照</td></tr><tr><td>B</td><td>RTX PRO 6000 Blackwell Server Edition × 8</td><td>對照</td></tr></table>
+<h3>本筆記 vs 真實</h3><table><tr><th>項目</th><th>本筆記</th><th>真實</th></tr><tr><td>價格</td><td>2026-09 的整機報價</td><td>隨時間、配置與通路變動</td></tr><tr><td>速度倍數（步驟 ${sn('探索：B300')}）</td><td>滑桿；預設取自一組公開測試</td><td>依模型、精度、軟體版本與同時請求數實測</td></tr><tr><td>模型大小（步驟 ${sn('探索：模型多大')}）</td><td>參數量 × 位元組 × 1.2</td><td>還要看同時請求與上下文長度</td></tr><tr><td>工作建議</td><td>方向性判斷</td><td>導入前要用客戶的模型與資料驗證</td></tr></table>
+<h3>數值來源總覽</h3><table><tr><th>類別</th><th>步驟</th></tr><tr><td>報價</td><td>價格</td></tr><tr><td>依規則計算（core.js）</td><td>${sn('價格的三個')}、${sn('探索：B300')}、${sn('探索：模型多大')}、${sn('比較')}</td></tr><tr><td>公開規格</td><td>${sn('規格對照')}</td></tr><tr><td>原報告引用、本次未能重新核對（⚠）</td><td>三個速度倍數；B300 的記憶體頻寬（不列入）</td></tr></table>
+<h3>來源</h3><ul><li>${esc(SRC)}</li><li>${L('NVIDIA RTX PRO 6000 Blackwell Server Edition',U.pro)}、${L('NVIDIA 部落格',U.blog)}、${L('RTX PRO 6000 系列規格',U.fam)}</li><li>${L('Supermicro SYS-822GS-NB3RT（HGX B300）',U.smc)}</li><li>研究筆記與原始報告（本目錄的 research.md、pro6000_vs_b300.html）。</li></ul><div class="small muted">查詢日期：2026-12-11。</div>`;
+
+/* ---------- 框架 ---------- */
+const stage=$('#stage'),readout=$('#readout');
+function buildStepper(){const gs=[];STEPS.forEach((s,i)=>{let g=gs[gs.length-1];if(!g||g.n!==s.g){g={n:s.g,it:[]};gs.push(g)}g.it.push(i)});
+  $('#stepper').innerHTML=gs.map(g=>`<div class="sg"><span class="gl">${g.n}</span><div class="bs">${g.it.map(i=>`<button class="sb" data-i="${i}" title="${esc(STEPS[i].t)}">${i+1}</button>`).join('')}</div></div>`).join('');
+  $('#stepper').style.display='flex';$('#stepper').style.gap='18px';$$('.sb').forEach(b=>b.onclick=()=>{b.blur();go(+b.dataset.i)})}
+function fit(sc){const c=$('.content',sc),fb=$('.fitbox',sc);if(!c)return;c.style.transform='none';const cw=c.offsetWidth,ch=c.offsetHeight,cs=getComputedStyle(sc);
+  const aw=sc.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),ah=sc.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
+  const z=Math.max(.35,Math.min(1.25,aw/cw,ah/ch));c.style.transform=`scale(${z})`;fb.style.width=cw*z+'px';fb.style.height=ch*z+'px'}
+function render(dir){const st=STEPS[S.step];stops.splice(0).forEach(f=>f());readout.classList.remove('on');
+  $$('.scene',stage).forEach(o=>{$$('[id]',o).forEach(e=>e.removeAttribute('id'));o.classList.add(dir<0?'exit-right':'exit-left');setTimeout(()=>o.remove(),620*S.spd)});
+  $('#sn').textContent='步驟 '+(S.step+1)+' / '+STEPS.length;$('#st').textContent=st.t;
+  $('#iobar').innerHTML=`<div class="iob"><div class="c i"><span class="lab">輸入</span><span class="v">${st.io[0]}</span></div><div class="c f">${st.io[1]}</div><div class="c o"><span class="lab">輸出</span><span class="v">${st.io[2]}</span></div></div>`;$('#sf').innerHTML=st.f;$('#sf').style.display=st.f?'':'none';
+  $$('.sb').forEach((b,i)=>{b.classList.toggle('on',i===S.step);b.classList.toggle('done',i<S.step)});
+  
+  const sc=document.createElement('div');sc.className='scene '+(dir===0?'':dir<0?'from-left':'from-right');sc.style.setProperty('--k',dir<0?.45:1);
+  sc.innerHTML=`<div class="fitbox"><div class="content">${st.render()}<div class="src">出處：${st.src}</div></div></div>`;stage.insertBefore(sc,$('#drawer'));
+  $('#dtitle').textContent='步驟 '+(S.step+1)+'　說明';$('#dbody').innerHTML=notesHTML(S.step);
+  $$('[data-d]',sc).forEach(e=>e.style.setProperty('--d',e.dataset.d+'s'));if(st.init)st.init(sc);fit(sc);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>sc.classList.remove('from-left','from-right')));
+  S.busy=true;setTimeout(()=>S.busy=false,dir===0?0:520*S.spd)}
+function go(i){if(S.busy||i<0||i>=STEPS.length||i===S.step)return;const d=i>S.step?1:-1;S.step=i;render(d)}
+
+document.addEventListener('keydown',e=>{if(S.mode==='read')return;const t=e.target,rng=t&&t.tagName==='INPUT'&&t.type==='range';
+  if(e.key==='ArrowRight'||e.key==='PageDown'){if(rng&&e.key==='ArrowRight')return;e.preventDefault();go(S.step+1)}
+  else if(e.key==='ArrowLeft'||e.key==='PageUp'){if(rng&&e.key==='ArrowLeft')return;e.preventDefault();go(S.step-1)}
+  else if(e.key==='r'||e.key==='R'){render(0)}
+  else if((e.key===' '||e.key==='Enter')&&t&&(t.tagName==='BUTTON'))e.preventDefault()});
+document.addEventListener('click',e=>{const b=e.composedPath().find(n=>n.tagName==='BUTTON'||(n.tagName==='INPUT'&&n.type==='checkbox'));if(b&&b.blur)setTimeout(()=>b.blur(),0)});
+stage.addEventListener('mouseover',e=>{if(e.composedPath().some(n=>n.id==='drawer'))return;const el=e.composedPath().find(n=>n.dataset&&n.dataset.r);$$('.hl',stage).forEach(x=>x.classList.remove('hl'));if(el){readout.innerHTML=el.dataset.r;readout.classList.add('on');if(!(el instanceof SVGElement))el.classList.add('hl')}});
+function setEx(ex){S.ex=ex;$$('#exseg button').forEach(x=>x.classList.toggle('on',x.dataset.ex===ex));if(S.mode==='read')renderReading();else render(0)}
+$$('#exseg button').forEach(b=>b.onclick=()=>{b.blur();if(b.dataset.ex!==S.ex)setEx(b.dataset.ex)});
+const setSpd=v=>{S.spd=1/v;document.documentElement.style.setProperty('--spd',S.spd)};
+$('#tgShape').onchange=e=>document.body.classList.toggle('noshape',!e.target.checked);
+$('#tgWarn').onchange=e=>document.body.classList.toggle('nowarn',!e.target.checked);
+window.addEventListener('resize',()=>{const sc=$$('.scene',stage).pop();if(sc)fit(sc)});
+document.querySelector('header').addEventListener('mouseover',e=>{const el=e.composedPath().find(n=>n.dataset&&n.dataset.r);if(el){readout.innerHTML=el.dataset.r;readout.classList.add('on')}else readout.classList.remove('on')});
+$('#drawerBtn').onclick=()=>{document.body.classList.toggle('drawer');$('#drawerBtn').textContent=document.body.classList.contains('drawer')?'說明 ◂':'說明 ▸'};
+$('#drawerClose').onclick=()=>{document.body.classList.remove('drawer');$('#drawerBtn').textContent='說明 ▸'};
+$('#aboutBtn').onclick=()=>{$('#abody').innerHTML=aboutHTML();document.body.classList.add('about')};$('#aboutClose').onclick=()=>document.body.classList.remove('about');
+$('#about').addEventListener('click',e=>{if(e.target.id==='about')document.body.classList.remove('about')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){document.body.classList.remove('about','drawer');$('#drawerBtn').textContent='說明 ▸'}});
+function fitFig(fig){const c=$('.content',fig);c.style.transform='none';const cw=c.offsetWidth,ch=c.offsetHeight,aw=fig.clientWidth,z=Math.min(1,aw/cw);c.style.transform=`scale(${z})`;fig.style.height=ch*z+14+'px'}
+function renderReading(){const R=$('#reading');stops.splice(0).forEach(f=>f());R.innerHTML=STEPS.map((st,i)=>`<div class="rsec" id="r${i+1}"><div class="rg">${esc(st.g)}</div><h2><span class="sn" style="color:var(--acc);font-size:13px;margin-right:10px">步驟 ${i+1}</span>${esc(st.t)}</h2>
+   <div class="row ac g14" style="flex-wrap:wrap;margin-bottom:4px"><div class="iob"><div class="c i"><span class="lab">輸入</span><span class="v">${st.io[0]}</span></div><div class="c f">${st.io[1]}</div><div class="c o"><span class="lab">輸出</span><span class="v">${st.io[2]}</span></div></div>${st.f?`<span class="sf">${st.f}</span>`:''}</div>
+   <div class="rfig"><div class="content">${st.render()}<div class="src">出處：${st.src}</div></div></div><div class="notes">${notesHTML(i)}</div></div>`).join('')+`<div class="rsec" id="rabout"><h2>關於這份筆記</h2><div class="notes">${aboutHTML()}</div></div>`;
+  $$('.rsec',R).forEach((sec,i)=>{if(i<STEPS.length){const fig=$('.rfig',sec);$$('[data-d]',fig).forEach(e=>e.style.setProperty('--d','0s'));if(STEPS[i].init)STEPS[i].init(fig);fitFig(fig)}});readout.classList.remove('on')}
+function setMode(m){S.mode=m;document.body.classList.toggle('reading',m==='read');document.body.classList.remove('drawer');$('#drawerBtn').textContent='說明 ▸';$$('#modeseg button').forEach(b=>b.classList.toggle('on',b.dataset.mode===m));
+  if(m==='read'){renderReading();location.hash='reading';const sec=$('#r'+(S.step+1));if(sec){const R=$('#reading');R.scrollTop=sec.offsetTop-R.offsetTop}}else{$('#reading').innerHTML='';if(location.hash==='#reading')history.replaceState(null,'',location.pathname);render(0)}}
+$$('#modeseg button').forEach(b=>b.onclick=()=>{b.blur();if(b.dataset.mode!==S.mode)setMode(b.dataset.mode)});
+$('#reading').addEventListener('scroll',()=>{const R=$('#reading'),secs=$$('.rsec',R);let best=0;secs.forEach((sec,i)=>{if(i<STEPS.length&&sec.offsetTop-R.offsetTop<=R.scrollTop+R.clientHeight*.35)best=i});S.step=best;$$('.sb').forEach((b,i)=>{b.classList.toggle('on',i===S.step);b.classList.toggle('done',i<S.step)})});
+$('#reading').addEventListener('mouseover',e=>{const el=e.composedPath().find(n=>n.dataset&&n.dataset.r);if(el){readout.innerHTML=el.dataset.r;readout.classList.add('on')}else readout.classList.remove('on')});
+window.addEventListener('resize',()=>{if(S.mode==='read')$$('.rfig').forEach(fitFig)});
+let sp=1;
+S.mode='guide';buildStepper();$$('#exseg button')[0].classList.add('on');setSpd(sp);if(location.hash==='#reading')setMode('read');else render(0);
+window.addEventListener('hashchange',()=>{const want=location.hash==='#reading'?'read':'guide';if(want!==S.mode)setMode(want)});
+</script>
+</body>
+</html>

@@ -1,15 +1,15 @@
 ---
 title: VAST Data 架構研究：DASE 與 AI 資料平台
 created: 2026-10-21
-updated: 2026-12-09
-verified: 2026-12-09
+updated: 2026-12-10
+verified: 2026-12-10
 status: research-note
 tags: [vast-data, dase, storage, ai-infrastructure]
 ---
 
 # VAST Data 架構研究
 
-首次查證 2026-10-21，2026-12-09 重新核對全部來源並補充。範圍：VAST Data，非 Vast.ai。本文以公開官方文件為依據，未取得設備進行實測；verified 表示已核對所列來源，不代表所有功能均經實測或適用所有版本。沒有作出採購或架構採用決策。
+首次查證 2026-10-21，2026-12-09 重新核對全部來源並補充；2026-12-10 再次核對術語頁與資料保護相關文章，補記寫入緩衝改用抹除碼一事（第 4 節）。範圍：VAST Data，非 Vast.ai。本文以公開官方文件為依據，未取得設備進行實測；verified 表示已核對所列來源，不代表所有功能均經實測或適用所有版本。沒有作出採購或架構採用決策。
 
 閱讀方式：[導覽頁（12 步互動）](vast-data-architecture.html) 把本文的讀寫路徑、擴充、容量估算與多協定共享做成逐步出場的圖與可調參數的探索區，給完全外行的讀者；本文是事實與出處的來源，`core.js` 是導覽頁數字與公式的來源（其中的流量、延遲、容量為示範設定，不是實測）。
 
@@ -65,6 +65,8 @@ EBox 把運算與 SSD 放進同一台伺服器，但其 CNode 不獨占本機 SS
 3. **背景整理：**將緩衝內容縮減、編碼並寫入容量 flash，更新指標，再回收緩衝空間。
 
 緩衝不是只存在 DRAM 的暫存：白皮書寫明 CNode 收到寫入後先寫到兩顆 SCM SSD 上的寫入緩衝才回覆，CNode 不在 DRAM 快取寫入與 metadata 更新；資料縮減在回覆之後才做，全域壓縮字典也放在 SCM。持續寫入仍需要背景處理能追上輸入速度。metadata 使用交易式更新；並行寫入仍有鎖與故障協調機制。
+
+**2026-12-10 補記：**官方談機櫃層級韌性的文章說明，較新的版本把寫入緩衝的保護方式從「鏡像到兩顆 SCM SSD」改為雙同位的抹除碼（write buffer erasure coding）：CNode 在記憶體中把多筆寫入組成抹除碼條帶、寫入後才回覆，任兩顆 SCM SSD、DBox 或 EBox 離線仍可運作。導覽頁仍以白皮書的「兩顆 SCM」描述示意，實際行為依目標版本而定。來源：[Bringing Rack Level Resilience to VAST, Part Two](https://www.vastdata.com/blog/bringing-rack-level-resilience-vast-part-two)；條帶寬度（8–146 個資料條加 4 個同位條、依叢集 SSD 數決定）見 [Part One](https://www.vastdata.com/blog/bringing-rack-level-resilience-to-vast-part-one)。
 
 **研究判斷：**短時間測速可能主要測到緩衝能力。應測長時間穩態寫入、背景整理與讀取同時發生時的尾延遲。新寫入資料的讀取也應列入測試，不能只測已整理到容量層的資料。
 

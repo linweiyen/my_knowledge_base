@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pod 到儲存的路徑</title>
+<meta name="claude:search" content="個人知識庫的互動導覽頁：容器讀寫共享儲存時，封包由誰發出、從 DGX 的哪個出口離開、權限怎麼過兩道關卡、哪些用途才需要 Network Operator。12 步，可切換連線方式、目的地與位址轉換，看出口與來源位址怎麼變。">
+<style>
+:root{--acc:#3b6fb6;--ink:#262a30;--mut:#7a828c;--line:#e4e7eb;--spd:1;--teal:rgb(38,128,120);--red:rgb(214,96,77);--amb:rgb(160,110,20);
+  --cfe:#3b6fb6;--cst:rgb(38,128,120);--cbe:rgb(196,140,40);--cbe2:#8a6bb0;--cmg:#9aa3ad;
+  --mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,"Noto Sans Mono CJK TC","Noto Sans TC",monospace}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;color:var(--ink);background:#fff;display:flex;flex-direction:column;overflow:hidden;font-size:14px}
+header{display:flex;align-items:center;gap:16px;padding:6px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+h1{font-size:15px;margin:0;font-weight:700;white-space:nowrap}
+.seg{display:inline-flex;border:1px solid #cfd5dc;border-radius:8px;overflow:hidden}
+.seg button{border:0;background:#fff;padding:4px 10px;font:inherit;font-size:12.5px;cursor:pointer;color:#4a525c;border-right:1px solid #e1e5e9}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--acc);color:#fff}
+.tog{display:inline-flex;align-items:center;gap:5px;font-size:13px;color:#4a525c;cursor:pointer;user-select:none}
+.tog input{accent-color:var(--acc);margin:0}
+.flex1{flex:1}
+#stepper{display:flex;gap:16px;padding:0;overflow-x:auto;min-width:0}
+.sg{display:flex;flex-direction:column;gap:3px;flex:none}
+.sg .gl{font-size:11px;color:#8a9099;white-space:nowrap}
+.sg .bs{display:flex;gap:4px}
+.sb{width:26px;height:26px;border-radius:50%;border:1px solid #d5d9de;background:#fff;font-size:12px;cursor:pointer;color:#59616b;padding:0}
+.sb.done{border-color:#a9bedc;color:var(--acc)}
+.sb.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+#stephead{padding:7px 22px;display:flex;flex-direction:column;gap:5px;border-bottom:1px solid #f1f3f5}
+#stephead .r1{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+#stephead .r2{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+#stephead .sn{color:var(--acc);font-weight:700;font-size:13px;white-space:nowrap}
+#stephead .st{font-size:17.5px;font-weight:700}
+#stephead .sf{background:#f3f4f6;padding:3px 10px;border-radius:5px;font-size:13px;color:#3e454e}
+.iob{display:inline-flex;align-items:center;background:#e9f0f9;border-radius:4px;font-size:13px;height:28px}
+.iob .c{display:flex;gap:7px;padding:0 11px;white-space:nowrap;height:100%;align-items:center}
+.iob .c.f{border-left:1px dashed #b7c7dc;border-right:1px dashed #b7c7dc;color:#5a636e;font-size:12px}
+.iob .lab{font-size:11px;color:#7a8696;font-weight:700}
+.iob .v{color:#1d4f96;font-weight:700}.iob .c.o .v{color:rgb(28,100,94)}
+body.noshape .iob .v{color:transparent;background:repeating-linear-gradient(45deg,#c9d2dd 0 2px,transparent 2px 6px);border-radius:3px}
+#stage{flex:1;position:relative;overflow:hidden;overflow:clip;cursor:default;min-height:0}
+.scene{position:absolute;inset:0;padding:14px 20px 92px;display:flex;justify-content:center;align-items:center;justify-content:safe center;align-items:safe center;overflow:auto;
+  transition:transform calc(.6s * var(--spd,1)) cubic-bezier(.2,.7,.2,1),opacity calc(.5s * var(--spd,1))}
+.scene.from-right{transform:translateX(70px);opacity:0}
+.scene.from-left{transform:translateX(-70px);opacity:0}
+.scene.exit-left{transform:translateX(-70px);opacity:0;pointer-events:none}
+.scene.exit-right{transform:translateX(70px);opacity:0;pointer-events:none}
+.fitbox{position:relative;flex:none}
+.content{position:absolute;left:0;top:0;width:max-content;transform-origin:0 0;display:flex;flex-direction:column;gap:14px}
+#readout{position:absolute;left:18px;right:18px;bottom:10px;min-height:56px;max-height:78px;overflow:hidden;background:#f6f8fb;border:1px solid #dbe3ee;border-radius:10px;padding:8px 14px;font-size:13px;line-height:1.6;color:#2c3440;opacity:0;transition:opacity .15s;pointer-events:none;z-index:30}
+#readout.on{opacity:1}
+#readout b{color:#1d4f96}
+footer{display:flex;align-items:center;gap:10px;padding:7px 18px;border-top:1px solid var(--line);flex-wrap:wrap}
+.btn{border:1px solid #cfd5dc;background:#fff;border-radius:8px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer;color:#3e454e}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.sm{padding:3px 10px;font-size:12.5px}
+.btn.sel{border-color:var(--acc);color:var(--acc);background:#f1f5fb}
+.btn:disabled{opacity:.4;cursor:default}
+#count{font-family:var(--mono);font-size:13px;color:#59616b;min-width:56px;text-align:center}
+.hint{font-size:12px;color:#9aa1a9;margin-left:auto}
+.a{opacity:0;animation-duration:calc(.55s * var(--spd,1));animation-fill-mode:forwards;animation-name:fadeUp;animation-delay:calc(var(--d,0s) * var(--k,1) * var(--spd,1));animation-timing-function:cubic-bezier(.2,.7,.2,1)}
+.a.fade{animation-name:fadeIn}.a.pop{animation-name:pop}
+.a.draw{animation-name:draw;animation-duration:calc(.7s * var(--spd,1));stroke-dasharray:1}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes pop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+@keyframes draw{from{stroke-dashoffset:1;opacity:1}to{stroke-dashoffset:0;opacity:1}}
+.row{display:flex}.col{display:flex;flex-direction:column}.ac{align-items:center}.as{align-items:flex-start}.jc{justify-content:center}.jb{justify-content:space-between}
+.g4{gap:4px}.g6{gap:6px}.g10{gap:10px}.g14{gap:14px}.g20{gap:20px}.g28{gap:28px}
+.mono{font-family:var(--mono)}.small{font-size:12px}.muted{color:#7a828c}.b{font-weight:700}
+.card{border:1px solid #e1e5e9;border-radius:10px;background:#fff;padding:10px 12px}
+.card .ct{font-size:12px;color:#5f6771;font-weight:600;margin-bottom:6px}
+.chip{display:inline-flex;align-items:center;gap:5px;border:1px solid #cfd5dc;border-radius:14px;padding:3px 10px;font-size:12.5px;background:#fff;white-space:nowrap}
+.chip.ok{border-color:rgba(38,128,120,.55);color:rgb(28,100,94);background:rgba(38,128,120,.07)}
+.chip.bad{border-color:rgba(214,96,77,.6);color:rgb(170,70,55);background:rgba(214,96,77,.07)}
+.chip.mute{color:#7a828c;background:#f5f6f8}
+.chip.acc{border-color:var(--acc);color:var(--acc);background:#f1f5fb}
+.chip.amb{border-color:rgba(196,140,40,.6);color:var(--amb);background:#fff8e8}
+.ok-t{color:rgb(28,110,100)}.bad-t{color:rgb(185,75,58)}.acc-t{color:#1d4f96}.amb-t{color:var(--amb)}
+.grp{border:1px dashed #cdd4dc;border-radius:12px;padding:16px 16px 12px;position:relative}
+.glab{position:absolute;top:-10px;left:12px;background:#fff;padding:0 6px;font-size:12px;color:#5f6771;font-weight:600}
+.src{align-self:stretch;width:0;min-width:100%;border-top:1px solid #e4e7eb;padding-top:7px;font-size:11.5px;color:#8a9099;line-height:1.6}
+.src a{color:#6b87ad}
+.tbl{display:grid;width:max-content;border:1px solid #e1e5e9;border-radius:10px;overflow:hidden;background:#fff}
+.tbl>div{padding:7px 12px;border-bottom:1px solid #eef0f2;display:flex;align-items:center;font-size:13px;gap:6px}
+.tbl .th{background:#f6f7f9;font-size:12px;color:#5f6771;font-weight:600}
+.tbl .rh{font-weight:600;color:#3e454e;background:#fbfcfd}
+.ctrl{display:flex;gap:18px;align-items:center;flex-wrap:wrap;border:1px solid #e1e5e9;border-radius:10px;padding:8px 14px;background:#fafbfc}
+.ctrl label{font-size:13px;color:#3e454e;display:flex;align-items:center;gap:8px}
+.ctrl input[type=range]{width:170px;accent-color:var(--acc)}
+.ctrl .v{font-family:var(--mono);font-size:13px;min-width:44px;color:var(--acc);font-weight:700}
+.stat{display:flex;flex-direction:column;gap:2px;padding:8px 14px;border:1px solid #e1e5e9;border-radius:10px;min-width:170px;background:#fff}
+.stat .l{font-size:12px;color:#5f6771}
+.big-n{font-size:24px;font-weight:700;font-family:var(--mono);line-height:1.15}
+.hl{outline:2.5px solid var(--acc)!important;outline-offset:1px}
+[data-r]{cursor:default}
+.warn{color:var(--amb);font-weight:700;cursor:default}
+body.nowarn .warn{display:none}
+.note{font-size:11.5px;color:#9aa1a9}
+.num{width:20px;height:20px;border-radius:50%;background:#fff;border:1.5px solid var(--acc);color:var(--acc);font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.cell{border:1.5px solid #c6ced8;border-radius:8px;background:#fff;padding:6px 10px;font-size:12.5px;line-height:1.45}
+.cell .k{font-size:11px;color:#7a828c;font-weight:600}
+.cell .v{font-family:var(--mono);font-weight:700;color:#262a30}
+.oct{width:84px;height:46px;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--mono);font-weight:700;font-size:18px;border:1.5px solid #c6ced8}
+.oct.n{background:rgba(59,111,182,.12);border-color:var(--acc)}.oct.h{background:rgba(38,128,120,.12);border-color:var(--teal)}
+.oct small{font-size:10px;font-weight:400;color:#7a828c}
+.bit{width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:12px;border:1px solid #c6ced8;border-radius:4px;background:#fff}
+.bit.diff{background:rgba(214,96,77,.18);border-color:var(--red);font-weight:700}
+.port{width:17px;height:17px;border-radius:3px;border:1px solid #fff;font-size:8.5px;display:flex;align-items:center;justify-content:center;color:#fff;font-family:var(--mono);cursor:default}
+.z-fe{background:var(--cfe)}.z-ebi{background:#7a9c6f}.z-ebe{background:var(--cst)}.z-ds{background:#1d6a63}.z-sp{background:#c9d0d8;color:#59616b}.z-up{background:#8a6bb0}
+.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:#4a525c}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px}
+svg text{font-family:inherit}
+.node{border:1.5px solid #c3cbd5;border-radius:10px;background:#fff;padding:8px 10px;text-align:center}
+.node .nt{font-weight:600;font-size:13px}.node .ns{font-size:11px;color:#7a828c;margin-top:2px}
+.cmp{display:grid;grid-template-columns:170px 330px 330px 230px 110px;width:max-content;border:1px solid #e1e5e9;border-radius:10px;overflow:hidden;background:#fff}
+.cmp>div{padding:7px 12px;border-bottom:1px solid #eef0f2;font-size:12.5px;line-height:1.5;display:flex;align-items:center;gap:6px}
+.cmp .th{background:#f6f7f9;color:#5f6771;font-weight:600;font-size:12px}
+.cmp .rh{background:#fbfcfd;font-weight:600;color:#3e454e}
+#readout{position:fixed;left:18px;right:18px;bottom:10px}
+body.reading #readout{bottom:10px}
+#drawer{position:absolute;top:0;right:0;bottom:0;width:400px;background:#fff;border-left:1px solid #dbe3ee;box-shadow:-6px 0 18px rgba(30,45,70,.08);padding:12px 18px 100px;overflow:auto;z-index:20;transform:translateX(100%);transition:transform .25s;font-size:13.5px;line-height:1.7}
+body.drawer #drawer{transform:none}
+.dh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
+.notes .nk,#drawer .nk{font-size:12px;color:#5f6771;font-weight:700;margin-top:12px}
+.notes ul,#drawer ul{margin:4px 0 0 18px;padding:0}.notes li,#drawer li{margin:3px 0}
+.notes .ans,#drawer .ans{color:#1c655f;padding:2px 0 4px}.notes summary,#drawer summary{cursor:pointer;color:#1d4f96}
+.notes h3{font-size:15px;margin:18px 0 6px}.notes table{border-collapse:collapse;width:100%;font-size:13px;margin:6px 0}.notes th,.notes td{border:1px solid #e1e5e9;padding:5px 9px;vertical-align:top;text-align:left}.notes th{background:#f6f7f9;color:#5f6771;font-weight:600}
+#about{position:fixed;inset:0;background:rgba(30,40,55,.35);z-index:40;display:none;align-items:center;justify-content:center}
+body.about #about{display:flex}
+#about .abox{width:900px;max-height:86vh;overflow:auto;background:#fff;border-radius:12px;padding:18px 26px;font-size:13.5px;line-height:1.7}
+#reading{display:none;flex:1;overflow:auto;padding:0 0 60px}
+body.reading #reading{display:block}
+body.reading #stage,body.reading #stephead,body.reading #stepper,body.reading #drawerBtn{display:none!important}
+.rsec{max-width:1200px;margin:0 auto;padding:26px 24px 10px;border-bottom:1px solid #e4e7eb}
+.rsec .rg{font-size:12px;color:#8a9099}.rsec h2{font-size:19px;margin:2px 0 8px}
+.rsec .rfig{position:relative;overflow:hidden;margin:12px 0;padding-top:14px}
+.rsec .sf{background:#f3f4f6;padding:3px 10px;border-radius:5px;font-size:13px;color:#3e454e}
+.rsec .rfig .content{position:absolute;left:0;top:14px;width:max-content;transform-origin:0 0;display:flex;flex-direction:column;gap:14px}
+.rsec .notes{border:1px solid #e1e5e9;border-radius:10px;padding:8px 18px 12px;background:#fbfcfd}
+body.reading .a{opacity:1;animation:none;transform:none}
+body.reading .a.draw{stroke-dashoffset:0}
+body.reading .scene{display:none}
+.noanim .a{opacity:1;animation:none;transform:none}.noanim .a.draw{stroke-dashoffset:0}
+.kv{display:grid;grid-template-columns:max-content 1fr;gap:3px 12px;font-size:13px}.kv b{color:#5f6771;font-weight:600}
+.tick{display:inline-flex;width:18px;height:18px;border-radius:50%;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;flex:none}
+.tick.y{background:rgb(38,128,120)}.tick.n{background:rgb(214,96,77)}.tick.p{background:rgb(196,140,40)}
+.ctrl .tog{font-size:13px}
+@media print{body{overflow:visible;height:auto}#reading{overflow:visible}header,#readout{display:none}.rsec{page-break-inside:avoid}}
+@media (max-height:760px){header{padding:5px 14px}#stephead{padding:5px 18px}#stephead .st{font-size:16px}.scene{padding-bottom:78px}#readout{min-height:46px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Pod 到儲存的路徑</h1>
+  <span class="small muted" style="white-space:nowrap">範例</span><div class="seg" id="exseg"><button data-ex="A">A｜掛載進來的目錄</button><button data-ex="B">B｜Pod 自己連線</button></div>
+  <span class="small muted" style="white-space:nowrap;margin-left:6px">模式</span><div class="seg" id="modeseg"><button data-mode="guide" class="on">導覽</button><button data-mode="read">閱讀</button></div>
+  <button class="btn sm" id="aboutBtn">關於這份筆記</button>
+  <span class="flex1"></span>
+  <label class="tog"><input type="checkbox" id="tgShape" checked>顯示型別／形狀</label>
+  <label class="tog"><input type="checkbox" id="tgWarn" checked>顯示 ⚠ 需確認</label>
+</header>
+<nav id="stepper" style="padding:6px 18px;border-bottom:1px solid var(--line)"></nav>
+<div id="stephead"><div class="r1"><span class="sn" id="sn"></span><span class="st" id="st"></span><span class="flex1"></span><button class="btn sm" id="drawerBtn">說明 ▸</button></div><div class="r2"><div id="iobar"></div><span class="sf" id="sf"></span></div></div>
+<main id="stage"><aside id="drawer"><div class="dh"><b id="dtitle"></b><button class="btn sm" id="drawerClose">收起 ✕</button></div><div id="dbody"></div></aside></main>
+<section id="reading"></section>
+<div id="about"><div class="abox"><div class="dh"><b style="font-size:16px">關於這份筆記</b><button class="btn sm" id="aboutClose">關閉 ✕</button></div><div id="abody" class="notes"></div></div></div>
+<div id="readout"></div>
+<svg width="0" height="0" style="position:absolute"><defs>
+  <marker id="arG" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9aa3ad"/></marker>
+  <marker id="arC" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker>
+  <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#f1f3f5"/><line x1="0" y1="0" x2="0" y2="6" stroke="#c9d0d8" stroke-width="2"/></pattern>
+</defs></svg>
+<script>
+// core.js — Pod 到儲存的路徑：數字與規則的單一來源（瀏覽器與 node 共用）
+const Core=(()=>{
+  const ipToInt=s=>s.split('.').reduce((a,b)=>a*256+(+b),0);
+  const intToIp=n=>[24,16,8,0].map(k=>Math.floor(n/2**k)%256).join('.');
+  const inCidr=(ip,cidr)=>{const [n,p]=cidr.split('/');const size=2**(32-(+p));const base=Math.floor(ipToInt(n)/size)*size;const x=ipToInt(ip);return x>=base&&x<base+size};
+  // 示範配置：沿用「DGX B300 的三套網路」筆記的第 1 台
+  const NODE={fe:{dev:'bond0',label:'前端 bond0',ip:'10.10.110.11',cidr:'10.10.110.0/24',gw:'10.10.110.254'},
+              st:{dev:'ens1f0np0',label:'儲存埠（BF3 P1）',ip:'10.10.120.101',cidr:'10.10.120.0/24'},
+              pod:{ip:'10.244.3.17',cidr:'10.244.0.0/16'},pod2:{ip:'10.10.120.201'}};
+  const DEST={vip:{ip:'10.10.120.1',t:'儲存的 NFS 位址（同在儲存網段）'},obj:{ip:'10.10.130.20',t:'另一個網段的物件儲存'},web:{ip:'203.0.113.9',t:'外部網站'}};
+  const ROUTES=[{dst:NODE.st.cidr,dev:'st',note:'直連：儲存網段'},{dst:NODE.fe.cidr,dev:'fe',note:'直連：前端網段'},{dst:NODE.pod.cidr,dev:'cni',note:'叢集內的 Pod 網路'},{dst:'0.0.0.0/0',dev:'fe',via:NODE.fe.gw,note:'預設路由：其他全部'}];
+  const STATIC={dst:'10.10.130.0/24',dev:'st',via:'10.10.120.254',note:'靜態路由：物件儲存網段改走儲存埠'};
+  // 最長前綴比對
+  const lookup=(ip,extra=[])=>{let best=null;[...ROUTES,...extra].forEach(r=>{if(inCidr(ip,r.dst)){const p=+r.dst.split('/')[1];if(!best||p>best.p)best={...r,p}}});return best};
+  const EXPORT={allow:[NODE.st.cidr]};
+  // 路徑模擬：opener 誰開連線（host＝主機 kernel；pod＝Pod 內程式）、dest、nat（CNI 對外改來源位址）、nic2（Pod 有儲存網段第二網卡）、sroute（加靜態路由）
+  const path=({opener='host',dest='vip',nat=true,nic2=false,sroute=false})=>{
+    const ip=DEST[dest].ip,extra=sroute?[STATIC]:[];let egress,src,via=[];
+    if(opener==='pod'&&nic2&&inCidr(ip,NODE.st.cidr)){egress='st';src=NODE.pod2.ip;via=['Pod 的第二網卡','儲存埠']}
+    else{const r=lookup(ip,extra);egress=r.dev;
+      if(opener==='host'){src=NODE[egress].ip;via=['主機 kernel','主機路由表',NODE[egress].label]}
+      else{src=nat?NODE[egress].ip:NODE.pod.ip;via=['Pod 的網卡','主機路由表',nat?'改來源位址':'不改來源位址',NODE[egress].label]}}
+    const allowed=EXPORT.allow.some(c=>inCidr(src,c));const reply=opener==='host'||nat||nic2;
+    return {ip,egress,src,via,allowed,reply,ok:allowed&&reply&&dest!=='web',route:lookup(ip,extra)};
+  };
+  // 權限第二關：檔案層。檔案擁有者 uid／gid 與權限位元；Pod 的 runAsUser 與群組
+  const FILE={uid:2001,gid:3000,mode:'750'};
+  const perm=({uid=2001,gid=3000,squash=true})=>{const sq=uid===0&&squash,eu=sq?65534:uid;if(sq)gid=65534;const m=FILE.mode.split('').map(Number);
+    const cls=eu===0?'root':eu===FILE.uid?'owner':gid===FILE.gid?'group':'other';const bits=cls==='root'?7:cls==='owner'?m[0]:cls==='group'?m[1]:m[2];
+    return {eu,cls,read:!!(bits&4),write:!!(bits&2)}};
+  // 三種傳輸：資料經過的站（示意）
+  const TRANS={tcp:{t:'NFS over TCP',st:['儲存系統','網卡','主機 kernel：TCP／IP','主機記憶體','應用程式緩衝區','GPU 記憶體'],cpu:[2,3,4]},
+               rdma:{t:'NFS over RDMA',st:['儲存系統','網卡（RDMA）','主機記憶體','應用程式緩衝區','GPU 記憶體'],cpu:[3]},
+               gds:{t:'GPUDirect Storage',st:['儲存系統','網卡（RDMA）','GPU 記憶體'],cpu:[]}};
+  // 各種用途要備齊什麼
+  const NEEDS=[
+   {k:'hostpath',t:'主機先掛，Pod 用 hostPath（TCP）',ofed:false,srdma:false,nvfs:false,nic2:false,rdev:false},
+   {k:'csi',t:'CSI／PVC 掛 NFS（TCP）',ofed:false,srdma:false,nvfs:false,nic2:false,rdev:false},
+   {k:'csirdma',t:'CSI／PVC 以 NFS over RDMA 掛載',ofed:true,srdma:true,nvfs:false,nic2:false,rdev:false},
+   {k:'gds',t:'GPUDirect Storage（NFS over RDMA）',ofed:true,srdma:true,nvfs:true,nic2:false,rdev:'p'},
+   {k:'s3',t:'Pod 內的 S3 用戶端（TCP）',ofed:false,srdma:false,nvfs:false,nic2:false,rdev:false},
+   {k:'podip',t:'Pod 以自己的位址出現在儲存網段',ofed:false,srdma:false,nvfs:false,nic2:true,rdev:false},
+   {k:'nccl',t:'多節點訓練：Pod 之間走 RoCE',ofed:true,srdma:false,nvfs:false,nic2:true,rdev:true}];
+  const needsNO=n=>n.nic2===true||n.rdev===true;
+  return {ipToInt,intToIp,inCidr,NODE,DEST,ROUTES,STATIC,lookup,EXPORT,path,FILE,perm,TRANS,NEEDS,needsNO};
+})();
+if(typeof module!=='undefined')module.exports=Core;
+
+</script>
+<script>
+'use strict';
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const C=Core;
+const S={step:0,ex:'A',spd:1,busy:false};
+const stops=[];
+const num=n=>n.toLocaleString('en-US');
+const pct=x=>(x*100).toFixed(1)+'%';
+const W=t=>`<span class="warn" data-r="${esc(t)}">⚠</span>`;
+const arrow=(l='',w=54,d=0)=>`<div class="col ac a fade" data-d="${d}" style="gap:1px;min-width:${w}px;flex:none"><span class="small" style="color:#59616b;white-space:nowrap">${l}</span><svg width="${w}" height="10"><line x1="0" y1="5" x2="${w-2}" y2="5" stroke="#9aa3ad" stroke-width="1.6" marker-end="url(#arG)"/></svg></div>`;
+const col={a:'#3b6fb6',b:'rgb(38,128,120)',c:'rgb(196,140,40)',d:'#8a6bb0',mg:'#9aa3ad'};   // 類別色：每一種網路／類別一個，全頁一致
+const U={};                                                                                     // 公開文件的連結，給出處欄用
+const L=(t,u)=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
+/* ---------- 共用畫圖（K：各導覽頁共用的小工具；不夠用再於步驟區自行補） ---------- */
+const A_=(d,cls='')=>`class="a ${cls}" data-d="${(+d).toFixed(2)}"`;
+const R_=r=>r?` data-r="${esc(r)}"`:'';
+const K={
+ tint(c,a){if(c[0]==='#'){const n=parseInt(c.slice(1),16);return `rgba(${n>>16},${n>>8&255},${n&255},${a})`}return c.replace('rgb(','rgba(').replace(')',`,${a})`)},
+ svg:(w,h,inner)=>`<svg width="${w}" height="${h}" style="flex:none">${inner}</svg>`,
+ box(x,y,w,h,t,s,o={}){const c=o.c||'#c3cbd5',f=o.f||(o.c?K.tint(o.c,.08):'#f7f8fa'),fs=o.fs||13;
+  return `<g style="transform-box:fill-box;transform-origin:center" ${A_(o.d??0,'pop')}${R_(o.r)}><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${o.rx??10}" fill="${f}" stroke="${c}" stroke-width="${o.sw||1.5}"${o.dash?' stroke-dasharray="5 4"':''}/>`+
+   (t?`<text x="${x+w/2}" y="${o.top?y+18:y+h/2+(s?-3:fs*.36)}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="${o.tc||'#262a30'}">${t}</text>`:'')+(s?`<text x="${x+w/2}" y="${o.top?y+34:y+h/2+14}" text-anchor="middle" font-size="11" fill="#7a828c">${s}</text>`:'')+`</g>`},
+ line(pts,o={}){const d=o.d??0,p='M'+pts.map(q=>q.join(',')).join(' L'),a=pts[0],b=pts[pts.length-1];
+  return `<path ${o.dash?A_(d,'fade'):A_(d,'draw')+' pathLength="1"'} d="${p}" fill="none" stroke="${o.c||'#9aa3ad'}" stroke-width="${o.w||2}"${o.dash?` stroke-dasharray="${o.dash}"`:''}${o.ar?' marker-end="url(#arC)"':''}${R_(o.r)}/>`+
+   (o.lab?K.text((a[0]+b[0])/2+(o.lx||0),(a[1]+b[1])/2-6+(o.ly||0),o.lab,{d:d+.2,fs:11,c:o.lc||'#59616b'}):'')},
+ text:(x,y,t,o={})=>`<text ${A_(o.d??0,'fade')} x="${x}" y="${y}" text-anchor="${o.an||'middle'}" font-size="${o.fs||12}" fill="${o.c||'#4a525c'}"${o.b?' font-weight="700"':''}${o.mono?' font-family="var(--mono)"':''}${R_(o.r)}>${t}</text>`,
+ dot(pts,o={}){const p='M'+pts.map(q=>q.join(',')).join(' L');return `<circle ${A_(o.d??0,'fade')} r="${o.rad||4.5}" fill="${o.c||col.a}"><animateMotion dur="${o.dur||2.4}s" repeatCount="indefinite" path="${p}"${o.begin?` begin="${o.begin}s"`:''}/></circle>`},
+ card:(t,h,o={})=>`<div class="card a ${o.cls||''}" data-d="${o.d??0}" style="${o.w?`width:${o.w}px;`:''}line-height:1.7;font-size:13px;${o.st||''}"${R_(o.r)}>${t?`<div class="ct">${t}</div>`:''}${h}</div>`,
+ stat:(l,v,o={})=>`<div class="stat a" data-d="${o.d??0}" style="${o.w?`min-width:${o.w}px;width:${o.w}px;`:''}${o.st||''}"${R_(o.r)}><span class="l">${l}</span><span class="big-n ${o.cls||''}"${o.id?` id="${o.id}"`:''}${String(v).length>9?' style="font-size:17px;line-height:1.35"':''}>${v}</span>${o.sub!==undefined?`<span class="small muted"${o.sid?` id="${o.sid}"`:''}>${o.sub}</span>`:''}</div>`,
+ chip:(t,cls='',r)=>`<span class="chip ${cls}"${R_(r)}>${t}</span>`,
+ yn:v=>v===true?'<span class="tick y">✓</span>':v===false?'<span class="tick n">✕</span>':v==='p'?'<span class="tick p">△</span>':v,
+ tbl(cols,rows,o={}){const d0=o.d??.2,st=o.step??.12;
+  return `<div class="tbl" style="grid-template-columns:${cols.map(c=>c.w?c.w+'px':'auto').join(' ')}">`+cols.map(c=>`<div class="th a fade" data-d="${d0}">${c.t}</div>`).join('')+
+   rows.map((r,i)=>r.map((cell,j)=>{const cc=(cell&&typeof cell==='object')?cell:{h:cell};return `<div class="a fade ${j===0&&!o.norh?'rh':''} ${cc.cls||''}" data-d="${(d0+st*(i+1)).toFixed(2)}"${cc.st?` style="${cc.st}"`:''}${R_(cc.r||(o.rr&&o.rr[i]))}>${K.yn(cc.h??'')}</div>`}).join('')).join('')+`</div>`},
+ cmp(rows,o={}){return `<div class="cmp" style="grid-template-columns:${o.w0||170}px ${o.w1||300}px ${o.w1||300}px ${o.w2||110}px">`+[o.h0||'項目',o.la||'範例 A',o.lb||'範例 B',o.h3||'A、B 一樣？'].map(t=>`<div class="th a fade" data-d=".2">${t}</div>`).join('')+
+   rows.map((r,i)=>{const same=r[3]??(String(r[1])===String(r[2])),d=(.3+i*.15).toFixed(2);return `<div class="rh a fade" data-d="${d}"${R_(r[4])}>${r[0]}</div><div class="a fade" data-d="${d}">${K.yn(r[1])}</div><div class="a fade" data-d="${d}">${K.yn(r[2])}</div><div class="a fade" data-d="${d}">${same===true?'<span class="chip ok">一樣</span>':same===false?'<span class="chip bad">不同</span>':same}</div>`}).join('')+`</div>`},
+ bars(items,o={}){const w=o.w||360,max=o.max||Math.max(...items.map(i=>i.v),1e-9),lw=o.lw||120;
+  return `<div class="col g6">`+items.map((it,i)=>`<div class="row ac g10 a fade" data-d="${((o.d??.2)+i*.12).toFixed(2)}"${R_(it.r)}><span class="small" style="width:${lw}px;text-align:right;color:#4a525c;flex:none">${it.l}</span><div style="width:${w}px;height:${o.h||18}px;background:#f1f3f5;border-radius:4px;overflow:hidden;flex:none"><div style="width:${Math.max(0,Math.min(1,it.v/max))*100}%;height:100%;background:${it.c||col.a};border-radius:4px"></div></div><span class="mono small b" style="min-width:${o.vw||80}px;white-space:nowrap">${it.t??(num(it.v)+(o.unit||''))}</span></div>`).join('')+`</div>`},
+ stack(segs,o={}){const w=o.w||520,h=o.h||34,tot=o.total||segs.reduce((s,x)=>s+x.v,0)||1;
+  return `<div class="a fade" data-d="${o.d??.2}" style="width:${w}px;height:${h}px;border-radius:6px;overflow:hidden;display:flex;background:#eef1f4;border:1px solid #d9dee4;flex:none">`+segs.map(sg=>`<div style="width:${Math.max(0,sg.v)/tot*100}%;height:100%;background:${sg.c};display:flex;align-items:center;justify-content:center;color:${sg.tc||'#fff'};font-size:11px;white-space:nowrap;overflow:hidden;border-right:1px solid #fff;flex:none"${R_(sg.r)}>${sg.l||''}</div>`).join('')+`</div>`},
+ slider:(id,l,min,max,step,v,u='')=>`<label>${l} <input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${v}"><span class="v" id="${id}v"></span>${u}</label>`,
+ seg:(name,items,sel)=>`<div class="seg" data-seg="${name}">${items.map(([v,t])=>`<button data-v="${v}"${String(v)===String(sel)?' class="on"':''}>${t}</button>`).join('')}</div>`,
+ presets:items=>items.map(([t,o])=>`<button class="btn sm" data-set="${esc(JSON.stringify(o))}">${t}</button>`).join(''),
+ check:(id,l,on)=>`<label class="tog"><input type="checkbox" id="${id}"${on?' checked':''}>${l}</label>`,
+ legend:(items,d=.2)=>`<div class="legend a fade" data-d="${d}">${items.map(([c,t])=>`<span><i style="background:${c}"></i>${t}</span>`).join('')}</div>`,
+ flow(nodes,o={}){const d0=o.d??.2,st=o.step??.35;return `<div class="row ac g6">`+nodes.map((n,i)=>(i?arrow(n.al||'',o.aw||46,d0+i*st-.15):'')+`<div class="node a pop" data-d="${(d0+i*st).toFixed(2)}" style="min-width:${o.nw||120}px;${n.c?`border-color:${n.c};background:${K.tint(n.c,.07)}`:''}"${R_(n.r)}><div class="nt">${n.t}</div>${n.s?`<div class="ns">${n.s}</div>`:''}</div>`).join('')+`</div>`},
+ lanes(actors,msgs,o={}){const lw=o.lw||170,gap=o.gap||34,top=58,W=actors.length*lw,H=top+msgs.length*gap+20,cx=i=>i*lw+lw/2,bw=o.bw||lw-30;
+  let s=actors.map((a,i)=>`<line class="a fade" data-d="${(.2+i*.1).toFixed(2)}" x1="${cx(i)}" y1="46" x2="${cx(i)}" y2="${H-6}" stroke="#d5dae0" stroke-width="1.2" stroke-dasharray="4 4"/>`+K.box(cx(i)-bw/2,6,bw,40,a.t,a.s,{c:a.c,d:.1+i*.1,fs:12.5,r:a.r})).join('');
+  msgs.forEach((m,k)=>{const y=top+k*gap+14,d=(o.d??.8)+k*(o.step??.45),x1=cx(m.f),x2=cx(m.t),c=m.c||'#59616b';
+   if(m.f===m.t){const tw=m.w||150;s+=`<g ${A_(d,'fade')}${R_(m.r)}><rect x="${x1-tw/2}" y="${y-13}" width="${tw}" height="22" rx="6" fill="${K.tint(c,.1)}" stroke="${c}" stroke-width="1"/><text x="${x1}" y="${y+2}" text-anchor="middle" font-size="11.5" fill="#262a30">${m.l}</text></g>`}
+   else{const dir=x2>x1?1:-1;s+=`<g${R_(m.r)}><path ${m.dash?A_(d,'fade'):A_(d,'draw')+' pathLength="1"'} d="M${x1+dir*4},${y} L${x2-dir*6},${y}" fill="none" stroke="${c}" stroke-width="1.8" marker-end="url(#arC)"${m.dash?' stroke-dasharray="5 4"':''}/><text ${A_(d+.15,'fade')} x="${(x1+x2)/2}" y="${y-5}" text-anchor="middle" font-size="11.5" fill="#262a30">${m.l}</text></g>`}});
+  return K.svg(W,H,s)},
+};
+/* 探索頁的綁定：X(r, (g, st)=>{…})。g('id') 讀滑桿／勾選的值，st.name 讀分段按鈕；out(r,'id',html) 寫回；say(html) 寫計算列 */
+const X=(r,up)=>{const st={};
+ const run=()=>{$$('input[type=range]',r).forEach(e=>{const v=$('#'+e.id+'v',r);if(v)v.textContent=e.value});up(g,st);if(r.classList.contains('scene'))fit(r);else if(r.classList.contains('rfig'))fitFig(r)};
+ const g=id=>{const e=$('#'+id,r);if(!e)return st[id];return e.type==='checkbox'?e.checked:(e.type==='range'||e.type==='number')?+e.value:e.value};
+ $$('[data-seg]',r).forEach(sg=>{const on=$('button.on',sg)||$('button',sg);on.classList.add('on');st[sg.dataset.seg]=on.dataset.v;$$('button',sg).forEach(b=>b.onclick=()=>{st[sg.dataset.seg]=b.dataset.v;$$('button',sg).forEach(x=>x.classList.toggle('on',x===b));run()})});
+ $$('input,select',r).forEach(e=>{e.oninput=e.onchange=run});
+ $$('button[data-set]',r).forEach(b=>b.onclick=()=>{const o=JSON.parse(b.dataset.set);for(const k in o){const e=$('#'+k,r);if(e){if(e.type==='checkbox')e.checked=!!o[k];else e.value=o[k]}else{st[k]=String(o[k]);const sg=$(`[data-seg="${k}"]`,r);if(sg)$$('button',sg).forEach(x=>x.classList.toggle('on',x.dataset.v===String(o[k])))}}run()});
+ run()};
+const out=(r,id,h)=>{const e=$('#'+id,r);if(e)e.innerHTML=h};
+const say=h=>{readout.innerHTML=h;readout.classList.add('on')};
+const EX=()=>S.ex==='A'?0:1;
+
+const sn=t=>STEPS.findIndex(x=>x.t.startsWith(t))+1;   // 交叉引用用：sn('步驟標題開頭') → 步驟編號
+/*STEPS-BEGIN*/
+const SRC='本筆記的示範配置（示範設計，沿用「DGX B300 的三套網路」筆記的第 1 台；位址不對應任何實際環境）';
+Object.assign(U,{tridentKb:'https://kb.netapp.com/Cloud/Astra/Trident/Can_Trident_use_Multus_on_OpenShift_for_the_storage_network%3F',tridentSec:'https://docs.netapp.com/us-en/trident-2602/trident-reference/pod-security.html',
+ vastCsi:'https://kb.vastdata.com/documentation/docs/about-vast-csi-driver-new',vastSc:'https://kb.vastdata.com/documentation/docs/using-storage-classes',gpuop:'https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/latest/gpu-operator-rdma.html',
+ netop:'https://docs.nvidia.com/networking/display/kubernetes2670/customizations/nic-node-policy.html',calico:'https://docs.tigera.io/calico/latest/networking/configuring/workloads-outside-cluster',gdsVast:'https://docs.nvidia.com/gpudirect-storage/troubleshooting-guide/setting-up-and-troubleshooting-vast-data-nfsordma-multipath.html',ontapRdma:'https://docs.netapp.com/us-en/ontap/nfs-rdma/configure-nics-task.html'});
+const P=C.NODE,cFE=col.a,cST=col.b,cPOD=col.c,cNO=col.d;
+const N=()=>S.ex==='A'?{opener:'host',name:'掛載進來的目錄'}:{opener:'pod',name:'Pod 自己連線'};
+const mono=t=>`<span class="mono">${t}</span>`;
+/* 底圖：一台主機、兩個出口、兩個網路。o.cfg 給定時把那條路徑上色並放一顆移動的點 */
+const base=(o={})=>{const t=o.d0??0,cfg=o.cfg,r=cfg?C.path(cfg):null,g='#b9c1cb';
+ const seg={pk:[[170,170],[170,250]],kst:[[280,305],[390,305]],kfe:[[280,270],[335,270],[335,115],[390,115]],p2:[[280,150],[350,150],[350,290],[390,290]],st1:[[540,305],[650,305]],st2:[[800,305],[860,305]],fe1:[[540,115],[650,115]],fe2:[[800,115],[860,115]]};
+ let use=[],c=cST;
+ if(r){const viaNic2=cfg.opener==='pod'&&cfg.nic2&&r.src===P.pod2.ip;c=viaNic2?cNO:r.egress==='st'?cST:cFE;
+  use=viaNic2?['p2','st1','st2']:r.egress==='st'?['pk','kst','st1',...(cfg.dest==='vip'||cfg.sroute?['st2']:[])]:['pk','kfe','fe1','fe2']}
+ const ln=k=>K.line(seg[k],{c:use.includes(k)?c:g,w:use.includes(k)?3.2:1.8,d:t+.9});
+ const pts=[];use.forEach(k=>seg[k].forEach(q=>{const l=pts[pts.length-1];if(!l||l[0]!==q[0]||l[1]!==q[1])pts.push(q)}));
+ return K.svg(1040,430,
+  `<rect class="a fade" data-d="${t}" x="20" y="20" width="540" height="390" rx="14" fill="#fbfcfd" stroke="#d5dae0" stroke-width="1.5" stroke-dasharray="6 5"/>`+K.text(36,44,'DGX 主機（Kubernetes 工作節點）',{an:'start',fs:12,b:1,d:t})+
+  K.box(60,70,220,100,'Pod（容器）','應用程式在這裡跑',{c:cPOD,d:t+.2,r:`<b>Pod</b>　住在叢集給的 Pod 網路裡，自己的位址是 ${P.pod.ip}（示範設定）；它看不到主機的實體網卡。`})+
+  K.box(60,250,220,100,'主機 kernel','NFS 用戶端・路由表',{d:t+.35,r:'<b>主機 kernel</b>　掛載進來的目錄由這裡的 NFS 用戶端代為讀寫；所有要離開主機的封包也都由這裡的路由表選出口。'})+
+  K.box(390,85,150,60,'前端 bond0',P.fe.ip,{c:cFE,d:t+.5,r:`<b>前端 bond0</b>　${P.fe.cidr}，預設閘道 ${P.fe.gw}。使用者連線、管理與對外都走這裡。`})+
+  K.box(390,275,150,60,'儲存埠（BF3 P1）',P.st.ip,{c:cST,d:t+.5,r:`<b>儲存埠</b>　BlueField-3 的第 1 埠，${P.st.cidr}，和儲存系統在同一個網段。`})+
+  K.box(650,80,150,70,'前端網路','使用者、管理、對外',{c:cFE,d:t+.65})+K.box(860,80,160,70,'其他網段／外部',C.DEST.obj.ip+' 等',{d:t+.65})+
+  K.box(650,270,150,70,'儲存網路',P.st.cidr,{c:cST,d:t+.65})+K.box(860,270,160,70,'儲存系統',C.DEST.vip.ip,{c:cST,d:t+.65,r:`<b>儲存系統</b>　NFS 服務位址 ${C.DEST.vip.ip}；匯出規則只放行 ${C.EXPORT.allow.join('、')} 來的用戶端（示範設定）。`})+
+  ['pk','kst','kfe','st1','st2','fe1','fe2'].map(ln).join('')+(cfg&&cfg.opener==='pod'&&cfg.nic2?K.line(seg.p2,{c:use.includes('p2')?cNO:g,w:use.includes('p2')?3.2:1.8,d:t+.9,dash:use.includes('p2')?null:'5 4'}):'')+
+  K.text(178,214,o.pk||'',{an:'start',fs:11,d:t+1.1})+(pts.length?K.dot(pts,{c,d:t+1.5,dur:2.8}):''))};
+const outcome=r=>`<div class="row g10" style="flex-wrap:wrap">${K.stat('出口介面',P[r.egress]?P[r.egress].label:r.egress,{cls:r.egress==='st'?'ok-t':'acc-t',w:230})}${K.stat('儲存看到的來源位址',r.src,{w:210,sub:r.src===P.pod.ip?'Pod 位址':r.src===P.pod2.ip?'Pod 的第二網卡':'節點位址'})}${K.stat('匯出規則',r.allowed?'放行':'拒絕',{cls:r.allowed?'ok-t':'bad-t',w:120,sub:'只放行 '+C.EXPORT.allow[0]})}</div>`;
+
+const STEPS=[
+{g:'一、先看場景',t:'全貌：一台主機有兩個出口，儲存只認其中一個',io:['Pod 要讀儲存上的資料','先認識主機、兩個出口與兩個網路','知道問題在「封包從哪裡離開」'],f:'出口由主機的路由表決定，不由容器決定',
+ get src(){return `位址與介面：${SRC}。兩個出口的分工見 ${L('DGX B300 的三套網路','../../../../topics/ai-infrastructure/dgx-b300-network/index.html')}。`},
+ render(){const n=N();return `<div class="row g20 as">${base({cfg:{opener:n.opener,dest:'vip'},pk:n.opener==='host'?'讀寫檔案':'自己的連線'})}
+  <div class="col g10" style="width:300px">${K.stat('目前範例',n.name,{d:1.4,st:'min-width:0',r:'上方的「範例」可以切換：A 是讀一個掛載進來的目錄，B 是容器裡的程式自己對儲存開連線。'})}
+  ${K.card('三個問題',`<ol style="margin:0 0 0 18px;padding:0"><li>封包是誰發的？</li><li>它從哪個出口離開主機？</li><li>儲存願不願意回應？</li></ol>`,{d:1.7})}
+  ${K.card('',`示範設定下，儲存只放行 ${mono(C.EXPORT.allow[0])} 來的用戶端，所以封包一定要從儲存埠離開才行。`,{d:2,cls:'small'})}</div></div>`}},
+
+{g:'一、先看場景',t:'封包是誰發的：兩種範例的分工不同',io:['應用程式要一段資料','看每一方依序做了什麼','發封包的可能是主機，也可能是 Pod'],f:'掛載的目錄 → 主機 kernel 代勞；自己連線 → Pod 的封包交給主機轉送',
+ get src(){return `流程為 Linux 與 Kubernetes 的一般行為；CSI 在主機上執行掛載見 ${L('NetApp Trident 知識庫',U.tridentKb)}、${L('VAST CSI Driver 概觀',U.vastCsi)}。位址：${SRC}。`},
+ render(){const a=N().opener==='host',ac=[{t:'應用程式',s:'Pod 內',c:cPOD},{t:'主機 kernel',s:'NFS 用戶端・路由表'},{t:'儲存埠',s:P.st.ip,c:cST},{t:'儲存系統',s:C.DEST.vip.ip,c:cST}];
+  const m=a?[{f:0,t:1,l:'read("/data/train.bin")',r:'應用程式只是讀一個目錄裡的檔案，不知道它在遠端。'},{f:1,t:1,l:'NFS 用戶端接手',r:'這個目錄是 NFS 掛載點，主機 kernel 的 NFS 用戶端負責把讀取變成網路請求。'},{f:1,t:1,l:'查路由表選出口',r:`目的地 ${C.DEST.vip.ip} 在儲存網段，選儲存埠。`},{f:1,t:2,l:'NFS 請求',c:cST},{f:2,t:3,l:`來源 ${P.st.ip}`,c:cST,r:'來源位址是節點在儲存埠上的位址。'},{f:3,t:3,l:'匯出規則：放行',c:cST},{f:3,t:1,l:'資料',c:cST},{f:1,t:0,l:'讀到的內容'}]
+   :[{f:0,t:1,l:`TCP 封包（來源 ${P.pod.ip}）`,c:cPOD,r:'容器裡的程式自己開連線，封包先經 Pod 的虛擬網卡進到主機。'},{f:1,t:1,l:'查路由表選出口',r:'主機用同一張路由表決定這個封包往哪走。'},{f:1,t:1,l:'把來源改成節點位址',w:170,r:'叢集網路對「離開叢集」的連線做位址轉換，否則外面不認得 Pod 位址。'},{f:1,t:2,l:'轉送',c:cST},{f:2,t:3,l:`來源 ${P.st.ip}`,c:cST},{f:3,t:3,l:'匯出規則：放行',c:cST},{f:3,t:1,l:'回應',c:cST},{f:1,t:0,l:'還原位址後交給 Pod',c:cPOD}];
+  return `<div class="row g20 as">${K.lanes(ac,m,{lw:215,gap:36})}<div class="col g10" style="width:270px">${K.stat('發出 NFS／TCP 請求的是',a?'主機 kernel':'Pod 內的程式',{d:1,st:'min-width:0'})}${K.card('',a?'容器只碰檔案；網路的事全在主機這一層。':'封包是 Pod 的，但還是要經過主機的路由表與位址轉換才出得去。',{d:1.4,cls:'small'})}</div></div>`}},
+
+{g:'一、先看場景',t:'出口怎麼選：主機的路由表（最長相符）',io:['一個目的地位址','逐條比對路由表','選出相符範圍最小的那一條'],f:'相符的路由裡，/ 後面數字最大的勝出',
+ get src(){return `路由表內容：${SRC}。最長前綴比對為 IP 路由的一般規則。`},
+ render(){return `<div class="grp a" data-d=".2" style="width:980px"><span class="glab">探索：換一個目的地，看主機選哪個出口</span>
+  <div class="ctrl"><span class="small b" style="color:#4a525c">目的地</span>${K.seg('dst',[['10.10.120.1','儲存 10.10.120.1'],['10.10.120.33','另一台儲存節點 10.10.120.33'],['10.10.130.20','別的網段 10.10.130.20'],['203.0.113.9','外部 203.0.113.9']],'10.10.120.1')}${K.check('sr','加一條靜態路由',false)}</div>
+  <div class="row g20 as" style="margin-top:12px"><div id="rt" class="noanim"></div><div class="col g10" style="width:300px"><div id="ro" class="noanim col g10"></div><div class="small" id="rm" style="line-height:1.7;color:#3e454e;min-height:66px"></div></div></div></div>`},
+ init(r){X(r,(g,st)=>{const ip=st.dst,ex=g('sr')?[C.STATIC]:[],hit=C.lookup(ip,ex),rows=[...C.ROUTES,...ex];
+  out(r,'rt',K.tbl([{t:'目的地範圍',w:170},{t:'出口',w:190},{t:'下一站',w:150},{t:'說明',w:230},{t:'相符？',w:80}],rows.map(x=>{const m=C.inCidr(ip,x.dst),win=m&&x.dst===hit.dst;const stl=win?'background:rgba(38,128,120,.10);font-weight:700':'';
+   return [{h:mono(x.dst),st:stl},{h:x.dev==='cni'?'Pod 網路':P[x.dev].label,st:stl},{h:x.via?mono(x.via):'直連',st:stl},{h:x.note,st:stl},{h:win?'<span class="chip ok">選中</span>':m?'<span class="chip mute">相符但較寬</span>':'<span class="chip mute">不相符</span>',st:stl}]})));
+  out(r,'ro',K.stat('出口',hit.dev==='cni'?'Pod 網路':P[hit.dev].label,{cls:hit.dev==='st'?'ok-t':'acc-t',st:'min-width:0'}));
+  $('#rm',r).innerHTML=hit.dev==='st'?'目的地落在儲存網段（或靜態路由指定的範圍），封包從儲存埠離開。':'沒有更精確的路由相符，落到預設路由，從前端 bond0 離開；儲存端的匯出規則不認這個來源。';
+  say(`目的地 <b>${ip}</b> → 相符且範圍最小的是 <b>${hit.dst}</b> → 出口 <b>${hit.dev==='cni'?'Pod 網路':P[hit.dev].label}</b>${hit.via?'，下一站 '+hit.via:''}`)})}},
+
+{g:'二、三條掛載路',t:'路一：主機先掛好，Pod 用 hostPath 借用',io:['管理員在主機掛 NFS','Pod 規格指到那個目錄','容器看到資料'],f:'發封包的是主機 kernel → 出口＝儲存埠',
+ get src(){return `掛載與 hostPath 為 Linux／Kubernetes 的一般行為。位址：${SRC}。`},
+ render(){return `<div class="col g14">${K.flow([{t:'管理員在主機 mount',s:'每台節點做一次'},{t:'Pod 規格寫 hostPath',s:'指到 /mnt/datasets',c:cPOD},{t:'容器看到目錄',s:'/data',c:cPOD},{t:'讀寫時由主機代勞',s:'NFS 用戶端',c:cST}],{nw:170,aw:40})}
+  <div class="row g20 as">${base({cfg:{opener:'host',dest:'vip'},pk:'讀寫檔案',d0:1.4})}<div class="col g10" style="width:290px">${K.card('這條路的特性',`<div class="kv"><b>誰掛載</b><span>管理員（手動或開機設定）</span><b>出口</b><span class="ok-t b">儲存埠</span><b>缺什麼</b><span>每個專案自己的空間、配額、快照都要人工處理</span></div>`,{d:2.6})}</div></div></div>`}},
+
+{g:'二、三條掛載路',t:'路二：CSI 與 PVC——自動開空間，掛載仍在主機上做',io:['使用者申請一塊空間（PVC）','CSI 向儲存開空間並在主機掛載','容器看到目錄'],f:'CSI 的節點元件用主機網路執行 mount → 出口＝儲存埠',
+ get src(){return `CSI 節點元件以主機網路掛載：${L('NetApp Trident 知識庫',U.tridentKb)}、${L('Trident Pod 安全設定',U.tridentSec)}；「node pod 在所在節點上建立掛載」：${L('VAST CSI Driver 概觀',U.vastCsi)}。位址：${SRC}。`},
+ render(){return `<div class="col g14">${K.flow([{t:'申請 PVC',s:'「我要 500 GB」',c:cPOD},{t:'CSI 控制元件',s:'向儲存開空間',al:''},{t:'Pod 排到某台節點',s:''},{t:'CSI 節點元件',s:'在主機上 mount',c:cST,r:'<b>CSI 節點元件</b>　每台節點一個，以主機網路執行掛載指令；所以連到儲存的是主機，不是 Pod。'},{t:'容器看到目錄',s:'/data',c:cPOD}],{nw:150,aw:34})}
+  <div class="row g20 as">${base({cfg:{opener:'host',dest:'vip'},pk:'讀寫檔案',d0:1.7})}<div class="col g10" style="width:290px">${K.card('和路一比',`<div class="kv"><b>誰掛載</b><span>CSI 自動做</span><b>出口</b><span class="ok-t b">儲存埠（與路一相同）</span><b>多了什麼</b><span>每個專案獨立空間、配額、快照；換儲存廠牌只換驅動</span></div>`,{d:2.9})}</div></div></div>`}},
+
+{g:'二、三條掛載路',t:'路三：Pod 內的程式自己連儲存',io:['容器裡的用戶端開連線','封包交給主機轉送','出口與來源位址由主機決定'],f:'出口＝路由表；來源位址＝是否做位址轉換',
+ get src(){return `對叢集外的連線把來源改成節點位址：${L('Calico：設定對外位址轉換',U.calico)}。位址：${SRC}。`},
+ render(){return `<div class="row g20 as">${base({cfg:{opener:'pod',dest:'vip',nat:true},pk:'自己的連線'})}<div class="col g10" style="width:300px">
+  ${K.card('什麼情況是這條路','物件儲存（S3）的用戶端、在容器裡自己跑的檔案系統用戶端、任何直接對儲存位址開連線的程式。',{d:1.5})}
+  ${K.card('兩個會出錯的地方',`<ol style="margin:0 0 0 18px;padding:0"><li>目的地不在儲存網段又沒有靜態路由 → 落到預設路由，從前端離開。</li><li>叢集網路沒有替這段連線改來源位址 → 儲存看到 Pod 位址 ${mono(P.pod.ip)}，不放行也回不來。</li></ol>`,{d:1.9})}</div></div>`}},
+
+{g:'三、親手試',t:'探索：路徑模擬器',io:['誰開連線、連到哪、有沒有改位址','套用前面三步的規則','出口、來源位址、放不放行'],f:'出口 = 路由表(目的地)；來源 = 開連線的一方與位址轉換；放行 = 來源在名單內',
+ get src(){return `規則整理自前三步；模擬的位址：${SRC}。實際的叢集網路外掛各有細節，以實機為準。`},
+ render(){const n=N();return `<div class="grp a" data-d=".2"><span class="glab">探索：切換條件，看封包怎麼走</span>
+  <div class="ctrl"><span class="small b" style="color:#4a525c">誰開連線</span>${K.seg('op',[['host','主機 kernel（掛載的目錄）'],['pod','Pod 內的程式']],n.opener)}<span class="small b" style="color:#4a525c">目的地</span>${K.seg('de',[['vip','儲存網段內'],['obj','別的網段']],'vip')}</div>
+  <div class="ctrl" style="margin-top:8px">${K.check('nat','叢集網路替對外連線改來源位址',true)}${K.check('n2','Pod 有儲存網段的第二網卡',false)}${K.check('sr','主機加靜態路由（別的網段改走儲存埠）',false)}</div>
+  <div class="row g20 as" style="margin-top:12px"><div id="pv" class="noanim"></div><div class="col g10" style="width:330px"><div id="po" class="noanim"></div><div class="small" id="pm" style="line-height:1.7;color:#3e454e;min-height:88px"></div></div></div></div>`},
+ init(r){X(r,(g,st)=>{const cfg={opener:st.op,dest:st.de,nat:g('nat'),nic2:g('n2'),sroute:g('sr')},x=C.path(cfg);
+  out(r,'pv',base({cfg,pk:cfg.opener==='host'?'讀寫檔案':'自己的連線'}));out(r,'po',outcome(x).replace(/class="row g10"/,'class="col g10"'));
+  const msg=x.ok?(x.src===P.pod2.ip?'Pod 用自己的第二網卡直接接在儲存網段，來源就是它自己的位址；這要靠多網卡外掛與位址配發，Network Operator 就是做這件事。':'封包從儲存埠離開，來源是節點的儲存位址，儲存放行。')
+   :x.egress!=='st'?'目的地不在儲存網段，路由表把它送到前端；儲存的匯出規則不認前端位址。加一條靜態路由，或把儲存服務位址放在儲存網段。'
+   :'出口對了，但來源還是 Pod 位址：儲存不認得，也回不來。打開位址轉換，或給 Pod 一張儲存網段的第二網卡。';
+  $('#pm',r).innerHTML=(x.ok?'<span class="chip ok">通</span> ':'<span class="chip bad">不通</span> ')+msg;
+  say(`目的地 <b>${x.ip}</b> → 路由 <b>${x.route.dst}</b> → 出口 <b>${P[x.egress].label}</b>；來源 <b>${x.src}</b> ${x.allowed?'在':'不在'}放行名單 ${C.EXPORT.allow[0]}`)})}},
+
+{g:'三、親手試',t:'探索：權限有兩道關卡',io:['來源位址、使用者編號、群組','先過匯出規則，再比對檔案權限','能不能掛、能不能讀寫'],f:'第一關：來源位址在名單內；第二關：使用者／群組對得上檔案的權限',
+ get src(){return `檔案擁有者與權限位元：${SRC}。root 被降權（root squash）為 NFS 伺服器常見的預設行為；實際名稱與預設值依儲存廠牌而定。`},
+ render(){const f=C.FILE;return `<div class="grp a" data-d=".2" style="width:960px"><span class="glab">探索：換一個身分，看兩道關卡的結果</span>
+  <div class="ctrl"><span class="small b" style="color:#4a525c">容器以誰的身分執行</span>${K.seg('who',[['2001:3000','擁有者 2001'],['5000:3000','同群組的同事 5000'],['6000:4000','別的專案 6000'],['0:0','root 0']],'2001:3000')}${K.check('sq','儲存端把 root 降成一般訪客',true)}${K.check('ipok','來源位址在放行名單內',true)}</div>
+  <div class="row g20 as" style="margin-top:12px">
+   <div class="col g10" style="width:300px">${K.card('資料目錄（示範設定）',`<div class="kv"><b>擁有者</b><span class="mono">${f.uid}</span><b>群組</b><span class="mono">${f.gid}</span><b>權限</b><span class="mono">${f.mode}</span><b>意思</b><span>擁有者可讀寫、同群組可讀、其他人不行</span></div>`)}</div>
+   <div class="col g10" style="width:600px"><div id="g1" class="noanim"></div><div class="small" id="gm" style="line-height:1.7;color:#3e454e;min-height:44px"></div></div></div></div>`},
+ init(r){X(r,(g,st)=>{const [uid,gid]=st.who.split(':').map(Number),ip=g('ipok'),p=C.perm({uid,gid,squash:g('sq')});const cl={owner:'擁有者',group:'同群組',other:'其他人',root:'root（不受限）'}[p.cls];
+  out(r,'g1',`<div class="row g10">${K.stat('第一關：匯出規則',ip?'通過':'擋下',{cls:ip?'ok-t':'bad-t',w:180,sub:'看來源位址'})}${K.stat('儲存端看到的使用者',p.eu,{w:190,sub:ip?cl:'—'})}${K.stat('第二關：讀',ip&&p.read?'可以':'不行',{cls:ip&&p.read?'ok-t':'bad-t',w:100})}${K.stat('寫',ip&&p.write?'可以':'不行',{cls:ip&&p.write?'ok-t':'bad-t',w:100})}</div>`);
+  $('#gm',r).innerHTML=!ip?'第一關沒過，連掛都掛不上，第二關不會發生。':uid===0&&g('sq')?'容器以 root 執行，但儲存端把它當成訪客 65534，反而什麼都做不了。':uid===0?'沒有降權時，容器裡的 root 就是儲存上的 root，所有專案的資料都碰得到。':p.cls==='owner'?'使用者編號與檔案擁有者相同，可讀可寫。':p.cls==='group'?'使用者不同，但群組對得上，只能讀。':'使用者與群組都對不上，讀寫都不行。';
+  say(`來源位址 ${ip?'在':'不在'}名單 → 使用者 ${uid}${p.eu!==uid?' 被降成 '+p.eu:''}，群組 ${uid===0&&g('sq')?65534:gid} → 身分類別 <b>${cl}</b> → 權限 ${C.FILE.mode}：讀 <b>${p.read?'可':'否'}</b>、寫 <b>${p.write?'可':'否'}</b>`)})}},
+
+{g:'四、速度與前提',t:'TCP、RDMA、GPUDirect Storage：資料少經過幾站',io:['同一段資料','換三種傳輸方式','看經過哪些站、哪些站要 CPU 搬'],f:'站數愈少、CPU 經手愈少 → 愈快、愈省 CPU',
+ get src(){return `<span class="chip mute" style="font-size:11px;padding:1px 7px">示意</span> 站的劃分為簡化示意，不是精確的複製次數。GDS 讓儲存與 GPU 記憶體直接交換資料、不經 CPU 的中繼緩衝：${L('NVIDIA GPU Operator：GPUDirect RDMA 與 GPUDirect Storage',U.gpuop)}；RDMA 掛載參數見 ${L('NVIDIA GDS：VAST NFSoRDMA',U.gdsVast)}。`},
+ render(){return `<div class="grp a" data-d=".2" style="width:1000px"><span class="glab">探索：切換傳輸方式</span>
+  <div class="ctrl">${K.seg('tm',[['tcp','NFS over TCP'],['rdma','NFS over RDMA'],['gds','GPUDirect Storage']],'tcp')}${K.legend([['rgba(196,140,40,.35)','CPU 要動手搬資料的站'],['#f7f8fa','資料直接通過']],0)}</div>
+  <div id="tf" class="noanim" style="margin-top:14px"></div><div class="row g10 noanim" id="ts" style="margin-top:12px"></div>
+  <div class="small" id="tmsg" style="margin-top:8px;line-height:1.7;color:#3e454e;min-height:44px"></div></div>`},
+ init(r){X(r,(g,st)=>{const m=C.TRANS[st.tm];out(r,'tf',K.flow(m.st.map((s,i)=>({t:s,c:m.cpu.includes(i)?col.c:null})),{nw:128,aw:26,d:0,step:0}));
+  out(r,'ts',K.stat('經過的站',m.st.length,{w:150})+K.stat('CPU 經手的站',m.cpu.length,{w:150,cls:m.cpu.length?'amb-t':'ok-t'})+K.stat('掛載時要加',st.tm==='tcp'?'（預設）':'proto=rdma',{w:200})+K.stat('主機還要有',st.tm==='tcp'?'—':st.tm==='rdma'?'網卡的 RDMA 驅動':'RDMA 驅動＋nvidia-fs',{w:300}));
+  $('#tmsg',r).innerHTML={tcp:'到處都能跑：只要位址通就能掛。代價是每一段都要 CPU 處理封包與搬資料。',rdma:'網卡直接把資料放進主機記憶體，跳過 kernel 的封包處理；需要支援 RDMA 的網卡、驅動，以及儲存端開啟 NFS over RDMA。',gds:'再省掉主機記憶體到 GPU 的那一搬：資料直接進 GPU 記憶體。前提是 RDMA 掛載已經能用，再加上 nvidia-fs 模組與支援的程式庫。'}[st.tm];
+  say(`${m.t}：${m.st.join(' → ')}　<b>${m.st.length}</b> 站，其中 CPU 經手 <b>${m.cpu.length}</b> 站（示意）`)})}},
+
+{g:'四、速度與前提',t:'哪些用途才需要 Network Operator',io:['七種用途','逐項看要備齊什麼','只有「Pod 自己要握有網卡資源」才需要'],f:'需要 Network Operator ⇔ Pod 要第二網卡，或 Pod 要 RDMA 裝置',
+ get src(){return `網卡驅動可由 Network Operator 管理或直接裝在主機：${L('GPU Operator：GPUDirect RDMA 與 GPUDirect Storage',U.gpuop)}；Network Operator 管的元件（驅動、RDMA 共享裝置外掛、SR-IOV、Multus、位址配發）：${L('Network Operator v26.7.0',U.netop)}；StorageClass 以 RDMA 掛載的範例：${L('VAST：Using Storage Classes',U.vastSc)}。${W('GDS 在 Pod 內是否另需 RDMA 裝置資源，公開文件未寫明，需實測。')}`},
+ render(){const h=[{t:'用途',w:290},{t:'主機網卡 RDMA 驅動',w:130},{t:'儲存端開 RDMA',w:110},{t:'nvidia-fs',w:90},{t:'Pod 第二網卡',w:110},{t:'Pod 的 RDMA 裝置',w:130},{t:'需要 Network Operator？',w:170}];
+  return `<div class="col g10">${K.tbl(h,C.NEEDS.map(n=>[n.t,n.ofed,n.srdma,n.nvfs,n.nic2,n.rdev==='p'?{h:'p',r:'公開文件沒有寫明 GDS 的 Pod 是否要另外申請 RDMA 裝置；GPU Operator 的 GDS 驗證只檢查節點上的 nvidia_fs 模組。需實測。'}:n.rdev,{h:C.needsNO(n)?'<span class="chip acc">需要</span>':n.rdev==='p'?'<span class="chip amb">待實測</span>':'<span class="chip ok">不需要</span>'}]),{step:.18})}
+  <div class="row g10">${K.card('',`主機網卡驅動在 DGX OS 已內建；一般節點可由 Network Operator 代裝，也可自行安裝——兩者擇一。`,{d:1.8,w:470,cls:'small'})}${K.card('',`「需要」指 Network Operator 或等效的手動設定（多網卡外掛、位址配發、RDMA 裝置外掛）。`,{d:2,w:470,cls:'small'})}</div></div>`}},
+
+{g:'五、收尾',t:'比較：掛載的目錄 vs Pod 自己連線',io:['兩種範例','同樣的目的地，逐項對照','差別只在「誰開連線」帶來的後果'],f:'',
+ get src(){return `各列由 core.js 的路徑規則算出；位址：${SRC}。`},
+ render(){const a=C.path({opener:'host',dest:'vip'}),b=C.path({opener:'pod',dest:'vip',nat:true}),b0=C.path({opener:'pod',dest:'vip',nat:false});
+  return `<div class="col g10">${K.cmp([['誰開連線','主機 kernel 的 NFS 用戶端','容器裡的程式'],['出口怎麼選','主機路由表','主機路由表'],['目的地在儲存網段時的出口',P[a.egress].label,P[b.egress].label],['儲存看到的來源',a.src+'（節點）',b.src+'（節點，經位址轉換）'],['沒有位址轉換時的來源',a.src,b0.src+'（Pod 位址，不放行）'],['用 RDMA 的前提','主機有驅動、儲存端開啟、掛載加參數','Pod 要拿到 RDMA 裝置'],['需要 Network Operator','否','要第二網卡或 RDMA 裝置時才要']],{la:'A｜掛載進來的目錄（hostPath、CSI）',lb:'B｜Pod 自己連線',w1:330})}
+  ${K.card('','兩種範例用的是同一張路由表；掛載的目錄多了一個好處：連線由主機發出，來源位址天生就是節點的儲存位址。',{d:1.6,cls:'small'})}</div>`}},
+
+{g:'五、收尾',t:'全貌與驗收：三句話、四個指令',io:['前面所有規則','放回同一張圖','知道怎麼在實機上確認'],f:'',
+ get src(){return `指令為 Linux 的一般工具；位址：${SRC}。完整出處見「關於這份筆記」。`},
+ render(){const n=N();return `<div class="row g20 as">${base({cfg:{opener:n.opener,dest:'vip',nat:true},pk:n.opener==='host'?'讀寫檔案':'自己的連線'})}<div class="col g10" style="width:330px">
+  ${K.card('三句話',`<ol style="margin:0 0 0 18px;padding:0"><li>掛載進來的目錄（hostPath、CSI／PVC）由主機 kernel 連儲存，出口由主機路由表決定。</li><li>儲存放不放行看來源位址，讀寫看使用者與群組。</li><li>只有 Pod 自己要握有第二網卡或 RDMA 裝置時，才需要 Network Operator。</li></ol>`,{d:1.5})}
+  ${K.card('在節點上確認',`<div class="mono small" style="line-height:1.9">ip route get ${C.DEST.vip.ip}<br>nfsstat -m　<span class="muted"># 看 proto 與本機位址</span><br>ss -tn | grep ${C.DEST.vip.ip}</div>`,{d:1.9})}
+  ${K.card('在 Pod 裡確認',`<div class="mono small" style="line-height:1.9">ip addr　<span class="muted"># 有沒有第二網卡</span><br>ibv_devices　<span class="muted"># 有沒有 RDMA 裝置</span></div>`,{d:2.2})}</div></div>`}},
+];
+/*STEPS-END*/
+/* ---------- 每一步的說明（抽屜與閱讀模式共用）；順序對應 STEPS ---------- */
+const NOTES=(()=>{const st=C.NODE.st,fe=C.NODE.fe,pod=C.NODE.pod,vip=C.DEST.vip.ip,al=C.EXPORT.allow[0];
+ const a=C.path({opener:'host',dest:'vip'}),b0=C.path({opener:'pod',dest:'vip',nat:false}),o=C.path({opener:'host',dest:'obj'}),os=C.path({opener:'host',dest:'obj',sroute:true});
+ return [
+{key:[`一台 DGX 對外有兩個出口：前端 bond0（${fe.ip}）與儲存埠（${st.ip}）。`,`儲存系統在儲存網段（${st.cidr}），服務位址 ${vip}；示範設定下它只放行 ${al} 來的用戶端。`,'所以整件事的關鍵是：封包從哪個出口離開。這不是在容器裡設定的，是主機決定的。'],
+ ask:[['容器裡有沒有辦法指定「我要走儲存埠」？','一般沒有。容器只看得到自己的虛擬網卡；出口由主機的路由表決定。'],['為什麼儲存只放行儲存網段？','避免前端網路上的任何機器都能掛載資料，也避免大流量擠到前端。']],
+ mis:['「Pod 預設走前端」——不一定。要看是誰開連線、目的地在哪個網段。']},
+{key:['範例 A：應用程式只是讀檔案；把讀取變成網路請求的是主機 kernel 的 NFS 用戶端。','範例 B：應用程式自己開連線，封包先進主機，由主機轉送出去。','兩種情況最後都經過主機的路由表。差別在來源位址：A 天生是節點位址，B 要靠叢集網路改寫。'],
+ ask:[['範例 A 裡，儲存看到的來源位址是什麼？',`${a.src}，節點在儲存埠上的位址。`],['範例 B 如果沒有改來源位址，儲存看到什麼？',`${b0.src}，Pod 的位址；不在放行名單裡。`]],
+ mis:['「容器用主機的網路」——只有掛載的目錄是這樣（因為做事的是主機）；容器自己的連線走的是 Pod 網路再轉送。']},
+{key:['路由表每一條是「目的地範圍 → 出口」。封包的目的地可能同時符合好幾條，選範圍最小（/ 後數字最大）的那一條。',`${vip} 同時符合 ${st.cidr} 與預設路由 0.0.0.0/0；/24 比 /0 精確，所以走儲存埠。`,`邊界：目的地換成別的網段（${C.DEST.obj.ip}）時只剩預設路由相符，出口變成前端。補一條靜態路由（${C.STATIC.dst} 經 ${C.STATIC.via}）才會回到儲存埠。`],
+ ask:[['不加靜態路由時，別的網段的儲存從哪裡出去？',`${C.NODE[o.egress].label}，來源 ${o.src}。`],['加了之後呢？',`${C.NODE[os.egress].label}，來源 ${os.src}。`]],
+ mis:['「兩張網卡都通，系統會自動挑快的」——不會。只看路由表，不看速度。']},
+{key:['管理員先在每台主機把儲存掛到一個目錄，Pod 用 hostPath 把那個目錄映射進容器。','讀寫時發封包的是主機 kernel，所以出口是儲存埠。','適合先把資料路徑與權限跑通；缺的是管理面：每個專案自己的空間、配額、快照。'],
+ ask:[['這條路需要在叢集裡裝任何儲存外掛嗎？','不需要，只用到 Kubernetes 內建的 hostPath。'],['新增一台節點時要做什麼？','在那台也掛一次，否則排到那台的 Pod 會看到空目錄。']],
+ mis:['「hostPath 是本機磁碟」——它只是主機上的一個路徑；那個路徑本身可以是遠端掛載點。']},
+{key:['PVC 是「我要一塊多大的空間」的申請單；CSI 是儲存廠商提供的外掛，負責向儲存開空間，並在 Pod 所在的節點上執行掛載。','掛載由 CSI 的節點元件以主機網路在主機上做，所以連到儲存的仍是主機，出口與路一相同。','多出來的是自動化與隔離：每個專案獨立空間、配額與快照；換儲存廠牌只要換驅動與空間種類的設定。'],
+ ask:[['路一和路二，資料走的網路路徑有差別嗎？','沒有。差別在誰執行掛載，以及管理功能。'],['要用 RDMA 掛載時，在哪裡設定？','在空間種類（StorageClass）的掛載參數加 proto=rdma 與 port=20049；前提是主機有 RDMA 驅動、儲存端已開啟。']],
+ mis:['「CSI 會自動選最快的網卡」——不會，它只是下掛載指令；走哪張網卡仍由主機路由決定。']},
+{key:['容器裡的程式直接對儲存開連線：物件儲存用戶端、在容器裡自己跑的檔案系統用戶端等。','封包進到主機後，一樣由路由表選出口；離開叢集時，叢集網路通常把來源改成節點位址。','兩個常見的失敗：目的地不在儲存網段（落到預設路由走前端）；沒有改來源位址（儲存看到 Pod 位址）。'],
+ ask:[['為什麼儲存不認 Pod 的位址？',`Pod 位址（${pod.cidr}）只在叢集裡有意義，儲存既不在放行名單裡放它，也不知道怎麼把回應送回去。`],['給 Pod 一張儲存網段的第二網卡會怎樣？',`Pod 用自己的位址（例如 ${C.NODE.pod2.ip}）直接出現在儲存網段，不經過位址轉換。`]],
+ mis:['「Pod 自己連線一定走前端」——目的地在儲存網段且有位址轉換時，仍是從儲存埠離開。']},
+{key:['把前三步的規則合起來：出口看路由表，來源位址看誰開連線與有沒有位址轉換，放不放行看來源在不在名單。','「主機 kernel」這一欄不受位址轉換與第二網卡影響——因為封包本來就是主機發的。','邊界：Pod 自己連線、關掉位址轉換、又沒有第二網卡時，出口對了也不通。'],
+ ask:[['哪一組設定會讓來源變成 Pod 的第二網卡位址？','Pod 內的程式、目的地在儲存網段、勾選第二網卡。'],['目的地在別的網段時，第二網卡有用嗎？','沒有。第二網卡只接在儲存網段，別的網段仍要靠路由。']],
+ mis:['「不通就是防火牆擋住」——先看出口與來源位址；多數情況是路由或位址轉換的問題。']},
+{key:['第一關在儲存端：匯出規則只看來源位址，決定能不能掛。','第二關在檔案層：儲存端拿到的是使用者編號與群組編號（數字），和檔案的擁有者、群組、權限位元比對。',`邊界：容器以 root 執行時，儲存端通常把它降成訪客（65534），結果比一般使用者權限還小。`],
+ ask:[['同事的使用者編號不同、群組相同，能做什麼？',`權限 ${C.FILE.mode} 下，同群組只能讀。`],['為什麼建議所有節點與儲存共用同一套帳號目錄？','比對的是數字。同一個人在不同地方編號不同，就會被當成別人。']],
+ mis:['「容器裡是 root 就什麼都能做」——對遠端儲存正好相反。']},
+{key:['TCP：到處都能跑，但每一段都要 CPU 處理。','RDMA：網卡直接把資料放進記憶體，跳過 kernel 的封包處理；要 RDMA 網卡與驅動、儲存端支援、掛載時加參數。','GPUDirect Storage：資料直接進 GPU 記憶體；要先有 RDMA 掛載，再加 nvidia-fs 模組。本頁的「站」是簡化示意。'],
+ ask:[['三種方式裡，哪一種不需要動到主機的驅動？','TCP。'],['GDS 省掉的是哪一段？','主機記憶體到 GPU 記憶體的那一次搬運。']],
+ mis:['「有 RDMA 網卡就自動變快」——不加掛載參數、儲存端沒開，就還是 TCP。']},
+{key:['用掛載目錄讀寫資料（TCP 或 RDMA），做事的是主機；主機有驅動就夠，不需要 Network Operator。','Pod 自己要握有第二網卡或 RDMA 裝置時才需要：多節點訓練的 Pod 之間走 RoCE、Pod 要以自己的位址出現在儲存網段。','⚠ GPUDirect Storage 在 Pod 內是否另需 RDMA 裝置，公開文件沒有寫明，要實測。'],
+ ask:[['DGX 上要 RDMA 掛載，一定要裝 Network Operator 嗎？','不一定。DGX OS 已有網卡驅動；GPU Operator 的文件也允許使用主機上已裝好的驅動。'],['什麼時候非裝不可？','要讓 Pod 申請 RDMA 裝置或多一張網卡，而且希望由 Kubernetes 統一管理時。']],
+ mis:['「沒有 Network Operator，儲存流量就走前端」——掛載的目錄不受影響；這句話只對 Pod 自己用 RDMA 的情境成立。']},
+{key:['兩種範例用同一張路由表；目的地在儲存網段時，出口相同。','差別在來源位址與 RDMA 的前提：掛載的目錄天生是節點位址、用主機的驅動；Pod 自己連線要靠位址轉換或第二網卡，RDMA 要 Pod 拿到裝置。'],
+ ask:[['哪幾列兩邊一樣？','出口怎麼選、目的地在儲存網段時的出口。']],mis:[]},
+{key:['掛載的目錄由主機連儲存；出口看主機路由表。','儲存放行看來源位址；讀寫看使用者與群組。','Network Operator 是給「Pod 自己握有網卡資源」的用途。實機上用四個指令確認。'],
+ ask:[['nfsstat -m 要看哪兩個欄位？','proto（tcp 或 rdma）與 clientaddr（本機用哪個位址連出去）。']],mis:[]}]})();
+const notesHTML=i=>{const n=NOTES[i];const w=t=>esc(t).replace(/⚠/g,'<span class="warn">⚠</span>');return `<div class="nk">重點</div><ul>${n.key.map(k=>`<li>${w(k)}</li>`).join('')}</ul>${n.ask.length?`<div class="nk">問問自己</div><ul class="qa">${n.ask.map(a=>`<li><details><summary>${esc(a[0])}</summary><div class="ans">→ ${esc(a[1])}</div></details></li>`).join('')}</ul>`:''}${n.mis.length?`<div class="nk">常見誤解</div><ul>${n.mis.map(m=>`<li>${esc(m)}</li>`).join('')}</ul>`:''}`};
+const aboutHTML=()=>`<h3>主線</h3><p>容器讀寫共享儲存時，封包從主機的哪個出口離開，取決於「誰開連線」與主機的路由表，不取決於容器。</p>
+<h3>範例</h3><table><tr><th>範例</th><th>內容</th><th>用途</th></tr><tr><td>A</td><td>掛載進來的目錄（hostPath、CSI／PVC）</td><td>主線：主機 kernel 代為連線</td></tr><tr><td>B</td><td>Pod 內的程式自己連線</td><td>對照：出口相同，來源位址與 RDMA 前提不同</td></tr></table>
+<h3>本筆記 vs 真實</h3><table><tr><th>項目</th><th>本筆記</th><th>真實</th></tr><tr><td>位址、網段、介面名稱</td><td>示範設定</td><td>依各環境的規劃</td></tr><tr><td>位址轉換</td><td>一個開關</td><td>依叢集網路外掛而定，可能只對特定介面或範圍生效</td></tr><tr><td>匯出規則</td><td>一個放行網段</td><td>各家儲存有自己的規則物件與租戶設定</td></tr><tr><td>傳輸的「站」（步驟 ${sn('TCP')}）</td><td>示意</td><td>實際的複製與卸載依驅動與硬體而定</td></tr></table>
+<h3>數值來源總覽</h3><table><tr><th>類別</th><th>步驟</th></tr><tr><td>示範配置（示範設定）</td><td>所有位址、網段、使用者與群組編號</td></tr><tr><td>依規則計算（core.js）</td><td>${sn('出口怎麼選')}（最長相符）、${sn('探索：路徑')}（出口與來源）、${sn('探索：權限')}（權限位元）、${sn('比較')}</td></tr><tr><td>示意</td><td>${sn('TCP')}（站的劃分）</td></tr><tr><td>公開文件</td><td>${sn('路二')}（CSI 在主機掛載）、${sn('路三')}（位址轉換）、${sn('哪些用途')}（各用途的前提）</td></tr></table>
+<h3>需要在實機確認的地方（⚠）</h3><ul><li>GPUDirect Storage 在 Pod 內是否需要另外申請 RDMA 裝置資源。</li><li>所用叢集網路外掛的位址轉換範圍，以及它對多網卡節點的行為。</li><li>所選 CSI 驅動的 RDMA 掛載參數與版本相容表。</li></ul>
+<h3>來源</h3><ul><li>${esc(SRC)}</li><li>${L('NetApp 知識庫：Trident 節點元件一律使用主機網路',U.tridentKb)}、${L('Trident Pod 安全設定',U.tridentSec)}</li><li>${L('VAST CSI Driver 概觀',U.vastCsi)}、${L('VAST：Using Storage Classes（mountOptions）',U.vastSc)}</li><li>${L('NVIDIA GPU Operator：GPUDirect RDMA 與 GPUDirect Storage',U.gpuop)}</li><li>${L('NVIDIA Network Operator v26.7.0',U.netop)}</li><li>${L('Calico：設定對外位址轉換',U.calico)}</li><li>${L('NVIDIA GDS：VAST NFSoRDMA 與多路徑',U.gdsVast)}、${L('ONTAP：NFS over RDMA 的網卡設定',U.ontapRdma)}</li></ul><div class="small muted">查詢日期：2026-12-10。</div>`;
+
+/* ---------- 框架 ---------- */
+const stage=$('#stage'),readout=$('#readout');
+function buildStepper(){const gs=[];STEPS.forEach((s,i)=>{let g=gs[gs.length-1];if(!g||g.n!==s.g){g={n:s.g,it:[]};gs.push(g)}g.it.push(i)});
+  $('#stepper').innerHTML=gs.map(g=>`<div class="sg"><span class="gl">${g.n}</span><div class="bs">${g.it.map(i=>`<button class="sb" data-i="${i}" title="${esc(STEPS[i].t)}">${i+1}</button>`).join('')}</div></div>`).join('');
+  $('#stepper').style.display='flex';$('#stepper').style.gap='18px';$$('.sb').forEach(b=>b.onclick=()=>{b.blur();go(+b.dataset.i)})}
+function fit(sc){const c=$('.content',sc),fb=$('.fitbox',sc);if(!c)return;c.style.transform='none';const cw=c.offsetWidth,ch=c.offsetHeight,cs=getComputedStyle(sc);
+  const aw=sc.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),ah=sc.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
+  const z=Math.max(.35,Math.min(1.25,aw/cw,ah/ch));c.style.transform=`scale(${z})`;fb.style.width=cw*z+'px';fb.style.height=ch*z+'px'}
+function render(dir){const st=STEPS[S.step];stops.splice(0).forEach(f=>f());readout.classList.remove('on');
+  $$('.scene',stage).forEach(o=>{$$('[id]',o).forEach(e=>e.removeAttribute('id'));o.classList.add(dir<0?'exit-right':'exit-left');setTimeout(()=>o.remove(),620*S.spd)});
+  $('#sn').textContent='步驟 '+(S.step+1)+' / '+STEPS.length;$('#st').textContent=st.t;
+  $('#iobar').innerHTML=`<div class="iob"><div class="c i"><span class="lab">輸入</span><span class="v">${st.io[0]}</span></div><div class="c f">${st.io[1]}</div><div class="c o"><span class="lab">輸出</span><span class="v">${st.io[2]}</span></div></div>`;$('#sf').innerHTML=st.f;$('#sf').style.display=st.f?'':'none';
+  $$('.sb').forEach((b,i)=>{b.classList.toggle('on',i===S.step);b.classList.toggle('done',i<S.step)});
+  
+  const sc=document.createElement('div');sc.className='scene '+(dir===0?'':dir<0?'from-left':'from-right');sc.style.setProperty('--k',dir<0?.45:1);
+  sc.innerHTML=`<div class="fitbox"><div class="content">${st.render()}<div class="src">出處：${st.src}</div></div></div>`;stage.insertBefore(sc,$('#drawer'));
+  $('#dtitle').textContent='步驟 '+(S.step+1)+'　說明';$('#dbody').innerHTML=notesHTML(S.step);
+  $$('[data-d]',sc).forEach(e=>e.style.setProperty('--d',e.dataset.d+'s'));if(st.init)st.init(sc);fit(sc);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>sc.classList.remove('from-left','from-right')));
+  S.busy=true;setTimeout(()=>S.busy=false,dir===0?0:520*S.spd)}
+function go(i){if(S.busy||i<0||i>=STEPS.length||i===S.step)return;const d=i>S.step?1:-1;S.step=i;render(d)}
+
+document.addEventListener('keydown',e=>{if(S.mode==='read')return;const t=e.target,rng=t&&t.tagName==='INPUT'&&t.type==='range';
+  if(e.key==='ArrowRight'||e.key==='PageDown'){if(rng&&e.key==='ArrowRight')return;e.preventDefault();go(S.step+1)}
+  else if(e.key==='ArrowLeft'||e.key==='PageUp'){if(rng&&e.key==='ArrowLeft')return;e.preventDefault();go(S.step-1)}
+  else if(e.key==='r'||e.key==='R'){render(0)}
+  else if((e.key===' '||e.key==='Enter')&&t&&(t.tagName==='BUTTON'))e.preventDefault()});
+document.addEventListener('click',e=>{const b=e.composedPath().find(n=>n.tagName==='BUTTON'||(n.tagName==='INPUT'&&n.type==='checkbox'));if(b&&b.blur)setTimeout(()=>b.blur(),0)});
+stage.addEventListener('mouseover',e=>{if(e.composedPath().some(n=>n.id==='drawer'))return;const el=e.composedPath().find(n=>n.dataset&&n.dataset.r);$$('.hl',stage).forEach(x=>x.classList.remove('hl'));if(el){readout.innerHTML=el.dataset.r;readout.classList.add('on');if(!(el instanceof SVGElement))el.classList.add('hl')}});
+function setEx(ex){S.ex=ex;$$('#exseg button').forEach(x=>x.classList.toggle('on',x.dataset.ex===ex));if(S.mode==='read')renderReading();else render(0)}
+$$('#exseg button').forEach(b=>b.onclick=()=>{b.blur();if(b.dataset.ex!==S.ex)setEx(b.dataset.ex)});
+const setSpd=v=>{S.spd=1/v;document.documentElement.style.setProperty('--spd',S.spd)};
+$('#tgShape').onchange=e=>document.body.classList.toggle('noshape',!e.target.checked);
+$('#tgWarn').onchange=e=>document.body.classList.toggle('nowarn',!e.target.checked);
+window.addEventListener('resize',()=>{const sc=$$('.scene',stage).pop();if(sc)fit(sc)});
+document.querySelector('header').addEventListener('mouseover',e=>{const el=e.composedPath().find(n=>n.dataset&&n.dataset.r);if(el){readout.innerHTML=el.dataset.r;readout.classList.add('on')}else readout.classList.remove('on')});
+$('#drawerBtn').onclick=()=>{document.body.classList.toggle('drawer');$('#drawerBtn').textContent=document.body.classList.contains('drawer')?'說明 ◂':'說明 ▸'};
+$('#drawerClose').onclick=()=>{document.body.classList.remove('drawer');$('#drawerBtn').textContent='說明 ▸'};
+$('#aboutBtn').onclick=()=>{$('#abody').innerHTML=aboutHTML();document.body.classList.add('about')};$('#aboutClose').onclick=()=>document.body.classList.remove('about');
+$('#about').addEventListener('click',e=>{if(e.target.id==='about')document.body.classList.remove('about')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){document.body.classList.remove('about','drawer');$('#drawerBtn').textContent='說明 ▸'}});
+function fitFig(fig){const c=$('.content',fig);c.style.transform='none';const cw=c.offsetWidth,ch=c.offsetHeight,aw=fig.clientWidth,z=Math.min(1,aw/cw);c.style.transform=`scale(${z})`;fig.style.height=ch*z+14+'px'}
+function renderReading(){const R=$('#reading');stops.splice(0).forEach(f=>f());R.innerHTML=STEPS.map((st,i)=>`<div class="rsec" id="r${i+1}"><div class="rg">${esc(st.g)}</div><h2><span class="sn" style="color:var(--acc);font-size:13px;margin-right:10px">步驟 ${i+1}</span>${esc(st.t)}</h2>
+   <div class="row ac g14" style="flex-wrap:wrap;margin-bottom:4px"><div class="iob"><div class="c i"><span class="lab">輸入</span><span class="v">${st.io[0]}</span></div><div class="c f">${st.io[1]}</div><div class="c o"><span class="lab">輸出</span><span class="v">${st.io[2]}</span></div></div>${st.f?`<span class="sf">${st.f}</span>`:''}</div>
+   <div class="rfig"><div class="content">${st.render()}<div class="src">出處：${st.src}</div></div></div><div class="notes">${notesHTML(i)}</div></div>`).join('')+`<div class="rsec" id="rabout"><h2>關於這份筆記</h2><div class="notes">${aboutHTML()}</div></div>`;
+  $$('.rsec',R).forEach((sec,i)=>{if(i<STEPS.length){const fig=$('.rfig',sec);$$('[data-d]',fig).forEach(e=>e.style.setProperty('--d','0s'));if(STEPS[i].init)STEPS[i].init(fig);fitFig(fig)}});readout.classList.remove('on')}
+function setMode(m){S.mode=m;document.body.classList.toggle('reading',m==='read');document.body.classList.remove('drawer');$('#drawerBtn').textContent='說明 ▸';$$('#modeseg button').forEach(b=>b.classList.toggle('on',b.dataset.mode===m));
+  if(m==='read'){renderReading();location.hash='reading';const sec=$('#r'+(S.step+1));if(sec){const R=$('#reading');R.scrollTop=sec.offsetTop-R.offsetTop}}else{$('#reading').innerHTML='';if(location.hash==='#reading')history.replaceState(null,'',location.pathname);render(0)}}
+$$('#modeseg button').forEach(b=>b.onclick=()=>{b.blur();if(b.dataset.mode!==S.mode)setMode(b.dataset.mode)});
+$('#reading').addEventListener('scroll',()=>{const R=$('#reading'),secs=$$('.rsec',R);let best=0;secs.forEach((sec,i)=>{if(i<STEPS.length&&sec.offsetTop-R.offsetTop<=R.scrollTop+R.clientHeight*.35)best=i});S.step=best;$$('.sb').forEach((b,i)=>{b.classList.toggle('on',i===S.step);b.classList.toggle('done',i<S.step)})});
+$('#reading').addEventListener('mouseover',e=>{const el=e.composedPath().find(n=>n.dataset&&n.dataset.r);if(el){readout.innerHTML=el.dataset.r;readout.classList.add('on')}else readout.classList.remove('on')});
+window.addEventListener('resize',()=>{if(S.mode==='read')$$('.rfig').forEach(fitFig)});
+let sp=1;
+S.mode='guide';buildStepper();$$('#exseg button')[0].classList.add('on');setSpd(sp);if(location.hash==='#reading')setMode('read');else render(0);
+window.addEventListener('hashchange',()=>{const want=location.hash==='#reading'?'read':'guide';if(want!==S.mode)setMode(want)});
+</script>
+</body>
+</html>

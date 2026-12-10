@@ -1,39 +1,128 @@
-<!doctype html>
-<html lang="zh-Hant">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="AIDMS 1.0 與 2.0 功能比較表。">
-<title>AIDMS 1.0 與 2.0 功能比較</title>
-<style>
-:root{color-scheme:light;--ink:#152b38;--muted:#526b77;--line:#dbe6e9;--accent:#087e83;--pale:#eaf7f6;--paper:#fff;--bg:#f3f7f8}
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.78 system-ui,-apple-system,"Noto Sans TC","Microsoft JhengHei",sans-serif}
-a{color:#076b74;text-underline-offset:3px}a:hover{color:#044b52}a:focus-visible{outline:3px solid #e9a436;outline-offset:3px}
-.hero{background:linear-gradient(135deg,#103c4b,#087e83);color:white;padding:64px max(24px,calc((100vw - 1160px)/2)) 58px}
-.eyebrow{font-size:13px;letter-spacing:.16em;text-transform:uppercase;font-weight:800;color:#aee7e3;margin:0 0 12px}.hero h1{font-size:clamp(34px,5vw,60px);line-height:1.16;letter-spacing:-.035em;margin:0 0 20px}.hero p{max-width:790px;margin:0;color:#e0f3f2;font-size:18px;line-height:1.7}.meta{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}.meta span{font-size:12px;font-weight:700;border:1px solid #8acac8;border-radius:99px;padding:4px 10px;color:#e5f8f7}
-.layout{max-width:1280px;margin:0 auto;padding:30px 24px 80px}
-main{min-width:0;padding:12px 28px 40px;background:var(--paper);border:1px solid var(--line);border-radius:16px;box-shadow:0 14px 35px #113e4b0b}section{scroll-margin-top:24px}h2{font-size:clamp(23px,2.7vw,31px);line-height:1.3;margin:48px 0 17px;padding-bottom:11px;border-bottom:2px solid var(--line)}h3{font-size:20px;line-height:1.4;margin:30px 0 10px}p{margin:12px 0}strong{font-weight:760}.note{margin:20px 0;padding:14px 19px;border-left:4px solid var(--accent);border-radius:0 9px 9px 0;background:var(--pale)}.note p{margin:0}.table-wrap{overflow-x:auto;margin:20px 0 28px;border:1px solid var(--line);border-radius:12px}table{border-collapse:collapse;table-layout:fixed;width:100%;min-width:920px;font-size:14px;line-height:1.62}th{background:#eaf3f4;color:#174855;text-align:left;font-weight:800}th,td{padding:13px 15px;vertical-align:top;border-bottom:1px solid var(--line)}th:nth-child(1),td:nth-child(1){width:27.27%;white-space:nowrap}th:nth-child(2),td:nth-child(2){width:36.36%}th:nth-child(3),td:nth-child(3){width:36.37%}tr:last-child td{border-bottom:0}tbody tr:nth-child(even){background:#f8fbfb}td:first-child{font-weight:700}ul,ol{padding-left:25px}li{margin:8px 0}code{padding:1px 5px;background:#eef3f4;border-radius:4px;font-size:.9em}.footer{margin-top:30px;padding-top:20px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
-@media(max-width:1050px){.layout{padding:16px 12px 50px}main{padding:8px 20px 30px}.hero{padding:43px 24px}}
-@media print{@page{size:A4 landscape;margin:12mm}body{background:white}.hero{color:var(--ink);background:white;padding:0 0 14px}.hero p,.eyebrow,.meta span{color:var(--ink)}.layout{padding:0}main{border:0;box-shadow:none;padding:0}.table-wrap{overflow:visible}table{min-width:0;font-size:11px}th,td{padding:6px}a{color:inherit}}
-</style>
-</head>
-<body>
-<header class="hero"><p class="eyebrow">AIDMS · VERSION COMPARISON</p><h1>AIDMS 1.0 與 2.0 功能比較</h1><p>產品功能與系統架構對照</p><div class="meta"><span>資料整理：2026/09/23</span></div></header>
-<div class="layout"><main><div class="table-wrap"><table><thead><tr><th scope="col">比較項目</th><th scope="col">AIDMS 1.0</th><th scope="col">AIDMS 2.0</th></tr></thead><tbody><tr><td>作業系統</td><td>Ubuntu 20.04</td><td>Ubuntu 24.04</td></tr><tr><td>系統架構</td><td>單機 Docker 架構</td><td>Kubernetes 架構，可同時管理多台主機與多個節點</td></tr><tr><td>資源與工作管理</td><td>以單台主機的資源與工作環境為主</td><td>以 Project 配置多台主機的資源；建立 Job 時可指定執行節點</td></tr><tr><td>Project 與使用者</td><td>支援 Project 與 User／角色管理</td><td>支援 Project 與 User／角色管理</td></tr><tr><td>Job 類型</td><td>提供 Instance Job、CV Job</td><td>提供 Instance Job、LLM Job；CV Job <strong>預計於 2026/11 版本加入</strong></td></tr><tr><td>電腦視覺（CV）功能</td><td>透過 CV Job 提供完整的 CV 訓練流程</td><td><strong>預計於 2026/11 版本加入</strong>參照 1.0 的 CV 功能；初期功能尚未完全齊備，但可執行完整訓練流程</td></tr><tr><td>LLM 推論</td><td>可透過 Instance Job 啟動 LLM 服務，但無參數設定介面</td><td>透過 LLM Job 提供簡易的視覺化操作流程，讓使用者快速建立所需的 LLM 服務並設定相關參數；目前支援 vLLM 推論引擎</td></tr><tr><td>應用情境部署</td><td>可透過 Instance Job 執行自訂工作</td><td>支援一鍵式情境部署，涵蓋 RAG、LLM 與 MCP 等應用情境，協助使用者快速建立所需服務</td></tr><tr><td>AIDMS Backend API 調閱</td><td>不支援</td><td>支援</td></tr><tr><td>資安合規</td><td>僅支援 HTTP 傳輸</td><td>支援 HTTPS 加密傳輸，提供傳輸層加密、資料完整性保護（防篡改）與伺服器身分驗證</td></tr><tr><td>監控儀表板</td><td>僅提供 Netdata API</td><td>整合 Grafana 與 Netdata 儀表板</td></tr><tr><td>GPU 資源調配</td><td>使用 NVIDIA MPS</td><td>使用 NVIDIA MPS</td></tr><tr><td>NVIDIA GPU Operator</td><td>不支援</td><td><strong>預計於 2026/11 版本支援</strong></td></tr><tr><td>後續規劃</td><td><strong>不再維護</strong></td><td><strong>後續發展主力</strong></td></tr></tbody></table></div>
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AIDMS 1.0 與 2.0 功能比較</title><style>body{margin:0;background:#f4f7fb;color:#172033;font-family:Segoe UI,Microsoft JhengHei,sans-serif;line-height:1.85}main{max-width:1180px;margin:30px auto;padding:32px;background:white;border-radius:18px}h1,h2{line-height:1.4}h2{margin-top:2.2em;border-bottom:1px solid #dde4ef;padding-bottom:10px}a{color:#1756b9}table{width:100%;border-collapse:collapse;font-size:.9rem;display:block;overflow-x:auto}td,th{border:1px solid #dce3ee;padding:8px 10px;text-align:left;vertical-align:top}th{background:#eef4fc;white-space:nowrap}tr td:first-child{font-weight:600}pre{overflow:auto;background:#eef3fa;padding:20px;border-radius:10px}code{background:#eef3fa;padding:1px 5px;border-radius:4px;font-size:.92em}pre code{background:none;padding:0}blockquote{margin:14px 0;padding:10px 16px;border-left:4px solid #9fb8f5;background:#f3f7ff;border-radius:0 8px 8px 0}nav{font-size:.9rem}.meta{color:#64748b;font-size:.88rem;margin:-6px 0 18px}.flt{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:14px 0 8px;font-size:.88rem}.flt .lbl{color:#64748b;margin-right:2px}.flt button{font:inherit;font-size:.82rem;padding:4px 10px;border:1px solid #cfd8e6;border-radius:999px;background:#fff;color:#334155;cursor:pointer}.flt button.on{background:#172033;color:#fff;border-color:#172033}.flt .cnt{color:#64748b;margin-left:auto}tr.sec td{background:#f6f8fc}tr.hide{display:none}@media(max-width:700px){main{margin:0;padding:20px;border-radius:0}}</style></head><body><main><nav><a href="../../../index.html">知識庫首頁</a> · <a href="research.md">Markdown 原文</a> · <a href="version-comparison.html"><b>導覽頁</b></a></nav><h1>AIDMS 1.0 與 2.0 功能比較</h1><p class="meta">建立 2026-09-23・更新 2026-12-11・查證 2026-12-11・狀態 draft</p>
+<blockquote>
+<p>閱讀方式：<a href="version-comparison.html">導覽頁：同一件事，兩個版本各怎麼做</a>（8 步，可勾選需求看哪個版本適用）。</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>比較項目</th>
+<th>AIDMS 1.0</th>
+<th>AIDMS 2.0</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>作業系統</td>
+<td>Ubuntu 20.04</td>
+<td>Ubuntu 24.04</td>
+</tr>
+<tr>
+<td>系統架構</td>
+<td>單機 Docker 架構</td>
+<td>Kubernetes 架構，可同時管理多台主機與多個節點</td>
+</tr>
+<tr>
+<td>資源與工作管理</td>
+<td>以單台主機的資源與工作環境為主</td>
+<td>以 Project 配置多台主機的資源；建立 Job 時可指定執行節點</td>
+</tr>
+<tr>
+<td>Project 與使用者</td>
+<td>支援 Project 與 User／角色管理</td>
+<td>支援 Project 與 User／角色管理</td>
+</tr>
+<tr>
+<td>Job 類型</td>
+<td>提供 Instance Job、CV Job</td>
+<td>提供 Instance Job、LLM Job；CV Job <strong>預計於 2026/11 版本加入</strong></td>
+</tr>
+<tr>
+<td>電腦視覺（CV）功能</td>
+<td>透過 CV Job 提供完整的 CV 訓練流程</td>
+<td><strong>預計於 2026/11 版本加入</strong>參照 1.0 的 CV 功能；初期功能尚未完全齊備，但可執行完整訓練流程</td>
+</tr>
+<tr>
+<td>LLM 推論</td>
+<td>可透過 Instance Job 啟動 LLM 服務，但無參數設定介面</td>
+<td>透過 LLM Job 提供簡易的視覺化操作流程，讓使用者快速建立所需的 LLM 服務並設定相關參數；目前支援 vLLM 推論引擎</td>
+</tr>
+<tr>
+<td>應用情境部署</td>
+<td>可透過 Instance Job 執行自訂工作</td>
+<td>支援一鍵式情境部署，涵蓋 RAG、LLM 與 MCP 等應用情境，協助使用者快速建立所需服務</td>
+</tr>
+<tr>
+<td>AIDMS Backend API 調閱</td>
+<td>不支援</td>
+<td>支援</td>
+</tr>
+<tr>
+<td>資安合規</td>
+<td>僅支援 HTTP 傳輸</td>
+<td>支援 HTTPS 加密傳輸，提供傳輸層加密、資料完整性保護（防篡改）與伺服器身分驗證</td>
+</tr>
+<tr>
+<td>監控儀表板</td>
+<td>僅提供 Netdata API</td>
+<td>整合 Grafana 與 Netdata 儀表板</td>
+</tr>
+<tr>
+<td>GPU 資源調配</td>
+<td>使用 NVIDIA MPS</td>
+<td>使用 NVIDIA MPS</td>
+</tr>
+<tr>
+<td>NVIDIA GPU Operator</td>
+<td>不支援</td>
+<td>已納入（依 v2.2.3-rc.1 軟體功能規格；2026-09 時標示為預計 2026/11 支援）</td>
+</tr>
+<tr>
+<td>後續規劃</td>
+<td><strong>不再維護</strong></td>
+<td><strong>後續發展主力</strong></td>
+</tr>
+</tbody>
+</table>
 <p>註：表中標示「預計於 2026/11 版本」的項目為規劃功能，與目前已提供的功能分開列示。內容依產品方於 2026-09-23 提供的資訊整理。</p>
-<section id="section-1"><h2>Job 用詞說明</h2>
-<ul><li><strong>Instance Job：</strong>提供使用者可操作的運算環境，供 AI 開發、測試或執行自訂工作使用；1.0 與 2.0 均可透過 Instance Job 啟動 LLM 服務。</li><li><strong>CV Job：</strong>執行電腦視覺模型的訓練工作。1.0 已提供相關流程；2.0 預計於 2026/11 版本加入。</li><li><strong>LLM Job：</strong>執行大型語言模型的推論服務。2.0 目前以 vLLM 作為支援的推論引擎。</li></ul>
-</section>
-<section id="section-2"><h2>版本演進與使用情境</h2>
+<p>2026-12-11 核對：GPU Operator 一列已依 v2.2.3-rc.1 的軟體功能規格更新；CV Job 與電腦視覺訓練功能沒有新的資訊，維持「預計於 2026/11 版本」的原文，<strong>是否已釋出未確認</strong>。</p>
+<h2>Job 用詞說明</h2>
+<ul>
+<li><strong>Instance Job：</strong>提供使用者可操作的運算環境，供 AI 開發、測試或執行自訂工作使用；1.0 與 2.0 均可透過 Instance Job 啟動 LLM 服務。</li>
+<li><strong>CV Job：</strong>執行電腦視覺模型的訓練工作。1.0 已提供相關流程；2.0 預計於 2026/11 版本加入。</li>
+<li><strong>LLM Job：</strong>執行大型語言模型的推論服務。2.0 目前以 vLLM 作為支援的推論引擎。</li>
+</ul>
+<h2>版本演進與使用情境</h2>
 <h3>從單機環境擴展到多主機管理</h3>
 <p>AIDMS 1.0 以單台 Ubuntu 20.04 主機上的 Docker 環境為基礎。AIDMS 2.0 改採 Ubuntu 24.04 與 Kubernetes，可集中管理多台主機的資源，並在 Project 中配置資源。建立 Job 時，使用者可指定執行節點。兩個版本都有 Project 與 User／角色管理。</p>
 <h3>從 CV 訓練延伸到 LLM 服務</h3>
 <p>1.0 已提供 Instance Job 與 CV Job，適合以電腦視覺模型開發、訓練為主的使用情境；也可透過 Instance Job 啟動 LLM 服務，但無參數設定介面。2.0 目前提供 Instance Job 與 LLM Job；使用者可透過簡易的視覺化操作流程快速建立 LLM 服務、設定相關參數，並以 vLLM 執行推論。2.0 的 CV Job 與相關 CV 功能預計於 2026/11 版本加入；初期功能尚未完全齊備，但可執行完整訓練流程。</p>
 <h3>API 與 GPU 管理能力</h3>
-<p>2.0 增加 AIDMS Backend API 調閱功能；1.0 不提供此功能。兩個版本目前皆以 NVIDIA MPS 進行 GPU 資源調配。NVIDIA GPU Operator 為 2.0 預計於 2026/11 版本加入的能力，1.0 不支援。</p>
+<p>2.0 增加 AIDMS Backend API 調閱功能；1.0 不提供此功能。兩個版本目前皆以 NVIDIA MPS 進行 GPU 資源調配。NVIDIA GPU Operator 在 2.0 已納入（v2.2.3-rc.1 規格），1.0 不支援。</p>
 <h3>適用情境</h3>
 <p>若主要需求是在單台主機上進行電腦視覺模型開發與訓練，1.0 的 Instance Job 與 CV Job 已提供相應流程。若需要集中管理多台主機、依 Project 配置資源，或透過專用的 LLM Job 管理推論服務，2.0 的多節點架構較符合需求。若使用情境同時依賴 CV Job，應以 2026/11 版本實際提供的功能範圍評估導入時程。</p>
-<p>產品後續將以 2.0 為發展主力；1.0 不再維護。</p>
-</section></main></div>
-</body>
-</html>
+<p>產品後續將以 2.0 為發展主力；1.0 不再維護。</p></main><script>(function(){
+document.querySelectorAll('table').forEach(function(t){
+  var ths=[].map.call(t.querySelectorAll('thead th'),function(x){return x.textContent.trim()});
+  var ia=ths.findIndex(function(x){return x.indexOf('優勢')>-1});
+  var necCols=[];ths.forEach(function(x,k){if(x.indexOf('必要性')>-1)necCols.push({i:k,label:x,state:{}});});
+  if(ia<0||!necCols.length)return;
+  var rows=[].slice.call(t.querySelectorAll('tbody tr'));
+  rows.forEach(function(r){var c=r.children;if(c.length&&[].slice.call(c,1).every(function(x){return !x.textContent.trim()}))r.classList.add('sec');});
+  var adv=['Run:ai','AIDMS','相當','皆無'],nec=['高','中','低'];var sa={};
+  var bar=document.createElement('div');bar.className='flt';
+  function grp(label,items,state){var l=document.createElement('span');l.className='lbl';l.textContent=label;bar.appendChild(l);
+    items.forEach(function(v){var b=document.createElement('button');b.textContent=v;b.onclick=function(){state[v]=!state[v];b.classList.toggle('on',!!state[v]);run();};bar.appendChild(b);});
+    var sp=document.createElement('span');sp.style.width='10px';bar.appendChild(sp);}
+  grp('優勢：',adv,sa);necCols.forEach(function(c){grp(c.label+'：',nec,c.state);});
+  var cnt=document.createElement('span');cnt.className='cnt';bar.appendChild(cnt);
+  function run(){var A=adv.filter(function(v){return sa[v]}),any=A.length>0,shown=0,total=0,lastSec=null,secHas=false;
+    var N=necCols.map(function(c){var sel=nec.filter(function(v){return c.state[v]});if(sel.length)any=true;return sel;});
+    rows.forEach(function(r){if(r.classList.contains('sec')){if(lastSec)lastSec.classList.toggle('hide',!secHas);lastSec=r;secHas=false;return;}
+      total++;var ta=r.children[ia].textContent;
+      var ok=!A.length||A.some(function(v){return ta.indexOf(v)>-1});
+      necCols.forEach(function(c,k){if(!ok||!N[k].length)return;var tn=(r.children[c.i]||{textContent:''}).textContent.trim();ok=N[k].some(function(v){return tn.charAt(0)===v});});
+      r.classList.toggle('hide',!ok);if(ok){shown++;secHas=true;}});
+    if(lastSec)lastSec.classList.toggle('hide',!secHas);
+    cnt.textContent=any?('顯示 '+shown+' / '+total+' 列'):(total+' 列');}
+  t.parentNode.insertBefore(bar,t);run();
+});})();</script></body></html>

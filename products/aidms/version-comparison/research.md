@@ -1,13 +1,15 @@
 ---
 title: AIDMS 1.0 與 2.0 功能比較
 created: 2026-09-23
-updated: 2026-09-23
-verified: null
+updated: 2026-12-11
+verified: 2026-12-11
 status: draft
 tags: [aidms, product-evolution, version-comparison]
 ---
 
 # AIDMS 1.0 與 2.0 功能比較
+
+> 閱讀方式：[導覽頁：同一件事，兩個版本各怎麼做](version-comparison.html)（8 步，可勾選需求看哪個版本適用）。
 
 | 比較項目 | AIDMS 1.0 | AIDMS 2.0 |
 | --- | --- | --- |
@@ -23,10 +25,12 @@ tags: [aidms, product-evolution, version-comparison]
 | 資安合規 | 僅支援 HTTP 傳輸 | 支援 HTTPS 加密傳輸，提供傳輸層加密、資料完整性保護（防篡改）與伺服器身分驗證 |
 | 監控儀表板 | 僅提供 Netdata API | 整合 Grafana 與 Netdata 儀表板 |
 | GPU 資源調配 | 使用 NVIDIA MPS | 使用 NVIDIA MPS |
-| NVIDIA GPU Operator | 不支援 | **預計於 2026/11 版本支援** |
+| NVIDIA GPU Operator | 不支援 | 已納入（依 v2.2.3-rc.1 軟體功能規格；2026-09 時標示為預計 2026/11 支援） |
 | 後續規劃 | **不再維護** | **後續發展主力** |
 
 註：表中標示「預計於 2026/11 版本」的項目為規劃功能，與目前已提供的功能分開列示。內容依產品方於 2026-09-23 提供的資訊整理。
+
+2026-12-11 核對：GPU Operator 一列已依 v2.2.3-rc.1 的軟體功能規格更新；CV Job 與電腦視覺訓練功能沒有新的資訊，維持「預計於 2026/11 版本」的原文，**是否已釋出未確認**。
 
 ## Job 用詞說明
 
@@ -46,7 +50,7 @@ AIDMS 1.0 以單台 Ubuntu 20.04 主機上的 Docker 環境為基礎。AIDMS 2.0
 
 ### API 與 GPU 管理能力
 
-2.0 增加 AIDMS Backend API 調閱功能；1.0 不提供此功能。兩個版本目前皆以 NVIDIA MPS 進行 GPU 資源調配。NVIDIA GPU Operator 為 2.0 預計於 2026/11 版本加入的能力，1.0 不支援。
+2.0 增加 AIDMS Backend API 調閱功能；1.0 不提供此功能。兩個版本目前皆以 NVIDIA MPS 進行 GPU 資源調配。NVIDIA GPU Operator 在 2.0 已納入（v2.2.3-rc.1 規格），1.0 不支援。
 
 ### 適用情境
 

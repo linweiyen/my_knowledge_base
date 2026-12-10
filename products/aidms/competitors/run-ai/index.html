@@ -1,5 +1,8 @@
-<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>開源 NVIDIA Run:ai 與 AIDMS 的取代策略：四個元件、Operator 依賴與差異化</title><style>body{margin:0;background:#f4f7fb;color:#172033;font-family:Segoe UI,Microsoft JhengHei,sans-serif;line-height:1.85}main{max-width:1180px;margin:30px auto;padding:32px;background:white;border-radius:18px}h1,h2{line-height:1.4}h2{margin-top:2.2em;border-bottom:1px solid #dde4ef;padding-bottom:10px}a{color:#1756b9}table{width:100%;border-collapse:collapse;font-size:.9rem;display:block;overflow-x:auto}td,th{border:1px solid #dce3ee;padding:8px 10px;text-align:left;vertical-align:top}th{background:#eef4fc;white-space:nowrap}tr td:first-child{white-space:nowrap;font-weight:600}pre{overflow:auto;background:#eef3fa;padding:20px;border-radius:10px}nav{font-size:.9rem}.meta{color:#64748b;font-size:.88rem;margin:-6px 0 18px}@media(max-width:700px){main{margin:0;padding:20px;border-radius:0}}.flt{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:14px 0 8px;font-size:.88rem}.flt .lbl{color:#64748b;margin-right:2px}.flt button{font:inherit;font-size:.82rem;padding:4px 10px;border:1px solid #cfd8e6;border-radius:999px;background:#fff;color:#334155;cursor:pointer}.flt button.on{background:#172033;color:#fff;border-color:#172033}.flt .cnt{color:#64748b;margin-left:auto}tr.sec td{background:#f6f8fc}tr.hide{display:none}</style></head><body><main><nav><a href="../../../../index.html">知識庫首頁</a> · <a href="research.md">Markdown 原文</a> · <a href="../../requirements/storage-access/index.html">共享儲存存取</a> · <a href="../../requirements/inference-deploy/index.html">一鍵部署推論服務</a></nav><h1>開源 NVIDIA Run:ai 與 AIDMS 的取代策略</h1><p class="meta">建立 2026-12-09・更新 2026-12-09・status: draft・verified: null</p>
-<p>待研究事項，2026-12-09 記錄。使用者已表明 AIDMS 的定位是<strong>取代 Run:ai</strong>（不是疊在其上）。本文整理開源事件、兩種取代做法、AIDMS 的差異化、Run:ai 與 NVIDIA 四個 Kubernetes Operator 的關係，以及由此推出的 AIDMS 安裝前提。未查證開源版與 SaaS 版的功能差距，也未實測；沒有作出採用決策。</p>
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>開源 NVIDIA Run:ai 與 AIDMS 的取代策略：四個元件、Operator 依賴與差異化</title><style>body{margin:0;background:#f4f7fb;color:#172033;font-family:Segoe UI,Microsoft JhengHei,sans-serif;line-height:1.85}main{max-width:1180px;margin:30px auto;padding:32px;background:white;border-radius:18px}h1,h2{line-height:1.4}h2{margin-top:2.2em;border-bottom:1px solid #dde4ef;padding-bottom:10px}a{color:#1756b9}table{width:100%;border-collapse:collapse;font-size:.9rem;display:block;overflow-x:auto}td,th{border:1px solid #dce3ee;padding:8px 10px;text-align:left;vertical-align:top}th{background:#eef4fc;white-space:nowrap}tr td:first-child{font-weight:600}pre{overflow:auto;background:#eef3fa;padding:20px;border-radius:10px}code{background:#eef3fa;padding:1px 5px;border-radius:4px;font-size:.92em}pre code{background:none;padding:0}blockquote{margin:14px 0;padding:10px 16px;border-left:4px solid #9fb8f5;background:#f3f7ff;border-radius:0 8px 8px 0}nav{font-size:.9rem}.meta{color:#64748b;font-size:.88rem;margin:-6px 0 18px}.flt{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:14px 0 8px;font-size:.88rem}.flt .lbl{color:#64748b;margin-right:2px}.flt button{font:inherit;font-size:.82rem;padding:4px 10px;border:1px solid #cfd8e6;border-radius:999px;background:#fff;color:#334155;cursor:pointer}.flt button.on{background:#172033;color:#fff;border-color:#172033}.flt .cnt{color:#64748b;margin-left:auto}tr.sec td{background:#f6f8fc}tr.hide{display:none}@media(max-width:700px){main{margin:0;padding:20px;border-radius:0}}</style></head><body><main><nav><a href="../../../../index.html">知識庫首頁</a> · <a href="research.md">Markdown 原文</a> · <a href="run-ai.html"><b>導覽頁</b></a></nav><h1>開源 NVIDIA Run:ai 與 AIDMS 的取代策略</h1><p class="meta">建立 2026-12-09・更新 2026-12-10・查證 2026-12-10・狀態 draft</p>
+<blockquote>
+<p>閱讀方式：<a href="run-ai.html">導覽頁：Run:ai 的配額與排程</a>（12 步，可調兩個專案的需求、配額與權重，看閒置、借用與回收怎麼發生）。</p>
+</blockquote>
+<p>待研究事項，2026-12-09 記錄。使用者已表明 AIDMS 的定位是<strong>取代 Run:ai</strong>（不是疊在其上）。本文整理開源事件、兩種取代做法、AIDMS 的差異化、Run:ai 與 NVIDIA 四個 Kubernetes Operator 的關係，以及由此推出的 AIDMS 安裝前提。2026-12-10 對照 NVIDIA 公開文件重新查證排程規則（第 8 節）與 Operator 關係，並依同日對儲存路徑的查證修正 Network Operator 的用途說明；開源版與商業版的功能差距仍未逐項查證，也未實測；沒有作出採用決策。</p>
 <h2>1. 事件：Run:ai 整個開源</h2>
 <ul>
 <li>NVIDIA 於 2026-10-13 宣布將完整的 Run:ai 平台開源，作為 DSX AI Factory 平台的基礎；不需付費訂閱，NGC 上有 Helm chart 可裝整套。</li>
@@ -317,8 +320,8 @@
 </tr>
 <tr>
 <td>儲存走儲存埠／RDMA</td>
-<td>依 Network Operator（支援矩陣列入）</td>
-<td>無：未整合 Network Operator</td>
+<td>NFS 類儲存卷由主機連線，走主機路由；Pod 自己要 RDMA 裝置時依 Network Operator</td>
+<td>NFS 類儲存卷同樣由主機連線（外部 NFS 掛載 JOB-07）；未整合 Network Operator</td>
 <td>Run:ai</td>
 <td>低（推論載入權重一次；GDS 訓練為中）</td>
 <td>高（資料吞吐、GDS）</td>
@@ -470,10 +473,10 @@
 <tr>
 <td>Network Operator</td>
 <td>RDMA／多節點時必要（25.10–26.1）</td>
-<td>無；<strong>應增加</strong>（2026-12-09 使用者指示）：Pod 用 BF3 儲存埠、RDMA、GDS 與多節點 NCCL 的前提</td>
+<td>無；<strong>應增加</strong>（2026-12-09 使用者指示）：Pod 之間走 RoCE 的多節點訓練、Pod 需要儲存或後端網段的第二網卡時的前提（NFS 類儲存卷由主機連線，不在此列；2026-12-10 修正）</td>
 <td>Run:ai</td>
 <td>低（推論）／中（訓練）</td>
-<td>高（多節點 NCCL、儲存 RDMA）</td>
+<td>高（多節點 NCCL）</td>
 </tr>
 <tr>
 <td>NIM Operator</td>
@@ -551,11 +554,22 @@
 <h2>6. 對 AIDMS 的推論</h2>
 <ul>
 <li><strong>排程在推論場景的權重（2026-12-09 討論）</strong>：推論服務長駐，不像訓練 Job 排隊釋放，gang／佇列／fairshare／搶佔對純推論客戶價值低，K8s 預設排程器＋專案配額即可。排程重新變重要的條件：同叢集混跑 fine-tune 與推論（優先權與搶佔）、模型多 GPU 少（scale-to-zero、依流量起停、fraction 塞小模型）、跨節點推論（gang scheduling）、長期開關造成 GPU 碎片（bin-packing）。因此內嵌開源元件的優先序調整為：推論自動擴縮與放置（fraction／MIG）→ 混跑時的優先權與搶佔 → 其他排程功能；不為純推論客戶整套搬 KAI。</li>
-<li>採做法二時，AIDMS 的安裝前提自動變成：<strong>GPU Operator（必要）＋ Network Operator（要 RDMA／GDS 時）＋ Prometheus</strong>；與儲存存取研究推出的清單一致。</li>
+<li>採做法二時，AIDMS 的安裝前提自動變成：<strong>GPU Operator（必要）＋ Network Operator（Pod 之間走 RoCE 或 Pod 需要第二網卡時）＋ Prometheus</strong>；與儲存存取研究推出的清單一致。</li>
 <li><strong>Operator 整合的方向（2026-12-09 使用者指示）</strong>：AIDMS 應增加 Network Operator 與 NIM Operator 的整合；GPU Operator 已內建；DPU Operator 不實作。</li>
 <li>NIM Operator：<strong>應增加</strong>（2026-12-09 使用者指示，取代先前「客戶指定時才裝」的保留意見）：設計成 image 類型之一，與自封裝 vLLM 並列。</li>
-<li><strong>DPU Operator（DPF）：不實作。</strong> 理由：AIDMS 用 BF3 只到 NIC 模式（儲存埠＋前端），由 Network Operator 解決；DPF 解的是多租戶零信任、CNI 資料平面卸載、儲存協定卸載等機房營運者的問題，客戶是自用企業、主機與租戶同一信任域；DPF 需多維運跑在 DPU 上的第二個 K8s 叢集與 BFB 韌體，v25.10 才 GA、K8s 相容 1.32–1.34，放大交付失敗面積。<strong>重新評估條件</strong>：客戶要求租戶級網路隔離到硬體（公有雲型、學研共享中心標案）、要把前端流量加密或防火牆卸載到卡上、或 NVIDIA 將 DPF 納入 DGX 標準交付。</li>
+<li><strong>DPU Operator（DPF）：不實作。</strong> 理由：AIDMS 用 BF3 只到 NIC 模式（儲存埠＋前端），由主機路由與（Pod 需要網卡資源時）Network Operator 處理；DPF 解的是多租戶零信任、CNI 資料平面卸載、儲存協定卸載等機房營運者的問題，客戶是自用企業、主機與租戶同一信任域；DPF 需多維運跑在 DPU 上的第二個 K8s 叢集與 BFB 韌體，v25.10 才 GA、K8s 相容 1.32–1.34，放大交付失敗面積。<strong>重新評估條件</strong>：客戶要求租戶級網路隔離到硬體（公有雲型、學研共享中心標案）、要把前端流量加密或防火牆卸載到卡上、或 NVIDIA 將 DPF 納入 DGX 標準交付。</li>
 <li>NVIDIA 在 K8s 上的其他元件與 AIDMS 的優先序：GPU Operator（已有）→ Network Operator → DCGM／GFD 接進儀表板 → 視需求 NIM Operator；DRA driver 列觀察（NVIDIA 已捐給 CNCF，支援 MPS 與 MIG 共享）；IMEX 只有機櫃級多節點 NVLink 需要，B300 單機不需要。</li>
+</ul>
+<h2>8. 排程與配額的規則（查證 2026-12-10）</h2>
+<p>依 NVIDIA Run:ai 文件（Concepts and Principles、How the Scheduler Works、Workload Priority and Preemption）：</p>
+<ul>
+<li><strong>保證配額（deserved quota）</strong>：每個專案在每個 node pool 有一組保證的 GPU／CPU／記憶體配額。排程器先滿足所有配額內的分配，才分配超額。</li>
+<li><strong>超額（over quota）</strong>：專案可以分到 node pool 裡未被使用的資源，分多少依超額權重；部門層級同理，超額先分給部門再分給其專案。超額只能給可中斷的工作使用。</li>
+<li><strong>公平份額（fairshare）</strong>＝保證配額＋分到的超額；低於公平份額的佇列可以向超過的佇列要回資源。</li>
+<li><strong>回收（reclaim）</strong>：跨專案、跨部門的中斷，依公平性而非工作優先權。低優先權的訓練可以從跑著高優先權可中斷工作的另一個專案收回它超額使用的資源。</li>
+<li><strong>優先權搶佔</strong>：工作優先權只在同一個專案的佇列內作用。</li>
+<li><strong>預設類別</strong>：Build（Workspaces）High、不可中斷；Train Low、可中斷；Deploy（推論）Very high、不可中斷。不可中斷的工作只能排在配額內，排進去後不會被中斷。</li>
+<li><strong>AIDMS v2.2.3 的對照</strong>：配額是上限，超出時無法建立（PRJ-07），不排隊、不借用。只跑推論時兩者結果相近；混跑可中斷的訓練或多團隊時，硬上限會出現閒置與不足並存。</li>
 </ul>
 <h2>7. 待查證與未解</h2>
 <ul>
@@ -574,6 +588,12 @@
 <li><a href="../../requirements/inference-deploy/research.md">AIDMS 的一鍵部署推論服務</a></li>
 <li><a href="../../architecture/gpu-sharing/aidms_mps_mig_full_report.html">AIDMS GPU Sharing Strategy（舊報告）</a></li>
 <li><a href="../backend-ai/backend_ai_vs_aidms_table.html">Backend.AI vs AIDMS（舊報告）</a></li>
+</ul>
+<h2>來源（查詢日期 2026-12-10）</h2>
+<ul>
+<li>NVIDIA：<a href="https://developer.nvidia.com/blog/nvidia-runai-is-now-open-source-as-part-of-nvidia-dsx-ai-factory-platform/">Run:ai Is Now Open Source as Part of NVIDIA DSX AI Factory Platform</a></li>
+<li>NVIDIA Run:ai 文件：<a href="https://run-ai-docs.nvidia.com/saas/platform-management/runai-scheduler/scheduling/concepts-and-principles">Concepts and Principles</a>、<a href="https://run-ai-docs.nvidia.com/self-hosted/platform-management/runai-scheduler/scheduling/how-the-scheduler-works">How the Scheduler Works</a>、<a href="https://run-ai-docs.nvidia.com/self-hosted/platform-management/runai-scheduler/scheduling/workload-priority-control">Workload Priority and Preemption</a>、<a href="https://docs.nvidia.com/run-ai/self-hosted/documentation/installation-and-configuration/support-matrix">Support Matrix</a>、<a href="https://run-ai-docs.nvidia.com/self-hosted/infrastructure-setup/advanced-setup/integrations">Integrations</a>、<a href="https://run-ai-docs.nvidia.com/self-hosted/workloads-in-nvidia-run-ai/using-inference/nvidia-run-ai-inference-overview">Inference Overview</a>、<a href="https://run-ai-docs.nvidia.com/self-hosted/workloads-in-nvidia-run-ai/using-inference/hugging-face-inference">Hugging Face Inference</a></li>
+<li>AIDMS v2.2.3-rc.1 軟體功能規格（2026-11-20，功能編號見比較表）</li>
 </ul></main><script>(function(){
 document.querySelectorAll('table').forEach(function(t){
   var ths=[].map.call(t.querySelectorAll('thead th'),function(x){return x.textContent.trim()});

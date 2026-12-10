@@ -143,6 +143,11 @@ body.reading #stage,body.reading #stephead,body.reading #stepper,body.reading #d
 body.reading .a{opacity:1;animation:none;transform:none}
 body.reading .a.draw{stroke-dashoffset:0}
 body.reading .scene{display:none}
+.noanim .a{opacity:1;animation:none;transform:none}.noanim .a.draw{stroke-dashoffset:0}
+.kv{display:grid;grid-template-columns:max-content 1fr;gap:3px 12px;font-size:13px}.kv b{color:#5f6771;font-weight:600}
+.tick{display:inline-flex;width:18px;height:18px;border-radius:50%;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;flex:none}
+.tick.y{background:rgb(38,128,120)}.tick.n{background:rgb(214,96,77)}.tick.p{background:rgb(196,140,40)}
+.ctrl .tog{font-size:13px}
 @media print{body{overflow:visible;height:auto}#reading{overflow:visible}header,#readout{display:none}.rsec{page-break-inside:avoid}}
 @media (max-height:760px){header{padding:5px 14px}#stephead{padding:5px 18px}#stephead .st{font-size:16px}.scene{padding-bottom:78px}#readout{min-height:46px}}
 </style>
@@ -165,6 +170,7 @@ body.reading .scene{display:none}
 <div id="readout"></div>
 <svg width="0" height="0" style="position:absolute"><defs>
   <marker id="arG" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9aa3ad"/></marker>
+  <marker id="arC" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker>
   <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#f1f3f5"/><line x1="0" y1="0" x2="0" y2="6" stroke="#c9d0d8" stroke-width="2"/></pattern>
 </defs></svg>
 <script>
@@ -184,11 +190,62 @@ const arrow=(l='',w=54,d=0)=>`<div class="col ac a fade" data-d="${d}" style="ga
 const col={a:'#3b6fb6',b:'rgb(38,128,120)',c:'rgb(196,140,40)',d:'#8a6bb0',mg:'#9aa3ad'};   // 類別色：每一種網路／類別一個，全頁一致
 const U={};                                                                                     // 公開文件的連結，給出處欄用
 const L=(t,u)=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
-const SRC='本筆記的示範配置（示範設計，依 ○○ 參考架構的典型做法；數值不對應任何實際環境）';
-const sn=t=>STEPS.findIndex(x=>x.t.startsWith(t))+1;   // 交叉引用用：sn('步驟標題開頭') → 步驟編號
-const N=()=>C.ITEMS[S.ex==='A'?0:1];                   // 目前範例的資料（core.js 提供 ITEMS[0]、ITEMS[1]）
+/* ---------- 共用畫圖（K：各導覽頁共用的小工具；不夠用再於步驟區自行補） ---------- */
+const A_=(d,cls='')=>`class="a ${cls}" data-d="${(+d).toFixed(2)}"`;
+const R_=r=>r?` data-r="${esc(r)}"`:'';
+const K={
+ tint(c,a){if(c[0]==='#'){const n=parseInt(c.slice(1),16);return `rgba(${n>>16},${n>>8&255},${n&255},${a})`}return c.replace('rgb(','rgba(').replace(')',`,${a})`)},
+ svg:(w,h,inner)=>`<svg width="${w}" height="${h}" style="flex:none">${inner}</svg>`,
+ box(x,y,w,h,t,s,o={}){const c=o.c||'#c3cbd5',f=o.f||(o.c?K.tint(o.c,.08):'#f7f8fa'),fs=o.fs||13;
+  return `<g style="transform-box:fill-box;transform-origin:center" ${A_(o.d??0,'pop')}${R_(o.r)}><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${o.rx??10}" fill="${f}" stroke="${c}" stroke-width="${o.sw||1.5}"${o.dash?' stroke-dasharray="5 4"':''}/>`+
+   (t?`<text x="${x+w/2}" y="${o.top?y+18:y+h/2+(s?-3:fs*.36)}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="${o.tc||'#262a30'}">${t}</text>`:'')+(s?`<text x="${x+w/2}" y="${o.top?y+34:y+h/2+14}" text-anchor="middle" font-size="11" fill="#7a828c">${s}</text>`:'')+`</g>`},
+ line(pts,o={}){const d=o.d??0,p='M'+pts.map(q=>q.join(',')).join(' L'),a=pts[0],b=pts[pts.length-1];
+  return `<path ${o.dash?A_(d,'fade'):A_(d,'draw')+' pathLength="1"'} d="${p}" fill="none" stroke="${o.c||'#9aa3ad'}" stroke-width="${o.w||2}"${o.dash?` stroke-dasharray="${o.dash}"`:''}${o.ar?' marker-end="url(#arC)"':''}${R_(o.r)}/>`+
+   (o.lab?K.text((a[0]+b[0])/2+(o.lx||0),(a[1]+b[1])/2-6+(o.ly||0),o.lab,{d:d+.2,fs:11,c:o.lc||'#59616b'}):'')},
+ text:(x,y,t,o={})=>`<text ${A_(o.d??0,'fade')} x="${x}" y="${y}" text-anchor="${o.an||'middle'}" font-size="${o.fs||12}" fill="${o.c||'#4a525c'}"${o.b?' font-weight="700"':''}${o.mono?' font-family="var(--mono)"':''}${R_(o.r)}>${t}</text>`,
+ dot(pts,o={}){const p='M'+pts.map(q=>q.join(',')).join(' L');return `<circle ${A_(o.d??0,'fade')} r="${o.rad||4.5}" fill="${o.c||col.a}"><animateMotion dur="${o.dur||2.4}s" repeatCount="indefinite" path="${p}"${o.begin?` begin="${o.begin}s"`:''}/></circle>`},
+ card:(t,h,o={})=>`<div class="card a ${o.cls||''}" data-d="${o.d??0}" style="${o.w?`width:${o.w}px;`:''}line-height:1.7;font-size:13px;${o.st||''}"${R_(o.r)}>${t?`<div class="ct">${t}</div>`:''}${h}</div>`,
+ stat:(l,v,o={})=>`<div class="stat a" data-d="${o.d??0}" style="${o.w?`min-width:${o.w}px;width:${o.w}px;`:''}${o.st||''}"${R_(o.r)}><span class="l">${l}</span><span class="big-n ${o.cls||''}"${o.id?` id="${o.id}"`:''}${String(v).length>9?' style="font-size:17px;line-height:1.35"':''}>${v}</span>${o.sub!==undefined?`<span class="small muted"${o.sid?` id="${o.sid}"`:''}>${o.sub}</span>`:''}</div>`,
+ chip:(t,cls='',r)=>`<span class="chip ${cls}"${R_(r)}>${t}</span>`,
+ yn:v=>v===true?'<span class="tick y">✓</span>':v===false?'<span class="tick n">✕</span>':v==='p'?'<span class="tick p">△</span>':v,
+ tbl(cols,rows,o={}){const d0=o.d??.2,st=o.step??.12;
+  return `<div class="tbl" style="grid-template-columns:${cols.map(c=>c.w?c.w+'px':'auto').join(' ')}">`+cols.map(c=>`<div class="th a fade" data-d="${d0}">${c.t}</div>`).join('')+
+   rows.map((r,i)=>r.map((cell,j)=>{const cc=(cell&&typeof cell==='object')?cell:{h:cell};return `<div class="a fade ${j===0&&!o.norh?'rh':''} ${cc.cls||''}" data-d="${(d0+st*(i+1)).toFixed(2)}"${cc.st?` style="${cc.st}"`:''}${R_(cc.r||(o.rr&&o.rr[i]))}>${K.yn(cc.h??'')}</div>`}).join('')).join('')+`</div>`},
+ cmp(rows,o={}){return `<div class="cmp" style="grid-template-columns:${o.w0||170}px ${o.w1||300}px ${o.w1||300}px ${o.w2||110}px">`+[o.h0||'項目',o.la||'範例 A',o.lb||'範例 B',o.h3||'A、B 一樣？'].map(t=>`<div class="th a fade" data-d=".2">${t}</div>`).join('')+
+   rows.map((r,i)=>{const same=r[3]??(String(r[1])===String(r[2])),d=(.3+i*.15).toFixed(2);return `<div class="rh a fade" data-d="${d}"${R_(r[4])}>${r[0]}</div><div class="a fade" data-d="${d}">${K.yn(r[1])}</div><div class="a fade" data-d="${d}">${K.yn(r[2])}</div><div class="a fade" data-d="${d}">${same===true?'<span class="chip ok">一樣</span>':same===false?'<span class="chip bad">不同</span>':same}</div>`}).join('')+`</div>`},
+ bars(items,o={}){const w=o.w||360,max=o.max||Math.max(...items.map(i=>i.v),1e-9),lw=o.lw||120;
+  return `<div class="col g6">`+items.map((it,i)=>`<div class="row ac g10 a fade" data-d="${((o.d??.2)+i*.12).toFixed(2)}"${R_(it.r)}><span class="small" style="width:${lw}px;text-align:right;color:#4a525c;flex:none">${it.l}</span><div style="width:${w}px;height:${o.h||18}px;background:#f1f3f5;border-radius:4px;overflow:hidden;flex:none"><div style="width:${Math.max(0,Math.min(1,it.v/max))*100}%;height:100%;background:${it.c||col.a};border-radius:4px"></div></div><span class="mono small b" style="min-width:${o.vw||80}px;white-space:nowrap">${it.t??(num(it.v)+(o.unit||''))}</span></div>`).join('')+`</div>`},
+ stack(segs,o={}){const w=o.w||520,h=o.h||34,tot=o.total||segs.reduce((s,x)=>s+x.v,0)||1;
+  return `<div class="a fade" data-d="${o.d??.2}" style="width:${w}px;height:${h}px;border-radius:6px;overflow:hidden;display:flex;background:#eef1f4;border:1px solid #d9dee4;flex:none">`+segs.map(sg=>`<div style="width:${Math.max(0,sg.v)/tot*100}%;height:100%;background:${sg.c};display:flex;align-items:center;justify-content:center;color:${sg.tc||'#fff'};font-size:11px;white-space:nowrap;overflow:hidden;border-right:1px solid #fff;flex:none"${R_(sg.r)}>${sg.l||''}</div>`).join('')+`</div>`},
+ slider:(id,l,min,max,step,v,u='')=>`<label>${l} <input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${v}"><span class="v" id="${id}v"></span>${u}</label>`,
+ seg:(name,items,sel)=>`<div class="seg" data-seg="${name}">${items.map(([v,t])=>`<button data-v="${v}"${String(v)===String(sel)?' class="on"':''}>${t}</button>`).join('')}</div>`,
+ presets:items=>items.map(([t,o])=>`<button class="btn sm" data-set="${esc(JSON.stringify(o))}">${t}</button>`).join(''),
+ check:(id,l,on)=>`<label class="tog"><input type="checkbox" id="${id}"${on?' checked':''}>${l}</label>`,
+ legend:(items,d=.2)=>`<div class="legend a fade" data-d="${d}">${items.map(([c,t])=>`<span><i style="background:${c}"></i>${t}</span>`).join('')}</div>`,
+ flow(nodes,o={}){const d0=o.d??.2,st=o.step??.35;return `<div class="row ac g6">`+nodes.map((n,i)=>(i?arrow(n.al||'',o.aw||46,d0+i*st-.15):'')+`<div class="node a pop" data-d="${(d0+i*st).toFixed(2)}" style="min-width:${o.nw||120}px;${n.c?`border-color:${n.c};background:${K.tint(n.c,.07)}`:''}"${R_(n.r)}><div class="nt">${n.t}</div>${n.s?`<div class="ns">${n.s}</div>`:''}</div>`).join('')+`</div>`},
+ lanes(actors,msgs,o={}){const lw=o.lw||170,gap=o.gap||34,top=58,W=actors.length*lw,H=top+msgs.length*gap+20,cx=i=>i*lw+lw/2,bw=o.bw||lw-30;
+  let s=actors.map((a,i)=>`<line class="a fade" data-d="${(.2+i*.1).toFixed(2)}" x1="${cx(i)}" y1="46" x2="${cx(i)}" y2="${H-6}" stroke="#d5dae0" stroke-width="1.2" stroke-dasharray="4 4"/>`+K.box(cx(i)-bw/2,6,bw,40,a.t,a.s,{c:a.c,d:.1+i*.1,fs:12.5,r:a.r})).join('');
+  msgs.forEach((m,k)=>{const y=top+k*gap+14,d=(o.d??.8)+k*(o.step??.45),x1=cx(m.f),x2=cx(m.t),c=m.c||'#59616b';
+   if(m.f===m.t){const tw=m.w||150;s+=`<g ${A_(d,'fade')}${R_(m.r)}><rect x="${x1-tw/2}" y="${y-13}" width="${tw}" height="22" rx="6" fill="${K.tint(c,.1)}" stroke="${c}" stroke-width="1"/><text x="${x1}" y="${y+2}" text-anchor="middle" font-size="11.5" fill="#262a30">${m.l}</text></g>`}
+   else{const dir=x2>x1?1:-1;s+=`<g${R_(m.r)}><path ${m.dash?A_(d,'fade'):A_(d,'draw')+' pathLength="1"'} d="M${x1+dir*4},${y} L${x2-dir*6},${y}" fill="none" stroke="${c}" stroke-width="1.8" marker-end="url(#arC)"${m.dash?' stroke-dasharray="5 4"':''}/><text ${A_(d+.15,'fade')} x="${(x1+x2)/2}" y="${y-5}" text-anchor="middle" font-size="11.5" fill="#262a30">${m.l}</text></g>`}});
+  return K.svg(W,H,s)},
+};
+/* 探索頁的綁定：X(r, (g, st)=>{…})。g('id') 讀滑桿／勾選的值，st.name 讀分段按鈕；out(r,'id',html) 寫回；say(html) 寫計算列 */
+const X=(r,up)=>{const st={};
+ const run=()=>{$$('input[type=range]',r).forEach(e=>{const v=$('#'+e.id+'v',r);if(v)v.textContent=e.value});up(g,st);if(r.classList.contains('scene'))fit(r);else if(r.classList.contains('rfig'))fitFig(r)};
+ const g=id=>{const e=$('#'+id,r);if(!e)return st[id];return e.type==='checkbox'?e.checked:(e.type==='range'||e.type==='number')?+e.value:e.value};
+ $$('[data-seg]',r).forEach(sg=>{const on=$('button.on',sg)||$('button',sg);on.classList.add('on');st[sg.dataset.seg]=on.dataset.v;$$('button',sg).forEach(b=>b.onclick=()=>{st[sg.dataset.seg]=b.dataset.v;$$('button',sg).forEach(x=>x.classList.toggle('on',x===b));run()})});
+ $$('input,select',r).forEach(e=>{e.oninput=e.onchange=run});
+ $$('button[data-set]',r).forEach(b=>b.onclick=()=>{const o=JSON.parse(b.dataset.set);for(const k in o){const e=$('#'+k,r);if(e){if(e.type==='checkbox')e.checked=!!o[k];else e.value=o[k]}else{st[k]=String(o[k]);const sg=$(`[data-seg="${k}"]`,r);if(sg)$$('button',sg).forEach(x=>x.classList.toggle('on',x.dataset.v===String(o[k])))}}run()});
+ run()};
+const out=(r,id,h)=>{const e=$('#'+id,r);if(e)e.innerHTML=h};
+const say=h=>{readout.innerHTML=h;readout.classList.add('on')};
+const EX=()=>S.ex==='A'?0:1;
 
-/* ---------- 共用畫圖（依主題自行加入） ---------- */
+const sn=t=>STEPS.findIndex(x=>x.t.startsWith(t))+1;   // 交叉引用用：sn('步驟標題開頭') → 步驟編號
+/*STEPS-BEGIN*/
+const SRC='本筆記的示範配置（示範設計，依 ○○ 參考架構的典型做法；數值不對應任何實際環境）';
+const N=()=>C.ITEMS[S.ex==='A'?0:1];                   // 目前範例的資料（core.js 提供 ITEMS[0]、ITEMS[1]）
 
 /* ---------- 步驟 ---------- */
 // 每一步：g 段落名、t 標題、io [輸入, 本步, 輸出]、f 一行公式、src 出處、render() 回傳 HTML、init(r) 綁定互動（可省略）
@@ -213,6 +270,7 @@ const STEPS=[
    readout.innerHTML=`結果 = f(${v}) = <b>${y}</b>`;readout.classList.add('on')};sl.oninput=up;$$('button[data-p]',r).forEach(b=>b.onclick=()=>{sl.value=b.dataset.p;up()});up()}},
 ];
 
+/*STEPS-END*/
 /*NOTES*/
 /* ---------- 框架 ---------- */
 const stage=$('#stage'),readout=$('#readout');

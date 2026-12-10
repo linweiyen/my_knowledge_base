@@ -1,0 +1,132 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AIDMS GPU 共享策略：MPS、MIG、時間切片與記憶體分數</title><style>body{margin:0;background:#f4f7fb;color:#172033;font-family:Segoe UI,Microsoft JhengHei,sans-serif;line-height:1.85}main{max-width:1180px;margin:30px auto;padding:32px;background:white;border-radius:18px}h1,h2{line-height:1.4}h2{margin-top:2.2em;border-bottom:1px solid #dde4ef;padding-bottom:10px}a{color:#1756b9}table{width:100%;border-collapse:collapse;font-size:.9rem;display:block;overflow-x:auto}td,th{border:1px solid #dce3ee;padding:8px 10px;text-align:left;vertical-align:top}th{background:#eef4fc;white-space:nowrap}tr td:first-child{font-weight:600}pre{overflow:auto;background:#eef3fa;padding:20px;border-radius:10px}code{background:#eef3fa;padding:1px 5px;border-radius:4px;font-size:.92em}pre code{background:none;padding:0}blockquote{margin:14px 0;padding:10px 16px;border-left:4px solid #9fb8f5;background:#f3f7ff;border-radius:0 8px 8px 0}nav{font-size:.9rem}.meta{color:#64748b;font-size:.88rem;margin:-6px 0 18px}.flt{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:14px 0 8px;font-size:.88rem}.flt .lbl{color:#64748b;margin-right:2px}.flt button{font:inherit;font-size:.82rem;padding:4px 10px;border:1px solid #cfd8e6;border-radius:999px;background:#fff;color:#334155;cursor:pointer}.flt button.on{background:#172033;color:#fff;border-color:#172033}.flt .cnt{color:#64748b;margin-left:auto}tr.sec td{background:#f6f8fc}tr.hide{display:none}@media(max-width:700px){main{margin:0;padding:20px;border-radius:0}}</style></head><body><main><nav><a href="../../../../index.html">知識庫首頁</a> · <a href="research.md">Markdown 原文</a> · <a href="gpu-sharing.html"><b>導覽頁</b></a> · <a href="aidms_mps_mig_full_report.html">原始報告</a></nav><h1>AIDMS GPU 共享策略：MPS、MIG、時間切片與記憶體分數</h1><p class="meta">建立 2026-12-10・更新 2026-12-10・查證 2026-12-10・狀態 research-note</p>
+<blockquote>
+<p>閱讀方式：<a href="gpu-sharing.html">導覽頁：GPU 共享</a>（11 步，可調各服務的記憶體需求與卡型，看塞不塞得下、有人超用時誰倒下）。原始報告：<a href="aidms_mps_mig_full_report.html">AIDMS GPU Sharing Strategy</a>（早期整理，保留原貌）。</p>
+</blockquote>
+<p>本檔於 2026-12-10 建立，把原始報告中的外部事實對照 NVIDIA 公開文件重新查證，並補上時間切片與記憶體分數兩種分法。原始報告關於 AIDMS 的產品判斷（Project 邊界、對外說法）照錄於第 4 節，屬內部判斷，不是外部事實。</p>
+<h2>1. 摘要</h2>
+<ul>
+<li>幾個小服務共用一張 GPU 有五種分法：整卡獨占、時間切片、MPS、記憶體分數、MIG。彈性與隔離只能偏一邊。</li>
+<li>MPS 讓多個行程同時使用同一張卡，可設記憶體上限與運算比例上限，但運算核心、頻寬、快取仍共用，嚴重錯誤會波及同一張卡上的所有用戶端。</li>
+<li>MIG 在硬體層把卡切成固定規格的小卡，記憶體與故障都隔開，但只有固定規格、改切法時卡上不能有工作。</li>
+<li>AIDMS 的做法：以 Project 為信任邊界，MPS 只在同一個 Project 內共享；跨邊界或要固定份額時用 MIG 或整卡。</li>
+</ul>
+<h2>2. 查證過的事實</h2>
+<table>
+<thead>
+<tr>
+<th>項目</th>
+<th>內容</th>
+<th>出處</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MIG 支援的卡與最多片數</td>
+<td>B300 288 GB、B200 180 GB、H100 80 GB：最多 7 片；RTX PRO 6000 Blackwell 96 GB：4 片；RTX PRO 5000 Blackwell 48 GB、RTX PRO 4500 Blackwell 32 GB：2 片</td>
+<td>MIG User Guide：Supported GPUs</td>
+</tr>
+<tr>
+<td>RTX PRO 6000 Blackwell 的規格</td>
+<td><code>1g.24gb</code>（4 片）、<code>2g.48gb</code>（2 片）、<code>4g.96gb</code>（1 片）；另有 <code>+gfx</code>、<code>+me</code> 等變體。沒有三份的規格</td>
+<td>MIG User Guide：Supported MIG Profiles</td>
+</tr>
+<tr>
+<td>B200 的規格</td>
+<td><code>1g.23gb</code>（7）、<code>1g.45gb</code>（4）、<code>2g.45gb</code>（3）、<code>3g.90gb</code>（2）、<code>4g.90gb</code>（1）、<code>7g.180gb</code>（1）</td>
+<td>同上</td>
+</tr>
+<tr>
+<td>H100 的規格</td>
+<td><code>1g.10gb</code>（7）、<code>1g.20gb</code>（4）、<code>2g.20gb</code>（3）、<code>3g.40gb</code>（2）、<code>4g.40gb</code>（1）、<code>7g.80gb</code>（1）</td>
+<td>同上</td>
+</tr>
+<tr>
+<td>MIG 模式的圖形支援</td>
+<td>MIG 模式下不支援圖形 API，RTX PRO Blackwell 的 <code>+gfx</code> 規格除外</td>
+<td>MIG User Guide：Deployment Considerations</td>
+</tr>
+<tr>
+<td>MPS 用戶端數</td>
+<td>運算能力 7.0 以上的卡每張最多 48 個用戶端（更早的世代 16 個）</td>
+<td>nvidia-cuda-mps-control 手冊</td>
+</tr>
+<tr>
+<td>MPS 的身分限制</td>
+<td>MPS 服務只接受與它相同 UID 的用戶端</td>
+<td>MPS：When to Use MPS</td>
+</tr>
+<tr>
+<td>MPS 的故障範圍</td>
+<td>一個用戶端的嚴重 GPU 錯誤會通報給同一組 GPU 上的所有用戶端，受影響的用戶端須自行結束；其他 GPU 上的用戶端不受影響</td>
+<td>同上</td>
+</tr>
+<tr>
+<td>MPS 的資源上限</td>
+<td><code>CUDA_MPS_PINNED_DEVICE_MEM_LIMIT</code> 限制用戶端可配置的 GPU 記憶體；<code>CUDA_MPS_ACTIVE_THREAD_PERCENTAGE</code> 限制可用的運算比例（上限，不是保留）</td>
+<td>MPS：環境變數</td>
+</tr>
+<tr>
+<td>時間切片</td>
+<td>把一張卡宣告成多個副本供容器共用；副本之間沒有記憶體與故障隔離，各行程拿到相等的時間</td>
+<td>GPU Operator：Time-Slicing GPUs in Kubernetes</td>
+</tr>
+<tr>
+<td>記憶體分數（Run:ai）</td>
+<td>記憶體分數有請求與上限：排程器依請求放置，上限由 CUDA 驅動在執行時強制</td>
+<td>NVIDIA Run:ai 開源公告（2026-10-13）</td>
+</tr>
+</tbody>
+</table>
+<p>原始報告中「Ampere 啟用 MIG 可能需要 GPU reset、Hopper 之後通常不需要」一段，本次未找到可直接引用的現行段落，維持原報告的說法並列為待確認。</p>
+<h2>3. 兩個常被混淆的點</h2>
+<ul>
+<li><strong>運算比例不是保留</strong>：MPS 的 active thread percentage 是「最多同時用幾成」的上限；兩個用戶端的比例加起來超過 100% 時仍共用運算核心。MIG 才是固定分配。</li>
+<li><strong>看得到不等於能合體</strong>：容器可以同時看到多個 MIG 切片，但 MIG 的設計目的是隔離；大模型需要跨卡平行時，用完整的卡，不用多個切片拼。</li>
+</ul>
+<h2>4. 對 AIDMS 的判斷（原始報告，內部判斷）</h2>
+<ul>
+<li>Project 是主要的資源與租戶邊界：一張卡同一時間只屬於一個 Project，MPS 服務不跨 Project。這擋住了跨租戶共用 MPS 服務、互搶記憶體與故障波及；Project 內的服務仍共用運算核心與頻寬。</li>
+<li>可以對外說：支援 LLM instance 層級的 vRAM 配額；MPS 共享適合 Project 內多個小型服務；需要硬體隔離時用 MIG 或整卡。</li>
+<li>避免對外說：MPS 等同 MIG、MPS 提供完整硬體隔離、可保證每個 instance 固定的運算核心與頻寬、大模型可穩定跨多個 MIG 切片。</li>
+<li>設計規則：MPS 服務不跨 Project；卡不跨 Project 共享；只有 Project 內才允許 MPS 共享；強隔離需求用 MIG 或整卡；大模型跨卡用完整的卡。</li>
+<li>配額是否生效要看是否真的設到 MPS 或驅動層；只在平台介面顯示而沒有設到底層，等於沒有上限。</li>
+</ul>
+<h2>5. 未解問題</h2>
+<ul>
+<li>AIDMS v2.2.3 的 MPS 記憶體比例（規格書 LLM-05、NOD-06）實際是用哪個機制設定上限，超用時的行為。</li>
+<li>是否在 AIDMS 加入 MIG 管理（切片規格選擇、改切法時的工作遷移）。</li>
+<li>記憶體分數（開源 Run:ai 的 GPU Fractioning Operator）與 AIDMS 現有 MPS 做法的取捨，見 <a href="../../competitors/run-ai/index.html">Run:ai 比較</a>。</li>
+<li>Ampere／Hopper／Blackwell 各世代啟用與變更 MIG 是否需要重置 GPU。</li>
+</ul>
+<h2>6. 來源（查詢日期 2026-12-10）</h2>
+<ul>
+<li>NVIDIA MIG User Guide：<a href="https://docs.nvidia.com/datacenter/tesla/mig-user-guide/latest/supported-gpus.html">Supported GPUs</a>、<a href="https://docs.nvidia.com/datacenter/tesla/mig-user-guide/latest/supported-mig-profiles.html">Supported MIG Profiles</a>、<a href="https://docs.nvidia.com/datacenter/tesla/mig-user-guide/620/deployment-considerations.html">Deployment Considerations</a></li>
+<li>NVIDIA MPS：<a href="https://docs.nvidia.com/deploy/mps/when-to-use-mps.html">When to Use MPS</a>、<a href="https://docs.nvidia.com/deploy/mps/appendix-environment-variables.html">Appendix: Environment Variables</a>、<a href="https://man.archlinux.org/man/nvidia-cuda-mps-control.1.en">nvidia-cuda-mps-control 手冊</a></li>
+<li>NVIDIA GPU Operator：<a href="https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/26.7/gpu-sharing.html">Time-Slicing GPUs in Kubernetes</a></li>
+<li>NVIDIA：<a href="https://developer.nvidia.com/blog/nvidia-runai-is-now-open-source-as-part-of-nvidia-dsx-ai-factory-platform/">Run:ai Is Now Open Source</a></li>
+</ul></main><script>(function(){
+document.querySelectorAll('table').forEach(function(t){
+  var ths=[].map.call(t.querySelectorAll('thead th'),function(x){return x.textContent.trim()});
+  var ia=ths.findIndex(function(x){return x.indexOf('優勢')>-1});
+  var necCols=[];ths.forEach(function(x,k){if(x.indexOf('必要性')>-1)necCols.push({i:k,label:x,state:{}});});
+  if(ia<0||!necCols.length)return;
+  var rows=[].slice.call(t.querySelectorAll('tbody tr'));
+  rows.forEach(function(r){var c=r.children;if(c.length&&[].slice.call(c,1).every(function(x){return !x.textContent.trim()}))r.classList.add('sec');});
+  var adv=['Run:ai','AIDMS','相當','皆無'],nec=['高','中','低'];var sa={};
+  var bar=document.createElement('div');bar.className='flt';
+  function grp(label,items,state){var l=document.createElement('span');l.className='lbl';l.textContent=label;bar.appendChild(l);
+    items.forEach(function(v){var b=document.createElement('button');b.textContent=v;b.onclick=function(){state[v]=!state[v];b.classList.toggle('on',!!state[v]);run();};bar.appendChild(b);});
+    var sp=document.createElement('span');sp.style.width='10px';bar.appendChild(sp);}
+  grp('優勢：',adv,sa);necCols.forEach(function(c){grp(c.label+'：',nec,c.state);});
+  var cnt=document.createElement('span');cnt.className='cnt';bar.appendChild(cnt);
+  function run(){var A=adv.filter(function(v){return sa[v]}),any=A.length>0,shown=0,total=0,lastSec=null,secHas=false;
+    var N=necCols.map(function(c){var sel=nec.filter(function(v){return c.state[v]});if(sel.length)any=true;return sel;});
+    rows.forEach(function(r){if(r.classList.contains('sec')){if(lastSec)lastSec.classList.toggle('hide',!secHas);lastSec=r;secHas=false;return;}
+      total++;var ta=r.children[ia].textContent;
+      var ok=!A.length||A.some(function(v){return ta.indexOf(v)>-1});
+      necCols.forEach(function(c,k){if(!ok||!N[k].length)return;var tn=(r.children[c.i]||{textContent:''}).textContent.trim();ok=N[k].some(function(v){return tn.charAt(0)===v});});
+      r.classList.toggle('hide',!ok);if(ok){shown++;secHas=true;}});
+    if(lastSec)lastSec.classList.toggle('hide',!secHas);
+    cnt.textContent=any?('顯示 '+shown+' / '+total+' 列'):(total+' 列');}
+  t.parentNode.insertBefore(bar,t);run();
+});})();</script></body></html>

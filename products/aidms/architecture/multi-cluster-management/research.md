@@ -1,15 +1,17 @@
 ---
 title: 以 Nutanix NKP 納管多個 AIDMS（Kubespray）叢集：可行性、做法與 HA 注意點
 created: 2026-12-09
-updated: 2026-12-09
-verified: null
+updated: 2026-12-10
+verified: 2026-12-10
 status: draft
 tags: [aidms, nkp, nutanix, kubespray, multi-cluster, ha]
 ---
 
 # 以 Nutanix NKP 納管多個 AIDMS 叢集
 
-待研究事項，2026-12-09 記錄。問題：用 Nutanix Kubernetes Platform（NKP）管理另外三個由 Kubespray 安裝、具 HA 架構的 AIDMS 叢集，是否合理、怎麼做。依 Nutanix 公開資料與 NKP 前身 D2iQ Kommander 的附掛文件整理，未實測。
+> 閱讀方式：[導覽頁：用 NKP 納管多個 AIDMS 叢集](multi-cluster-management.html)（9 步，可弄壞管理節點、切換防火牆方向，看附掛連線還在不在）。
+
+待研究事項，2026-12-09 記錄。問題：用 Nutanix Kubernetes Platform（NKP）管理另外三個由 Kubespray 安裝、具 HA 架構的 AIDMS 叢集，是否合理、怎麼做。依 Nutanix 公開資料與 NKP 前身 D2iQ Kommander 的附掛文件整理，未實測。2026-12-10 重新核對：版本分級（附掛外部叢集屬 Ultimate）與現行版本（2.17、2.19）的公開說明一致；附掛流程的細節仍取自前身產品文件，現行版本以 Nutanix 入口網站為準。
 
 ## 1. 合不合理：三個條件
 
@@ -48,6 +50,12 @@ tags: [aidms, nkp, nutanix, kubespray, multi-cluster, ha]
 - 網路受限模式在 AIDMS 斷網環境（OPS-06）的可行性：出站到 NKP ingress 是否符合客戶資安。
 - Ultimate 的計價單位（節點／核心）與三個 AIDMS 叢集的成本。
 - 標案責任分界：Nutanix 對附掛叢集的支援範圍 vs AIDMS／Kubespray 的升級責任。
+
+## 來源（查詢日期 2026-12-10）
+
+- Nutanix：[NKP 資料表](https://www.nutanix.com/library/datasheets/nkp)、[2024-05 新聞稿](https://nutanix.com/press-releases/2024/nutanix-simplifies-management-and-operations-of-kubernetes-clusters)、[NKP 2.19 產品更新](https://next.nutanix.com/product-updates/nutanix-kubernetes-platform-nkp-2-19-45966)
+- D2iQ（NKP 前身）：[Attach an existing Kubernetes cluster](https://docs.d2iq.com/dkp/2.5/attach-an-existing-kubernetes-cluster)、[nkp attach cluster](https://docs.d2iq.com/dkp/2.8/nkp-attach-cluster)、[Requirements for attaching](https://archive-docs-old.d2iq.com/dkp/kommander/2.1/clusters/attach-cluster/requirements-for-attaching)、[Attach a cluster with networking restrictions](https://archive-docs.d2iq.com/dkp/2.4/attach-a-cluster-with-networking-restrictions)
+- AIDMS v2.2.3-rc.1 軟體功能規格（高可用架構 HA-01～05、OPS-08）
 
 ## 相關
 

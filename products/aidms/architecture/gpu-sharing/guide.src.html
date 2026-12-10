@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GPU 共享：MPS、MIG 與記憶體分數</title>
+<meta name="claude:search" content="個人知識庫的互動導覽頁：幾個小服務要共用一張 GPU 時的五種分法（整卡、時間切片、MPS、記憶體分數、MIG），各自分得開什麼、塞不塞得下、有人超用時誰倒下。11 步，可調各服務的記憶體需求與卡的型號。">
+<style>
+:root{--acc:#3b6fb6;--ink:#262a30;--mut:#7a828c;--line:#e4e7eb;--spd:1;--teal:rgb(38,128,120);--red:rgb(214,96,77);--amb:rgb(160,110,20);
+  --cfe:#3b6fb6;--cst:rgb(38,128,120);--cbe:rgb(196,140,40);--cbe2:#8a6bb0;--cmg:#9aa3ad;
+  --mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,"Noto Sans Mono CJK TC","Noto Sans TC",monospace}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;color:var(--ink);background:#fff;display:flex;flex-direction:column;overflow:hidden;font-size:14px}
+header{display:flex;align-items:center;gap:16px;padding:6px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+h1{font-size:15px;margin:0;font-weight:700;white-space:nowrap}
+.seg{display:inline-flex;border:1px solid #cfd5dc;border-radius:8px;overflow:hidden}
+.seg button{border:0;background:#fff;padding:4px 10px;font:inherit;font-size:12.5px;cursor:pointer;color:#4a525c;border-right:1px solid #e1e5e9}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--acc);color:#fff}
+.tog{display:inline-flex;align-items:center;gap:5px;font-size:13px;color:#4a525c;cursor:pointer;user-select:none}
+.tog input{accent-color:var(--acc);margin:0}
+.flex1{flex:1}
+#stepper{display:flex;gap:16px;padding:0;overflow-x:auto;min-width:0}
+.sg{display:flex;flex-direction:column;gap:3px;flex:none}
+.sg .gl{font-size:11px;color:#8a9099;white-space:nowrap}
+.sg .bs{display:flex;gap:4px}
+.sb{width:26px;height:26px;border-radius:50%;border:1px solid #d5d9de;background:#fff;font-size:12px;cursor:pointer;color:#59616b;padding:0}
+.sb.done{border-color:#a9bedc;color:var(--acc)}
+.sb.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+#stephead{padding:7px 22px;display:flex;flex-direction:column;gap:5px;border-bottom:1px solid #f1f3f5}
+#stephead .r1{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+#stephead .r2{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+#stephead .sn{color:var(--acc);font-weight:700;font-size:13px;white-space:nowrap}
+#stephead .st{font-size:17.5px;font-weight:700}
+#stephead .sf{background:#f3f4f6;padding:3px 10px;border-radius:5px;font-size:13px;color:#3e454e}
+.iob{display:inline-flex;align-items:center;background:#e9f0f9;border-radius:4px;font-size:13px;height:28px}
+.iob .c{display:flex;gap:7px;padding:0 11px;white-space:nowrap;height:100%;align-items:center}
+.iob .c.f{border-left:1px dashed #b7c7dc;border-right:1px dashed #b7c7dc;color:#5a636e;font-size:12px}
+.iob .lab{font-size:11px;color:#7a8696;font-weight:700}
+.iob .v{color:#1d4f96;font-weight:700}.iob .c.o .v{color:rgb(28,100,94)}
+body.noshape .iob .v{color:transparent;background:repeating-linear-gradient(45deg,#c9d2dd 0 2px,transparent 2px 6px);border-radius:3px}
+#stage{flex:1;position:relative;overflow:hidden;overflow:clip;cursor:default;min-height:0}
+.scene{position:absolute;inset:0;padding:14px 20px 92px;display:flex;justify-content:center;align-items:center;justify-content:safe center;align-items:safe center;overflow:auto;
+  transition:transform calc(.6s * var(--spd,1)) cubic-bezier(.2,.7,.2,1),opacity calc(.5s * var(--spd,1))}
+.scene.from-right{transform:translateX(70px);opacity:0}
+.scene.from-left{transform:translateX(-70px);opacity:0}
+.scene.exit-left{transform:translateX(-70px);opacity:0;pointer-events:none}
+.scene.exit-right{transform:translateX(70px);opacity:0;pointer-events:none}
+.fitbox{position:relative;flex:none}
+.content{position:absolute;left:0;top:0;width:max-content;transform-origin:0 0;display:flex;flex-direction:column;gap:14px}
+#readout{position:absolute;left:18px;right:18px;bottom:10px;min-height:56px;max-height:78px;overflow:hidden;background:#f6f8fb;border:1px solid #dbe3ee;border-radius:10px;padding:8px 14px;font-size:13px;line-height:1.6;color:#2c3440;opacity:0;transition:opacity .15s;pointer-events:none;z-index:30}
+#readout.on{opacity:1}
+#readout b{color:#1d4f96}
+footer{display:flex;align-items:center;gap:10px;padding:7px 18px;border-top:1px solid var(--line);flex-wrap:wrap}
+.btn{border:1px solid #cfd5dc;background:#fff;border-radius:8px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer;color:#3e454e}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.sm{padding:3px 10px;font-size:12.5px}
+.btn.sel{border-color:var(--acc);color:var(--acc);background:#f1f5fb}
+.btn:disabled{opacity:.4;cursor:default}
+#count{font-family:var(--mono);font-size:13px;color:#59616b;min-width:56px;text-align:center}
+.hint{font-size:12px;color:#9aa1a9;margin-left:auto}
+.a{opacity:0;animation-duration:calc(.55s * var(--spd,1));animation-fill-mode:forwards;animation-name:fadeUp;animation-delay:calc(var(--d,0s) * var(--k,1) * var(--spd,1));animation-timing-function:cubic-bezier(.2,.7,.2,1)}
+.a.fade{animation-name:fadeIn}.a.pop{animation-name:pop}
+.a.draw{animation-name:draw;animation-duration:calc(.7s * var(--spd,1));stroke-dasharray:1}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes pop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+@keyframes draw{from{stroke-dashoffset:1;opacity:1}to{stroke-dashoffset:0;opacity:1}}
+.row{display:flex}.col{display:flex;flex-direction:column}.ac{align-items:center}.as{align-items:flex-start}.jc{justify-content:center}.jb{justify-content:space-between}
+.g4{gap:4px}.g6{gap:6px}.g10{gap:10px}.g14{gap:14px}.g20{gap:20px}.g28{gap:28px}
+.mono{font-family:var(--mono)}.small{font-size:12px}.muted{color:#7a828c}.b{font-weight:700}
+.card{border:1px solid #e1e5e9;border-radius:10px;background:#fff;padding:10px 12px}
+.card .ct{font-size:12px;color:#5f6771;font-weight:600;margin-bottom:6px}
+.chip{display:inline-flex;align-items:center;gap:5px;border:1px solid #cfd5dc;border-radius:14px;padding:3px 10px;font-size:12.5px;background:#fff;white-space:nowrap}
+.chip.ok{border-color:rgba(38,128,120,.55);color:rgb(28,100,94);background:rgba(38,128,120,.07)}
+.chip.bad{border-color:rgba(214,96,77,.6);color:rgb(170,70,55);background:rgba(214,96,77,.07)}
+.chip.mute{color:#7a828c;background:#f5f6f8}
+.chip.acc{border-color:var(--acc);color:var(--acc);background:#f1f5fb}
+.chip.amb{border-color:rgba(196,140,40,.6);color:var(--amb);background:#fff8e8}
+.ok-t{color:rgb(28,110,100)}.bad-t{color:rgb(185,75,58)}.acc-t{color:#1d4f96}.amb-t{color:var(--amb)}
+.grp{border:1px dashed #cdd4dc;border-radius:12px;padding:16px 16px 12px;position:relative}
+.glab{position:absolute;top:-10px;left:12px;background:#fff;padding:0 6px;font-size:12px;color:#5f6771;font-weight:600}
+.src{align-self:stretch;width:0;min-width:100%;border-top:1px solid #e4e7eb;padding-top:7px;font-size:11.5px;color:#8a9099;line-height:1.6}
+.src a{color:#6b87ad}
+.tbl{display:grid;width:max-content;border:1px solid #e1e5e9;border-radius:10px;overflow:hidden;background:#fff}
+.tbl>div{padding:7px 12px;border-bottom:1px solid #eef0f2;display:flex;align-items:center;font-size:13px;gap:6px}
+.tbl .th{background:#f6f7f9;font-size:12px;color:#5f6771;font-weight:600}
+.tbl .rh{font-weight:600;color:#3e454e;background:#fbfcfd}
+.ctrl{display:flex;gap:18px;align-items:center;flex-wrap:wrap;border:1px solid #e1e5e9;border-radius:10px;padding:8px 14px;background:#fafbfc}
+.ctrl label{font-size:13px;color:#3e454e;display:flex;align-items:center;gap:8px}
+.ctrl input[type=range]{width:170px;accent-color:var(--acc)}
+.ctrl .v{font-family:var(--mono);font-size:13px;min-width:44px;color:var(--acc);font-weight:700}
+.stat{display:flex;flex-direction:column;gap:2px;padding:8px 14px;border:1px solid #e1e5e9;border-radius:10px;min-width:170px;background:#fff}
+.stat .l{font-size:12px;color:#5f6771}
+.big-n{font-size:24px;font-weight:700;font-family:var(--mono);line-height:1.15}
+.hl{outline:2.5px solid var(--acc)!important;outline-offset:1px}
+[data-r]{cursor:default}
+.warn{color:var(--amb);font-weight:700;cursor:default}
+body.nowarn .warn{display:none}
+.note{font-size:11.5px;color:#9aa1a9}
+.num{width:20px;height:20px;border-radius:50%;background:#fff;border:1.5px solid var(--acc);color:var(--acc);font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.cell{border:1.5px solid #c6ced8;border-radius:8px;background:#fff;padding:6px 10px;font-size:12.5px;line-height:1.45}
+.cell .k{font-size:11px;color:#7a828c;font-weight:600}
+.cell .v{font-family:var(--mono);font-weight:700;color:#262a30}
+.oct{width:84px;height:46px;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--mono);font-weight:700;font-size:18px;border:1.5px solid #c6ced8}
+.oct.n{background:rgba(59,111,182,.12);border-color:var(--acc)}.oct.h{background:rgba(38,128,120,.12);border-color:var(--teal)}
+.oct small{font-size:10px;font-weight:400;color:#7a828c}
+.bit{width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:12px;border:1px solid #c6ced8;border-radius:4px;background:#fff}
+.bit.diff{background:rgba(214,96,77,.18);border-color:var(--red);font-weight:700}
+.port{width:17px;height:17px;border-radius:3px;border:1px solid #fff;font-size:8.5px;display:flex;align-items:center;justify-content:center;color:#fff;font-family:var(--mono);cursor:default}
+.z-fe{background:var(--cfe)}.z-ebi{background:#7a9c6f}.z-ebe{background:var(--cst)}.z-ds{background:#1d6a63}.z-sp{background:#c9d0d8;color:#59616b}.z-up{background:#8a6bb0}
+.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:#4a525c}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px}
+svg text{font-family:inherit}
+.node{border:1.5px solid #c3cbd5;border-radius:10px;background:#fff;padding:8px 10px;text-align:center}
+.node .nt{font-weight:600;font-size:13px}.node .ns{font-size:11px;color:#7a828c;margin-top:2px}
+.cmp{display:grid;grid-template-columns:170px 330px 330px 230px 110px;width:max-content;border:1px solid #e1e5e9;border-radius:10px;overflow:hidden;background:#fff}
+.cmp>div{padding:7px 12px;border-bottom:1px solid #eef0f2;font-size:12.5px;line-height:1.5;display:flex;align-items:center;gap:6px}
+.cmp .th{background:#f6f7f9;color:#5f6771;font-weight:600;font-size:12px}
+.cmp .rh{background:#fbfcfd;font-weight:600;color:#3e454e}
+#readout{position:fixed;left:18px;right:18px;bottom:10px}
+body.reading #readout{bottom:10px}
+#drawer{position:absolute;top:0;right:0;bottom:0;width:400px;background:#fff;border-left:1px solid #dbe3ee;box-shadow:-6px 0 18px rgba(30,45,70,.08);padding:12px 18px 100px;overflow:auto;z-index:20;transform:translateX(100%);transition:transform .25s;font-size:13.5px;line-height:1.7}
+body.drawer #drawer{transform:none}
+.dh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
+.notes .nk,#drawer .nk{font-size:12px;color:#5f6771;font-weight:700;margin-top:12px}
+.notes ul,#drawer ul{margin:4px 0 0 18px;padding:0}.notes li,#drawer li{margin:3px 0}
+.notes .ans,#drawer .ans{color:#1c655f;padding:2px 0 4px}.notes summary,#drawer summary{cursor:pointer;color:#1d4f96}
+.notes h3{font-size:15px;margin:18px 0 6px}.notes table{border-collapse:collapse;width:100%;font-size:13px;margin:6px 0}.notes th,.notes td{border:1px solid #e1e5e9;padding:5px 9px;vertical-align:top;text-align:left}.notes th{background:#f6f7f9;color:#5f6771;font-weight:600}
+#about{position:fixed;inset:0;background:rgba(30,40,55,.35);z-index:40;display:none;align-items:center;justify-content:center}
+body.about #about{display:flex}
+#about .abox{width:900px;max-height:86vh;overflow:auto;background:#fff;border-radius:12px;padding:18px 26px;font-size:13.5px;line-height:1.7}
+#reading{display:none;flex:1;overflow:auto;padding:0 0 60px}
+body.reading #reading{display:block}
+body.reading #stage,body.reading #stephead,body.reading #stepper,body.reading #drawerBtn{display:none!important}
+.rsec{max-width:1200px;margin:0 auto;padding:26px 24px 10px;border-bottom:1px solid #e4e7eb}
+.rsec .rg{font-size:12px;color:#8a9099}.rsec h2{font-size:19px;margin:2px 0 8px}
+.rsec .rfig{position:relative;overflow:hidden;margin:12px 0;padding-top:14px}
+.rsec .sf{background:#f3f4f6;padding:3px 10px;border-radius:5px;font-size:13px;color:#3e454e}
+.rsec .rfig .content{position:absolute;left:0;top:14px;width:max-content;transform-origin:0 0;display:flex;flex-direction:column;gap:14px}
+.rsec .notes{border:1px solid #e1e5e9;border-radius:10px;padding:8px 18px 12px;background:#fbfcfd}
+body.reading .a{opacity:1;animation:none;transform:none}
+body.reading .a.draw{stroke-dashoffset:0}
+body.reading .scene{display:none}
+.noanim .a{opacity:1;animation:none;transform:none}.noanim .a.draw{stroke-dashoffset:0}
+.kv{display:grid;grid-template-columns:max-content 1fr;gap:3px 12px;font-size:13px}.kv b{color:#5f6771;font-weight:600}
+.tick{display:inline-flex;width:18px;height:18px;border-radius:50%;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;flex:none}
+.tick.y{background:rgb(38,128,120)}.tick.n{background:rgb(214,96,77)}.tick.p{background:rgb(196,140,40)}
+.ctrl .tog{font-size:13px}
+@media print{body{overflow:visible;height:auto}#reading{overflow:visible}header,#readout{display:none}.rsec{page-break-inside:avoid}}
+@media (max-height:760px){header{padding:5px 14px}#stephead{padding:5px 18px}#stephead .st{font-size:16px}.scene{padding-bottom:78px}#readout{min-height:46px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>GPU 共享：MPS、MIG 與記憶體分數</h1>
+  <span class="small muted" style="white-space:nowrap">範例</span><div class="seg" id="exseg"><button data-ex="A">A｜MPS 共享</button><button data-ex="B">B｜MIG 切片</button></div>
+  <span class="small muted" style="white-space:nowrap;margin-left:6px">模式</span><div class="seg" id="modeseg"><button data-mode="guide" class="on">導覽</button><button data-mode="read">閱讀</button></div>
+  <button class="btn sm" id="aboutBtn">關於這份筆記</button>
+  <span class="flex1"></span>
+  <label class="tog"><input type="checkbox" id="tgShape" checked>顯示型別／形狀</label>
+  <label class="tog"><input type="checkbox" id="tgWarn" checked>顯示 ⚠ 需確認</label>
+</header>
+<nav id="stepper" style="padding:6px 18px;border-bottom:1px solid var(--line)"></nav>
+<div id="stephead"><div class="r1"><span class="sn" id="sn"></span><span class="st" id="st"></span><span class="flex1"></span><button class="btn sm" id="drawerBtn">說明 ▸</button></div><div class="r2"><div id="iobar"></div><span class="sf" id="sf"></span></div></div>
+<main id="stage"><aside id="drawer"><div class="dh"><b id="dtitle"></b><button class="btn sm" id="drawerClose">收起 ✕</button></div><div id="dbody"></div></aside></main>
+<section id="reading"></section>
+<div id="about"><div class="abox"><div class="dh"><b style="font-size:16px">關於這份筆記</b><button class="btn sm" id="aboutClose">關閉 ✕</button></div><div id="abody" class="notes"></div></div></div>
+<div id="readout"></div>
+<svg width="0" height="0" style="position:absolute"><defs>
+  <marker id="arG" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9aa3ad"/></marker>
+  <marker id="arC" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker>
+  <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#f1f3f5"/><line x1="0" y1="0" x2="0" y2="6" stroke="#c9d0d8" stroke-width="2"/></pattern>
+</defs></svg>
+<script>
+/*CORE*/
+</script>
+<script>
+'use strict';
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const C=Core;
+const S={step:0,ex:'A',spd:1,busy:false};
+const stops=[];
+const num=n=>n.toLocaleString('en-US');
+const pct=x=>(x*100).toFixed(1)+'%';
+const W=t=>`<span class="warn" data-r="${esc(t)}">⚠</span>`;
+const arrow=(l='',w=54,d=0)=>`<div class="col ac a fade" data-d="${d}" style="gap:1px;min-width:${w}px;flex:none"><span class="small" style="color:#59616b;white-space:nowrap">${l}</span><svg width="${w}" height="10"><line x1="0" y1="5" x2="${w-2}" y2="5" stroke="#9aa3ad" stroke-width="1.6" marker-end="url(#arG)"/></svg></div>`;
+const col={a:'#3b6fb6',b:'rgb(38,128,120)',c:'rgb(196,140,40)',d:'#8a6bb0',mg:'#9aa3ad'};   // 類別色：每一種網路／類別一個，全頁一致
+const U={};                                                                                     // 公開文件的連結，給出處欄用
+const L=(t,u)=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
+/* ---------- 共用畫圖（K：各導覽頁共用的小工具；不夠用再於步驟區自行補） ---------- */
+const A_=(d,cls='')=>`class="a ${cls}" data-d="${(+d).toFixed(2)}"`;
+const R_=r=>r?` data-r="${esc(r)}"`:'';
+const K={
+ tint(c,a){if(c[0]==='#'){const n=parseInt(c.slice(1),16);return `rgba(${n>>16},${n>>8&255},${n&255},${a})`}return c.replace('rgb(','rgba(').replace(')',`,${a})`)},
+ svg:(w,h,inner)=>`<svg width="${w}" height="${h}" style="flex:none">${inner}</svg>`,
+ box(x,y,w,h,t,s,o={}){const c=o.c||'#c3cbd5',f=o.f||(o.c?K.tint(o.c,.08):'#f7f8fa'),fs=o.fs||13;
+  return `<g style="transform-box:fill-box;transform-origin:center" ${A_(o.d??0,'pop')}${R_(o.r)}><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${o.rx??10}" fill="${f}" stroke="${c}" stroke-width="${o.sw||1.5}"${o.dash?' stroke-dasharray="5 4"':''}/>`+
+   (t?`<text x="${x+w/2}" y="${o.top?y+18:y+h/2+(s?-3:fs*.36)}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="${o.tc||'#262a30'}">${t}</text>`:'')+(s?`<text x="${x+w/2}" y="${o.top?y+34:y+h/2+14}" text-anchor="middle" font-size="11" fill="#7a828c">${s}</text>`:'')+`</g>`},
+ line(pts,o={}){const d=o.d??0,p='M'+pts.map(q=>q.join(',')).join(' L'),a=pts[0],b=pts[pts.length-1];
+  return `<path ${o.dash?A_(d,'fade'):A_(d,'draw')+' pathLength="1"'} d="${p}" fill="none" stroke="${o.c||'#9aa3ad'}" stroke-width="${o.w||2}"${o.dash?` stroke-dasharray="${o.dash}"`:''}${o.ar?' marker-end="url(#arC)"':''}${R_(o.r)}/>`+
+   (o.lab?K.text((a[0]+b[0])/2+(o.lx||0),(a[1]+b[1])/2-6+(o.ly||0),o.lab,{d:d+.2,fs:11,c:o.lc||'#59616b'}):'')},
+ text:(x,y,t,o={})=>`<text ${A_(o.d??0,'fade')} x="${x}" y="${y}" text-anchor="${o.an||'middle'}" font-size="${o.fs||12}" fill="${o.c||'#4a525c'}"${o.b?' font-weight="700"':''}${o.mono?' font-family="var(--mono)"':''}${R_(o.r)}>${t}</text>`,
+ dot(pts,o={}){const p='M'+pts.map(q=>q.join(',')).join(' L');return `<circle ${A_(o.d??0,'fade')} r="${o.rad||4.5}" fill="${o.c||col.a}"><animateMotion dur="${o.dur||2.4}s" repeatCount="indefinite" path="${p}"${o.begin?` begin="${o.begin}s"`:''}/></circle>`},
+ card:(t,h,o={})=>`<div class="card a ${o.cls||''}" data-d="${o.d??0}" style="${o.w?`width:${o.w}px;`:''}line-height:1.7;font-size:13px;${o.st||''}"${R_(o.r)}>${t?`<div class="ct">${t}</div>`:''}${h}</div>`,
+ stat:(l,v,o={})=>`<div class="stat a" data-d="${o.d??0}" style="${o.w?`min-width:${o.w}px;width:${o.w}px;`:''}${o.st||''}"${R_(o.r)}><span class="l">${l}</span><span class="big-n ${o.cls||''}"${o.id?` id="${o.id}"`:''}${String(v).length>9?' style="font-size:17px;line-height:1.35"':''}>${v}</span>${o.sub!==undefined?`<span class="small muted"${o.sid?` id="${o.sid}"`:''}>${o.sub}</span>`:''}</div>`,
+ chip:(t,cls='',r)=>`<span class="chip ${cls}"${R_(r)}>${t}</span>`,
+ yn:v=>v===true?'<span class="tick y">✓</span>':v===false?'<span class="tick n">✕</span>':v==='p'?'<span class="tick p">△</span>':v,
+ tbl(cols,rows,o={}){const d0=o.d??.2,st=o.step??.12;
+  return `<div class="tbl" style="grid-template-columns:${cols.map(c=>c.w?c.w+'px':'auto').join(' ')}">`+cols.map(c=>`<div class="th a fade" data-d="${d0}">${c.t}</div>`).join('')+
+   rows.map((r,i)=>r.map((cell,j)=>{const cc=(cell&&typeof cell==='object')?cell:{h:cell};return `<div class="a fade ${j===0&&!o.norh?'rh':''} ${cc.cls||''}" data-d="${(d0+st*(i+1)).toFixed(2)}"${cc.st?` style="${cc.st}"`:''}${R_(cc.r||(o.rr&&o.rr[i]))}>${K.yn(cc.h??'')}</div>`}).join('')).join('')+`</div>`},
+ cmp(rows,o={}){return `<div class="cmp" style="grid-template-columns:${o.w0||170}px ${o.w1||300}px ${o.w1||300}px ${o.w2||110}px">`+[o.h0||'項目',o.la||'範例 A',o.lb||'範例 B',o.h3||'A、B 一樣？'].map(t=>`<div class="th a fade" data-d=".2">${t}</div>`).join('')+
+   rows.map((r,i)=>{const same=r[3]??(String(r[1])===String(r[2])),d=(.3+i*.15).toFixed(2);return `<div class="rh a fade" data-d="${d}"${R_(r[4])}>${r[0]}</div><div class="a fade" data-d="${d}">${K.yn(r[1])}</div><div class="a fade" data-d="${d}">${K.yn(r[2])}</div><div class="a fade" data-d="${d}">${same===true?'<span class="chip ok">一樣</span>':same===false?'<span class="chip bad">不同</span>':same}</div>`}).join('')+`</div>`},
+ bars(items,o={}){const w=o.w||360,max=o.max||Math.max(...items.map(i=>i.v),1e-9),lw=o.lw||120;
+  return `<div class="col g6">`+items.map((it,i)=>`<div class="row ac g10 a fade" data-d="${((o.d??.2)+i*.12).toFixed(2)}"${R_(it.r)}><span class="small" style="width:${lw}px;text-align:right;color:#4a525c;flex:none">${it.l}</span><div style="width:${w}px;height:${o.h||18}px;background:#f1f3f5;border-radius:4px;overflow:hidden;flex:none"><div style="width:${Math.max(0,Math.min(1,it.v/max))*100}%;height:100%;background:${it.c||col.a};border-radius:4px"></div></div><span class="mono small b" style="min-width:${o.vw||80}px;white-space:nowrap">${it.t??(num(it.v)+(o.unit||''))}</span></div>`).join('')+`</div>`},
+ stack(segs,o={}){const w=o.w||520,h=o.h||34,tot=o.total||segs.reduce((s,x)=>s+x.v,0)||1;
+  return `<div class="a fade" data-d="${o.d??.2}" style="width:${w}px;height:${h}px;border-radius:6px;overflow:hidden;display:flex;background:#eef1f4;border:1px solid #d9dee4;flex:none">`+segs.map(sg=>`<div style="width:${Math.max(0,sg.v)/tot*100}%;height:100%;background:${sg.c};display:flex;align-items:center;justify-content:center;color:${sg.tc||'#fff'};font-size:11px;white-space:nowrap;overflow:hidden;border-right:1px solid #fff;flex:none"${R_(sg.r)}>${sg.l||''}</div>`).join('')+`</div>`},
+ slider:(id,l,min,max,step,v,u='')=>`<label>${l} <input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${v}"><span class="v" id="${id}v"></span>${u}</label>`,
+ seg:(name,items,sel)=>`<div class="seg" data-seg="${name}">${items.map(([v,t])=>`<button data-v="${v}"${String(v)===String(sel)?' class="on"':''}>${t}</button>`).join('')}</div>`,
+ presets:items=>items.map(([t,o])=>`<button class="btn sm" data-set="${esc(JSON.stringify(o))}">${t}</button>`).join(''),
+ check:(id,l,on)=>`<label class="tog"><input type="checkbox" id="${id}"${on?' checked':''}>${l}</label>`,
+ legend:(items,d=.2)=>`<div class="legend a fade" data-d="${d}">${items.map(([c,t])=>`<span><i style="background:${c}"></i>${t}</span>`).join('')}</div>`,
+ flow(nodes,o={}){const d0=o.d??.2,st=o.step??.35;return `<div class="row ac g6">`+nodes.map((n,i)=>(i?arrow(n.al||'',o.aw||46,d0+i*st-.15):'')+`<div class="node a pop" data-d="${(d0+i*st).toFixed(2)}" style="min-width:${o.nw||120}px;${n.c?`border-color:${n.c};background:${K.tint(n.c,.07)}`:''}"${R_(n.r)}><div class="nt">${n.t}</div>${n.s?`<div class="ns">${n.s}</div>`:''}</div>`).join('')+`</div>`},
+ lanes(actors,msgs,o={}){const lw=o.lw||170,gap=o.gap||34,top=58,W=actors.length*lw,H=top+msgs.length*gap+20,cx=i=>i*lw+lw/2,bw=o.bw||lw-30;
+  let s=actors.map((a,i)=>`<line class="a fade" data-d="${(.2+i*.1).toFixed(2)}" x1="${cx(i)}" y1="46" x2="${cx(i)}" y2="${H-6}" stroke="#d5dae0" stroke-width="1.2" stroke-dasharray="4 4"/>`+K.box(cx(i)-bw/2,6,bw,40,a.t,a.s,{c:a.c,d:.1+i*.1,fs:12.5,r:a.r})).join('');
+  msgs.forEach((m,k)=>{const y=top+k*gap+14,d=(o.d??.8)+k*(o.step??.45),x1=cx(m.f),x2=cx(m.t),c=m.c||'#59616b';
+   if(m.f===m.t){const tw=m.w||150;s+=`<g ${A_(d,'fade')}${R_(m.r)}><rect x="${x1-tw/2}" y="${y-13}" width="${tw}" height="22" rx="6" fill="${K.tint(c,.1)}" stroke="${c}" stroke-width="1"/><text x="${x1}" y="${y+2}" text-anchor="middle" font-size="11.5" fill="#262a30">${m.l}</text></g>`}
+   else{const dir=x2>x1?1:-1;s+=`<g${R_(m.r)}><path ${m.dash?A_(d,'fade'):A_(d,'draw')+' pathLength="1"'} d="M${x1+dir*4},${y} L${x2-dir*6},${y}" fill="none" stroke="${c}" stroke-width="1.8" marker-end="url(#arC)"${m.dash?' stroke-dasharray="5 4"':''}/><text ${A_(d+.15,'fade')} x="${(x1+x2)/2}" y="${y-5}" text-anchor="middle" font-size="11.5" fill="#262a30">${m.l}</text></g>`}});
+  return K.svg(W,H,s)},
+};
+/* 探索頁的綁定：X(r, (g, st)=>{…})。g('id') 讀滑桿／勾選的值，st.name 讀分段按鈕；out(r,'id',html) 寫回；say(html) 寫計算列 */
+const X=(r,up)=>{const st={};
+ const run=()=>{$$('input[type=range]',r).forEach(e=>{const v=$('#'+e.id+'v',r);if(v)v.textContent=e.value});up(g,st);if(r.classList.contains('scene'))fit(r);else if(r.classList.contains('rfig'))fitFig(r)};
+ const g=id=>{const e=$('#'+id,r);if(!e)return st[id];return e.type==='checkbox'?e.checked:(e.type==='range'||e.type==='number')?+e.value:e.value};
+ $$('[data-seg]',r).forEach(sg=>{const on=$('button.on',sg)||$('button',sg);on.classList.add('on');st[sg.dataset.seg]=on.dataset.v;$$('button',sg).forEach(b=>b.onclick=()=>{st[sg.dataset.seg]=b.dataset.v;$$('button',sg).forEach(x=>x.classList.toggle('on',x===b));run()})});
+ $$('input,select',r).forEach(e=>{e.oninput=e.onchange=run});
+ $$('button[data-set]',r).forEach(b=>b.onclick=()=>{const o=JSON.parse(b.dataset.set);for(const k in o){const e=$('#'+k,r);if(e){if(e.type==='checkbox')e.checked=!!o[k];else e.value=o[k]}else{st[k]=String(o[k]);const sg=$(`[data-seg="${k}"]`,r);if(sg)$$('button',sg).forEach(x=>x.classList.toggle('on',x.dataset.v===String(o[k])))}}run()});
+ run()};
+const out=(r,id,h)=>{const e=$('#'+id,r);if(e)e.innerHTML=h};
+const say=h=>{readout.innerHTML=h;readout.classList.add('on')};
+const EX=()=>S.ex==='A'?0:1;
+
+const sn=t=>STEPS.findIndex(x=>x.t.startsWith(t))+1;   // 交叉引用用：sn('步驟標題開頭') → 步驟編號
+/*STEPS-BEGIN*/
+const SRC='本筆記的示範情境（兩個服務各要 36 GB 與 60 GB，共用一張 96 GB 的卡；數值為示範設定）';
+Object.assign(U,{migGpu:'https://docs.nvidia.com/datacenter/tesla/mig-user-guide/latest/supported-gpus.html',migProf:'https://docs.nvidia.com/datacenter/tesla/mig-user-guide/latest/supported-mig-profiles.html',migDep:'https://docs.nvidia.com/datacenter/tesla/mig-user-guide/620/deployment-considerations.html',
+ mpsWhen:'https://docs.nvidia.com/deploy/mps/when-to-use-mps.html',mpsEnv:'https://docs.nvidia.com/deploy/mps/appendix-environment-variables.html',ts:'https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/26.7/gpu-sharing.html',runai:'https://developer.nvidia.com/blog/nvidia-runai-is-now-open-source-as-part-of-nvidia-dsx-ai-factory-platform/'});
+const MC={whole:col.a,ts:'#8a94a0',mps:col.b,frac:col.c,mig:col.d},SC=['#5b8fd0','#e0a458','#7bb3a8'],DEM=[C.OOM.qa,C.OOM.qb];
+const N=()=>S.ex==='A'?{mode:'mps',name:'MPS 共享'}:{mode:'mig',name:'MIG 切片'};
+const mono=t=>`<span class="mono">${t}</span>`;
+const layout=r=>{const g=r.g,cards=[];let cur=[],m=0,s=0;r.alloc.forEach((a,i)=>{const sg={i,need:a.d,got:a.got,prof:a.prof};
+  if(r.mode==='whole'){cards.push([sg]);return}
+  if(r.mode==='mig'){const ms=a.prof?a.prof.ms:g.ms,cs=a.prof?a.prof.cs:g.cs;if(cur.length&&(m+ms>g.ms||s+cs>g.cs)){cards.push(cur);cur=[];m=0;s=0}m+=ms;s+=cs}cur.push(sg)});
+ if(r.mode!=='whole')cards.push(cur);return cards};
+const cardBar=(r,segs,w=560)=>{const g=r.g,parts=[];let tot=0;segs.forEach(sg=>{const use=Math.min(sg.need,sg.got||sg.need);parts.push({l:`${'ABC'[sg.i]}　${sg.need} GB`,v:use,c:SC[sg.i],r:`<b>服務 ${'ABC'[sg.i]}</b>　需要 ${sg.need} GB${sg.prof?`，拿到切片 ${sg.prof.n}（${sg.got} GB）`:r.mode==='whole'?`，獨占整張卡（${g.mem} GB）`:''}`});tot+=use;
+   if(sg.got>sg.need){parts.push({l:r.mode==='whole'?'空著':'切片內用不到',v:sg.got-sg.need,c:K.tint(SC[sg.i],.28),tc:'#59616b',r:`分給服務 ${'ABC'[sg.i]} 但用不到的 ${sg.got-sg.need} GB；別的服務也不能用。`});tot+=sg.got-sg.need}});
+ const over=tot>g.mem;return `<div class="row ac g10">${K.stack(parts,{total:Math.max(g.mem,tot),w,d:0})}<span class="small ${over?'bad-t b':'muted'}" style="white-space:nowrap">${over?'超出 '+(tot-g.mem)+' GB':'剩 '+(g.mem-tot)+' GB'}</span></div>`};
+const packView=r=>layout(r).map((segs,i)=>`<div class="col g4"><span class="small muted">第 ${i+1} 張 ${r.g.name}（${r.g.mem} GB）</span>${cardBar(r,segs)}</div>`).join('');
+const isoCell=v=>v==='y'?true:v==='n'?false:'p';
+
+const STEPS=[
+{g:'一、問題',t:'全貌：兩個小服務，一張 96 GB 的卡',io:['服務 A 要 36 GB、服務 B 要 60 GB','換一種分法','同一張卡塞得下，或要兩張'],f:'36 + 60 = 96 GB：加起來剛好一張卡',
+ get src(){return `情境：${SRC}。卡的規格與可切的規格見 ${L('NVIDIA MIG User Guide：Supported GPUs',U.migGpu)}。`},
+ render(){const n=N(),r=C.pack(n.mode,'pro6000',DEM),w=C.pack('whole','pro6000',DEM);return `<div class="col g14"><div class="row g20 as">
+  <div class="col g10" style="width:720px"><div class="a" data-d=".3"><div class="small b" style="margin-bottom:6px;color:#4a525c">目前範例：${n.name}</div><div class="col g10">${packView(r)}</div></div>
+   <div class="a" data-d="1.2" style="margin-top:8px"><div class="small b" style="margin-bottom:6px;color:#4a525c">對照：整卡獨占</div><div class="col g10">${packView(w)}</div></div></div>
+  <div class="col g10" style="width:280px">${K.stat('目前範例用幾張卡',r.cards,{d:1.8,cls:r.cards===1?'ok-t':'amb-t',st:'min-width:0'})}${K.stat('整卡獨占用幾張',w.cards,{d:2,st:'min-width:0'})}
+   ${K.card('',n.mode==='mps'?'MPS 讓兩個服務同時用同一張卡，各自設記憶體上限。':'MIG 只有固定規格：36 GB 要拿 48 GB 的切片，60 GB 只剩整張 96 GB 可選，一張卡放不下。',{d:2.3,cls:'small'})}</div></div>
+  ${K.legend([[SC[0],'服務 A'],[SC[1],'服務 B'],[K.tint(SC[0],.28),'分到但用不到']],2.5)}</div>`}},
+
+{g:'一、問題',t:'一張 GPU 有哪些東西可以分',io:['五種分法','逐項看分不分得開','共享愈彈性，隔離愈弱'],f:'✓ 分得開　△ 有上限但仍共用　✕ 分不開',
+ get src(){return `時間切片「沒有記憶體與故障隔離」：${L('GPU Operator：Time-Slicing GPUs',U.ts)}；MPS 的記憶體上限與運算比例、故障會通知同一張卡上的所有用戶端：${L('MPS：When to Use',U.mpsWhen)}、${L('MPS 環境變數',U.mpsEnv)}；MIG 提供硬體層的記憶體與故障隔離：同上時間切片頁的比較段。記憶體分數的上限由驅動強制：${L('NVIDIA：Run:ai 開源公告',U.runai)}。`},
+ render(){const ms=['whole','ts','mps','frac','mig'];return `<div class="col g10">${K.tbl([{t:'可以分的東西',w:170},...ms.map(m=>({t:`<span style="color:${MC[m]}">${C.MODES[m].t}</span>`,w:150}))],C.ISOROW.map(([k,t])=>[t,...ms.map(m=>({h:isoCell(C.ISO[m][k]),r:`<b>${C.MODES[m].t}</b>・${t}：${{y:'分得開',p:'可設上限，但底下仍是同一份資源',n:'分不開'}[C.ISO[m][k]]}`}))]),{step:.2})}
+  <div class="row g10">${ms.map((m,i)=>K.card(C.MODES[m].t,C.MODES[m].s,{d:1.4+i*.12,w:178,cls:'small',st:`border-color:${MC[m]}`})).join('')}</div></div>`}},
+
+{g:'二、三種切法',t:'MPS：大家的工作交給同一個服務送進 GPU',io:['同一張卡上的多個行程','經 MPS 服務同時執行','各自可設記憶體上限與運算比例'],f:`每張卡最多 ${C.MPS.maxClients} 個用戶端；用戶端要和服務是同一個使用者身分`,
+ get src(){return `用戶端數上限、同一使用者身分、故障通報範圍：${L('MPS：When to Use',U.mpsWhen)}；${mono(C.MPS.memEnv)} 與 ${mono(C.MPS.thrEnv)}：${L('MPS 環境變數',U.mpsEnv)}。圖中的上限數值：${SRC}。`},
+ render(){const y=[70,150,230];return `<div class="row g20 as">${K.svg(760,330,
+   ['A','B','C'].map((s,i)=>K.box(20,y[i]-30,190,60,i<2?`服務 ${s}`:'Embedding',i===0?'上限 36 GB':i===1?'上限 60 GB':'（之後加入）',{c:i<2?SC[i]:'#c3cbd5',d:.2+i*.15,dash:i===2,r:i<2?`<b>服務 ${s}</b>　一個獨立的行程；記憶體上限用 ${C.MPS.memEnv} 設定。`:'之後可以再加服務，不必重切；總量不超過卡的記憶體即可。'})+K.line([[210,y[i]],[300,y[i]],[300,150],[340,150]],{c:i<2?SC[i]:'#b9c1cb',d:.8+i*.15,dash:i===2?'5 4':null})).join('')+
+   K.box(340,110,170,80,'MPS 服務','代收並同時送出',{c:MC.mps,d:1.3,r:'<b>MPS 服務</b>　每張卡一個（可跨多張卡），以某一個使用者身分執行；所有用戶端都要是同一個身分。'})+K.line([[510,150],[570,150]],{c:MC.mps,w:3,d:1.6,ar:1})+
+   K.box(570,60,170,180,'同一張 GPU','96 GB',{c:'#8a94a0',d:1.7,top:1})+K.text(655,150,'記憶體：各有上限',{d:2,fs:11.5})+K.text(655,172,'運算核心：共用',{d:2.1,fs:11.5})+K.text(655,194,'頻寬、快取：共用',{d:2.2,fs:11.5})+K.text(655,216,'故障：一起受影響',{d:2.3,fs:11.5,c:'rgb(185,75,58)'}))}
+  <div class="col g10" style="width:300px">${K.card('可以控制',`<div class="kv"><b>記憶體</b><span>每個用戶端一個上限</span><b>運算</b><span>「最多同時用幾成」的上限，不是保留</span></div>`,{d:2.4})}${K.card('控制不了',`同一張卡上任何一個用戶端發生嚴重錯誤，這張卡上的所有用戶端都會收到通知並須結束。`,{d:2.7})}</div></div>`}},
+
+{g:'二、三種切法',t:'MIG：把一張卡切成幾張固定規格的小卡',io:['一張支援 MIG 的卡','選一組固定規格','每一片有自己的記憶體與運算核心'],f:'規格是固定的：不能切出任意大小',
+ get src(){return `可切的規格與片數：${L('NVIDIA MIG User Guide：Supported MIG Profiles',U.migProf)}；各型號最多幾片：${L('Supported GPUs',U.migGpu)}。`},
+ render(){return `<div class="grp a" data-d=".2" style="width:1160px"><span class="glab">探索：換一張卡，看它能切成什麼</span>
+  <div class="ctrl"><span class="small b" style="color:#4a525c">卡的型號</span>${K.seg('gk',Object.entries(C.GPUS).map(([k,g])=>[k,`${g.name}（${g.mem} GB）`]),'pro6000')}</div>
+  <div class="row g20 as" style="margin-top:12px"><div id="pt" class="noanim"></div><div class="col g10" style="width:330px">${K.card('各型號最多幾片',C.SUPPORT.map(s=>`<div class="row jb g10" style="white-space:nowrap"><span>${s[0]}</span><span class="mono muted">${s[1]} GB・${s[2]} 片</span></div>`).join(''),{d:.6,w:330})}<div class="small" id="pm" style="line-height:1.7;color:#3e454e"></div></div></div></div>`},
+ init(r){X(r,(g,st)=>{const G=C.GPUS[st.gk];out(r,'pt',K.tbl([{t:'規格名稱',w:130},{t:'每片記憶體',w:110},{t:'佔幾份記憶體',w:120},{t:'佔幾份運算',w:110},{t:'最多幾片',w:90},{t:'示意',w:200}],G.profiles.map(p=>[mono(p.n),mono(C.pmem(G,p)+' GB'),`${p.ms} / ${G.ms}`,`${p.cs} / ${G.cs}`,p.max,{h:`<div style="display:flex;gap:2px;width:180px">${Array.from({length:p.max},()=>`<div style="flex:${p.ms};height:14px;background:${MC.mig};border-radius:2px"></div>`).join('')}${p.max*p.ms<G.ms?`<div style="flex:${G.ms-p.max*p.ms};height:14px;background:#e6e9ed;border-radius:2px"></div>`:''}</div>`}]),{d:0,step:0}));
+  $('#pm',r).innerHTML=`${G.name} 的記憶體分成 ${G.ms} 份、運算分成 ${G.cs} 份；每種規格固定佔其中幾份。`+(G.ms!==G.cs?'記憶體 8 份、運算 7 份，所以最小規格只能切 7 片。':'');
+  say(`${G.name}：${G.profiles.map(p=>`${p.n}×${p.max}`).join('、')}`)})}},
+
+{g:'二、三種切法',t:'時間切片與記憶體分數：另外兩種共用',io:['同一張卡','不切硬體，改由排程分配','一個沒有上限，一個有上限'],f:'時間切片：輪流用；記憶體分數：每個容器一個記憶體請求與上限',
+ get src(){return `時間切片：${L('GPU Operator：Time-Slicing GPUs',U.ts)}（各副本之間沒有記憶體與故障隔離；每個行程拿到相等的時間）。記憶體分數：請求由排程器用來放置、上限由驅動在執行時強制，見 ${L('NVIDIA：Run:ai 開源公告',U.runai)}。`},
+ render(){const t=C.pack('ts','pro6000',DEM);return `<div class="row g20 as">
+  ${K.card('時間切片',`<div class="col g10"><div>管理員把一張卡宣告成好幾份，幾個容器輪流使用整張卡。</div>${cardBar(t,layout(t)[0],380)}<div class="kv"><b>記憶體</b><span class="bad-t">沒有上限，先佔先贏</span><b>運算</b><span>每個行程輪到相等的時間</span><b>適合</b><span>不支援 MIG 的舊卡、開發測試</span></div></div>`,{d:.3,w:470,st:`border-color:${MC.ts}`})}
+  ${K.card('記憶體分數',`<div class="col g10"><div>每個容器寫明要多少記憶體；排程器照這個數字把它們塞進同一張卡，驅動在執行時擋住超用。</div>${cardBar(C.pack('frac','pro6000',DEM),layout(C.pack('frac','pro6000',DEM))[0],380)}<div class="kv"><b>記憶體</b><span class="ok-t">有上限，超用的自己失敗</span><b>運算</b><span>仍然共用</span><b>適合</b><span>有排程平台、要任意大小的份額</span></div></div>`,{d:.9,w:470,st:`border-color:${MC.frac}`})}</div>`}},
+
+{g:'三、親手試',t:'探索：塞不塞得下',io:['三個服務的記憶體需求、卡的型號','換一種分法','用幾張卡、浪費多少'],f:'共享類：需求加總 ≤ 卡的記憶體；MIG：每個需求進位到固定規格再加總',
+ get src(){return `規格：${L('NVIDIA MIG User Guide：Supported MIG Profiles',U.migProf)}。MIG 的擺放只檢查記憶體與運算的份數總和，未模擬實際的擺放位置限制。需求數值：${SRC}。`},
+ render(){const n=N();return `<div class="grp a" data-d=".2" style="width:1020px"><span class="glab">探索：調整需求，看每種分法的結果</span>
+  <div class="ctrl">${K.slider('da','服務 A',4,120,2,36,' GB')}${K.slider('db','服務 B',4,120,2,60,' GB')}${K.slider('dc','服務 C',0,120,2,0,' GB')}${K.presets([['36＋60',{da:36,db:60,dc:0}],['三個 24',{da:24,db:24,dc:24}],['三個 30',{da:30,db:30,dc:30}]])}</div>
+  <div class="ctrl" style="margin-top:8px"><span class="small b" style="color:#4a525c">卡</span>${K.seg('gk',Object.entries(C.GPUS).map(([k,g])=>[k,`${g.name} ${g.mem} GB`]),'pro6000')}<span class="small b" style="color:#4a525c">分法</span>${K.seg('md',Object.entries(C.MODES).map(([k,m])=>[k,m.t]),n.mode)}</div>
+  <div class="row g20 as" style="margin-top:12px"><div id="pk" class="noanim col g10" style="width:680px"></div><div class="col g10" style="width:290px"><div id="ps" class="noanim col g10"></div><div class="small" id="pmsg" style="line-height:1.7;color:#3e454e;min-height:66px"></div></div></div></div>`},
+ init(r){X(r,(g,st)=>{const dem=[g('da'),g('db'),g('dc')].filter(v=>v>0),x=C.pack(st.md,st.gk,dem);out(r,'pk',packView(x));
+  out(r,'ps',K.stat('一張卡塞得下？',x.fits?'可以':'不行',{cls:x.fits?'ok-t':'bad-t',st:'min-width:0'})+K.stat('需要幾張卡',x.cards,{st:'min-width:0'})+K.stat('分到但用不到',x.waste+' GB',{st:'min-width:0',cls:x.waste?'amb-t':''}));
+  const bad=x.alloc.find(a=>!a.ok);
+  $('#pmsg',r).innerHTML=bad?`有服務的需求（${bad.d} GB）超過一張 ${x.g.name}；要跨卡，只能用完整的卡。`:st.md==='mig'?'每個需求先進位到不小於它的最小規格：'+x.alloc.map(a=>`${a.d} → ${a.prof.n}`).join('、')+'。':st.md==='whole'?'最單純也最浪費：每個服務各拿一整張。':st.md==='ts'?(x.fits?'加總沒超過就相安無事；但沒有上限，任何一個多用，別人就不夠。':'加總超過卡的記憶體：後配置的那個會失敗。'):(x.fits?'加總不超過卡的記憶體即可，大小任意。':'加總超過卡的記憶體，排不進同一張。');
+  say(`${C.MODES[st.md].t}・${x.g.name}：需求 ${dem.join(' + ')} = <b>${x.sum} GB</b>；${st.md==='mig'||st.md==='whole'?'實際分出 '+(x.sum+x.waste)+' GB；':''}${x.fits?'一張卡放得下':'需要 <b>'+x.cards+'</b> 張'}`)})}},
+
+{g:'三、親手試',t:'探索：有人超用時，誰倒下',io:['A 的上限 36 GB，實際想用更多','三種隔離強度','倒下的是 A 自己，還是無辜的 B'],f:'沒有上限 → 後來的人失敗；有上限 → 超用的人自己失敗',
+ get src(){return `情境：${SRC}；A 先配置、B 隨後要 ${C.OOM.qb} GB。上限的行為依 ${L('MPS 環境變數',U.mpsEnv)}（記憶體上限限制用戶端可配置的量）與 ${L('GPU Operator：Time-Slicing GPUs',U.ts)}。`},
+ render(){return `<div class="grp a" data-d=".2" style="width:980px"><span class="glab">探索：拉高 A 的實際用量</span>
+  <div class="ctrl">${K.slider('ua','A 實際想用',10,96,2,36,' GB')}<span class="small b" style="color:#4a525c">隔離</span>${K.seg('md',[['ts','時間切片（沒有上限）'],['mps','MPS／記憶體分數（有上限）'],['mig','MIG（硬體切開）']],'ts')}</div>
+  <div class="row g20 as" style="margin-top:12px"><div class="col g10" style="width:600px"><div id="ob" class="noanim col g10"></div></div><div class="col g10" style="width:320px"><div id="os" class="noanim row g10"></div><div class="small" id="om" style="line-height:1.7;color:#3e454e;min-height:66px"></div></div></div></div>`},
+ init(r){X(r,(g,st)=>{const ua=g('ua'),o=C.over(st.md,ua),M=C.OOM.mem,G=C.GPUS.pro6000;
+  const bar=(segs,tot)=>K.stack(segs,{total:tot,w:560,d:0});
+  out(r,'ob',st.md==='mig'?`<span class="small muted">A 的切片 ${o.pa.n}（${C.pmem(G,o.pa)} GB）</span>${bar([{l:'A '+o.a+' GB',v:o.a,c:SC[0]}],C.pmem(G,o.pa))}<span class="small muted">B 的切片 ${o.pb.n}（${C.pmem(G,o.pb)} GB，在另一張卡）</span>${bar([{l:'B '+o.bGets+' GB',v:o.bGets,c:SC[1]}],C.pmem(G,o.pb))}`
+   :`<span class="small muted">同一張卡 ${M} GB</span>${bar([{l:'A '+o.a+' GB',v:o.a,c:SC[0]},{l:'B '+o.bGets+' GB',v:o.bGets,c:SC[1]}],M)}`);
+  out(r,'os',K.stat('A',o.aOOM?'配置失敗':'正常',{cls:o.aOOM?'bad-t':'ok-t',w:150,sub:o.aOOM?'超過自己的上限':'用到 '+o.a+' GB'})+K.stat('B',o.bOOM?'配置失敗':'正常',{cls:o.bOOM?'bad-t':'ok-t',w:150,sub:o.bOOM?`只剩 ${o.bGets} GB`:'拿到 '+o.bGets+' GB'}));
+  $('#om',r).innerHTML=o.bOOM?'A 沒有超過任何規定（因為沒有規定），卻讓守規矩的 B 起不來。這是「沒有上限」最大的問題。':o.aOOM?(st.md==='mig'?'A 撞到自己切片的邊界；B 在另一片，完全不受影響。':'A 撞到自己的上限而失敗；B 的份沒有被動到。'):'A 沒有超用，兩邊都正常。';
+  say(st.md==='ts'?`A 先佔 <b>${ua}</b> GB → 卡上剩 ${M} − ${ua} = <b>${M-ua}</b> GB → B 要 ${C.OOM.qb} GB：${o.bOOM?'不夠':'夠'}`:`A 想用 <b>${ua}</b> GB，上限 ${st.md==='mig'?C.pmem(G,o.pa):C.OOM.qa} GB：${o.aOOM?'超過，A 失敗':'未超過'}；B 不受影響`)})}},
+
+{g:'三、親手試',t:'大模型：切片不能合體，跨卡要用完整的卡',io:['一個模型需要的記憶體','和一張卡比大小','需要幾張完整的卡'],f:'張數 = 需求 ÷ 一張卡的記憶體，無條件進位',
+ get src(){return `張數由 core.js 計算。MIG 的每一片是各自獨立的裝置，設計目的是隔離；把多片當成多張卡來做跨卡平行並非其用途，原報告亦建議避免。卡的記憶體：${L('Supported GPUs',U.migGpu)}。`},
+ render(){return `<div class="grp a" data-d=".2" style="width:940px"><span class="glab">探索：模型愈來愈大</span>
+  <div class="ctrl">${K.slider('need','模型需要',20,400,4,150,' GB')}<span class="small b" style="color:#4a525c">卡</span>${K.seg('gk',Object.entries(C.GPUS).map(([k,g])=>[k,`${g.name} ${g.mem} GB`]),'pro6000')}</div>
+  <div class="row g20 as" style="margin-top:12px"><div id="bc" class="noanim col g6" style="width:600px"></div><div class="col g10" style="width:290px"><div id="bs" class="noanim"></div>
+   ${K.card('',`<div class="col g6"><div><span class="tick y">✓</span>　完整的卡 ＋ 完整的卡 → 跨卡平行</div><div><span class="tick n">✕</span>　切片 ＋ 切片 → 當成兩張卡來拼</div></div>`,{cls:'small'})}</div></div></div>`},
+ init(r){X(r,(g,st)=>{const need=g('need'),G=C.GPUS[st.gk],n=C.cardsFor(st.gk,need);let rest=need;
+  out(r,'bc',Array.from({length:n},(_,i)=>{const v=Math.min(G.mem,rest);rest-=v;return `<div class="row ac g10"><span class="small muted" style="width:54px">第 ${i+1} 張</span>${K.stack([{l:v+' GB',v,c:MC.whole}],{total:G.mem,w:460,d:0,h:26})}</div>`}).join(''));
+  out(r,'bs',K.stat('需要幾張完整的卡',n,{st:'min-width:0',cls:n>1?'amb-t':'ok-t'}));
+  say(`${need} GB ÷ ${G.mem} GB = ${(need/G.mem).toFixed(2)} → 進位 <b>${n}</b> 張完整的 ${G.name}`)})}},
+
+{g:'四、放進 AIDMS',t:'Project 邊界：共享只發生在同一個專案裡',io:['多個專案、多張卡','每張卡同一時間只屬於一個專案','跨專案的問題被擋在外面'],f:'MPS 服務不跨專案；卡不跨專案共享',
+ get src(){return `設計規則整理自原報告（AIDMS 以 Project 為資源與租戶邊界）。「哪些問題仍在」依 ${L('MPS：When to Use',U.mpsWhen)} 的限制判斷。`},
+ render(){const bx=(x,t,c,gp,svc,d)=>`<rect class="a fade" data-d="${d}" x="${x}" y="20" width="300" height="250" rx="12" fill="#fbfcfd" stroke="${c}" stroke-width="1.5" stroke-dasharray="6 5"/>`+K.text(x+16,44,t,{an:'start',fs:12.5,b:1,d})+K.box(x+20,60,120,50,gp[0],'',{c:'#8a94a0',d:d+.2})+K.box(x+160,60,120,50,gp[1],'',{c:'#8a94a0',d:d+.2})+K.box(x+20,130,260,44,'MPS 服務（只服務這個專案）','',{c:MC.mps,d:d+.4,fs:12})+svc.map((s,i)=>K.box(x+20+i*90,194,80,50,s,'',{c:SC[i%3],d:d+.6+i*.1,fs:12})).join('');
+  return `<div class="row g20 as">${K.svg(660,290,bx(10,'Project A',col.a,['GPU 0','GPU 1'],['A1','A2','A3'],.2)+bx(340,'Project B',col.c,['GPU 2','GPU 3'],['B1','B2'],.9))}
+  <div class="col g10" style="width:380px">${K.tbl([{t:'問題',w:250},{t:'擋住了？',w:100}],[['不同專案共用同一個 MPS 服務',true],['不同專案互搶記憶體',true],['不同專案的故障互相波及',true],['同專案的服務搶運算核心與頻寬',false],['同專案內一個嚴重錯誤波及其他服務',false],['等同硬體隔離',false]],{d:1.6,step:.15})}</div></div>`}},
+
+{g:'五、收尾',t:'比較：MPS 共享 vs MIG 切片',io:['同樣的兩個服務、同一種卡','逐項對照','彈性與隔離只能偏一邊'],f:'',
+ get src(){return `各列由 core.js 計算（卡為 RTX PRO 6000 Blackwell 96 GB）；隔離項目依步驟 ${sn('一張 GPU 有哪些')} 的出處。`},
+ render(){const a=C.pack('mps','pro6000',DEM),b=C.pack('mig','pro6000',DEM),oa=C.over('mps',50),ob=C.over('mig',50);
+  return `<div class="col g10">${K.cmp([['兩個服務拿到',a.alloc.map(x=>x.got+' GB').join('、'),b.alloc.map(x=>`${x.got} GB（${x.prof.n}）`).join('、')],['一張卡塞得下',a.fits,b.fits],['需要幾張卡',a.cards,b.cards],['分到但用不到',a.waste+' GB',b.waste+' GB'],['A 超用到 50 GB 時','A 失敗、B 正常','A 失敗、B 正常'],['運算核心','共用','各片固定'],['一個嚴重錯誤的影響','同一張卡上全部','只在自己那一片'],['之後再加一個小服務','直接加','要重切，卡上不能有工作'],['適合','同一專案內的多個小服務','跨信任邊界、要固定份額']],{la:'A｜MPS 共享',lb:'B｜MIG 切片',w1:300})}</div>`}},
+
+{g:'五、收尾',t:'全貌：依三個問題選分法',io:['是不是同一個信任邊界、要不要硬體隔離、單一服務多大','照規則走一遍','建議的分法'],f:'裝不下 → 完整的卡跨卡；要隔離 → MIG；其餘 → MPS',
+ get src(){return `規則整理自前面各步與原報告的設計規則；切片規格：${L('Supported MIG Profiles',U.migProf)}。`},
+ render(){return `<div class="grp a" data-d=".2" style="width:960px"><span class="glab">探索：回答三個問題</span>
+  <div class="ctrl">${K.check('same','這些服務屬於同一個專案（同一個信任邊界）',true)}${K.check('hard','需要硬體隔離或固定份額',false)}</div>
+  <div class="ctrl" style="margin-top:8px">${K.slider('need','單一服務需要',4,300,2,30,' GB')}<span class="small b" style="color:#4a525c">卡</span>${K.seg('gk',Object.entries(C.GPUS).map(([k,g])=>[k,`${g.name} ${g.mem} GB`]),'pro6000')}</div>
+  <div class="col g14" style="margin-top:14px"><div id="cf" class="noanim"></div><div class="row g20 ac"><div id="cs" class="noanim" style="width:330px"></div><div class="small" id="cm" style="line-height:1.7;color:#3e454e;max-width:520px"></div></div></div></div>`},
+ init(r){X(r,(g,st)=>{const o={same:g('same'),hard:g('hard'),need:g('need'),gk:st.gk},x=C.choose(o),G=C.GPUS[st.gk],big=o.need>G.mem,iso=!o.same||o.hard;
+  out(r,'cf',K.flow([{t:'一張卡裝得下？',s:`${o.need} GB vs ${G.mem} GB`,c:big?'rgb(214,96,77)':col.b},{t:big?'否':'是',s:big?'→ 完整的卡跨卡':'',al:''},...(big?[]:[{t:'要隔離？',s:(o.same?'同專案':'跨專案')+(o.hard?'・要硬隔離':''),c:iso?MC.mig:col.b},{t:iso?'是':'否',s:''}]),{t:x.t,s:'建議',c:MC[x.mode]}],{nw:130,aw:30,d:0,step:0}));
+  out(r,'cs',K.stat('建議的分法',x.t,{st:'min-width:0'}));$('#cm',r).textContent=x.why;
+  say(`需求 ${o.need} GB、${o.same?'同一專案':'跨專案'}、${o.hard?'要':'不要'}硬體隔離 → <b>${x.t}</b>`)})}},
+];
+/*STEPS-END*/
+/*NOTES*/
+/* ---------- 框架 ---------- */
+const stage=$('#stage'),readout=$('#readout');
+function buildStepper(){const gs=[];STEPS.forEach((s,i)=>{let g=gs[gs.length-1];if(!g||g.n!==s.g){g={n:s.g,it:[]};gs.push(g)}g.it.push(i)});
+  $('#stepper').innerHTML=gs.map(g=>`<div class="sg"><span class="gl">${g.n}</span><div class="bs">${g.it.map(i=>`<button class="sb" data-i="${i}" title="${esc(STEPS[i].t)}">${i+1}</button>`).join('')}</div></div>`).join('');
+  $('#stepper').style.display='flex';$('#stepper').style.gap='18px';$$('.sb').forEach(b=>b.onclick=()=>{b.blur();go(+b.dataset.i)})}
+function fit(sc){const c=$('.content',sc),fb=$('.fitbox',sc);if(!c)return;c.style.transform='none';const cw=c.offsetWidth,ch=c.offsetHeight,cs=getComputedStyle(sc);
+  const aw=sc.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),ah=sc.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
+  const z=Math.max(.35,Math.min(1.25,aw/cw,ah/ch));c.style.transform=`scale(${z})`;fb.style.width=cw*z+'px';fb.style.height=ch*z+'px'}
+function render(dir){const st=STEPS[S.step];stops.splice(0).forEach(f=>f());readout.classList.remove('on');
+  $$('.scene',stage).forEach(o=>{$$('[id]',o).forEach(e=>e.removeAttribute('id'));o.classList.add(dir<0?'exit-right':'exit-left');setTimeout(()=>o.remove(),620*S.spd)});
+  $('#sn').textContent='步驟 '+(S.step+1)+' / '+STEPS.length;$('#st').textContent=st.t;
+  $('#iobar').innerHTML=`<div class="iob"><div class="c i"><span class="lab">輸入</span><span class="v">${st.io[0]}</span></div><div class="c f">${st.io[1]}</div><div class="c o"><span class="lab">輸出</span><span class="v">${st.io[2]}</span></div></div>`;$('#sf').innerHTML=st.f;$('#sf').style.display=st.f?'':'none';
+  $$('.sb').forEach((b,i)=>{b.classList.toggle('on',i===S.step);b.classList.toggle('done',i<S.step)});
+  
+  const sc=document.createElement('div');sc.className='scene '+(dir===0?'':dir<0?'from-left':'from-right');sc.style.setProperty('--k',dir<0?.45:1);
+  sc.innerHTML=`<div class="fitbox"><div class="content">${st.render()}<div class="src">出處：${st.src}</div></div></div>`;stage.insertBefore(sc,$('#drawer'));
+  $('#dtitle').textContent='步驟 '+(S.step+1)+'　說明';$('#dbody').innerHTML=notesHTML(S.step);
+  $$('[data-d]',sc).forEach(e=>e.style.setProperty('--d',e.dataset.d+'s'));if(st.init)st.init(sc);fit(sc);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>sc.classList.remove('from-left','from-right')));
+  S.busy=true;setTimeout(()=>S.busy=false,dir===0?0:520*S.spd)}
+function go(i){if(S.busy||i<0||i>=STEPS.length||i===S.step)return;const d=i>S.step?1:-1;S.step=i;render(d)}
+
+document.addEventListener('keydown',e=>{if(S.mode==='read')return;const t=e.target,rng=t&&t.tagName==='INPUT'&&t.type==='range';
+  if(e.key==='ArrowRight'||e.key==='PageDown'){if(rng&&e.key==='ArrowRight')return;e.preventDefault();go(S.step+1)}
+  else if(e.key==='ArrowLeft'||e.key==='PageUp'){if(rng&&e.key==='ArrowLeft')return;e.preventDefault();go(S.step-1)}
+  else if(e.key==='r'||e.key==='R'){render(0)}
+  else if((e.key===' '||e.key==='Enter')&&t&&(t.tagName==='BUTTON'))e.preventDefault()});
+document.addEventListener('click',e=>{const b=e.composedPath().find(n=>n.tagName==='BUTTON'||(n.tagName==='INPUT'&&n.type==='checkbox'));if(b&&b.blur)setTimeout(()=>b.blur(),0)});
+stage.addEventListener('mouseover',e=>{if(e.composedPath().some(n=>n.id==='drawer'))return;const el=e.composedPath().find(n=>n.dataset&&n.dataset.r);$$('.hl',stage).forEach(x=>x.classList.remove('hl'));if(el){readout.innerHTML=el.dataset.r;readout.classList.add('on');if(!(el instanceof SVGElement))el.classList.add('hl')}});
+function setEx(ex){S.ex=ex;$$('#exseg button').forEach(x=>x.classList.toggle('on',x.dataset.ex===ex));if(S.mode==='read')renderReading();else render(0)}
+$$('#exseg button').forEach(b=>b.onclick=()=>{b.blur();if(b.dataset.ex!==S.ex)setEx(b.dataset.ex)});
+const setSpd=v=>{S.spd=1/v;document.documentElement.style.setProperty('--spd',S.spd)};
+$('#tgShape').onchange=e=>document.body.classList.toggle('noshape',!e.target.checked);
+$('#tgWarn').onchange=e=>document.body.classList.toggle('nowarn',!e.target.checked);
+window.addEventListener('resize',()=>{const sc=$$('.scene',stage).pop();if(sc)fit(sc)});
+document.querySelector('header').addEventListener('mouseover',e=>{const el=e.composedPath().find(n=>n.dataset&&n.dataset.r);if(el){readout.innerHTML=el.dataset.r;readout.classList.add('on')}else readout.classList.remove('on')});
+$('#drawerBtn').onclick=()=>{document.body.classList.toggle('drawer');$('#drawerBtn').textContent=document.body.classList.contains('drawer')?'說明 ◂':'說明 ▸'};
+$('#drawerClose').onclick=()=>{document.body.classList.remove('drawer');$('#drawerBtn').textContent='說明 ▸'};
+$('#aboutBtn').onclick=()=>{$('#abody').innerHTML=aboutHTML();document.body.classList.add('about')};$('#aboutClose').onclick=()=>document.body.classList.remove('about');
+$('#about').addEventListener('click',e=>{if(e.target.id==='about')document.body.classList.remove('about')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){document.body.classList.remove('about','drawer');$('#drawerBtn').textContent='說明 ▸'}});
+function fitFig(fig){const c=$('.content',fig);c.style.transform='none';const cw=c.offsetWidth,ch=c.offsetHeight,aw=fig.clientWidth,z=Math.min(1,aw/cw);c.style.transform=`scale(${z})`;fig.style.height=ch*z+14+'px'}
+function renderReading(){const R=$('#reading');stops.splice(0).forEach(f=>f());R.innerHTML=STEPS.map((st,i)=>`<div class="rsec" id="r${i+1}"><div class="rg">${esc(st.g)}</div><h2><span class="sn" style="color:var(--acc);font-size:13px;margin-right:10px">步驟 ${i+1}</span>${esc(st.t)}</h2>
+   <div class="row ac g14" style="flex-wrap:wrap;margin-bottom:4px"><div class="iob"><div class="c i"><span class="lab">輸入</span><span class="v">${st.io[0]}</span></div><div class="c f">${st.io[1]}</div><div class="c o"><span class="lab">輸出</span><span class="v">${st.io[2]}</span></div></div>${st.f?`<span class="sf">${st.f}</span>`:''}</div>
+   <div class="rfig"><div class="content">${st.render()}<div class="src">出處：${st.src}</div></div></div><div class="notes">${notesHTML(i)}</div></div>`).join('')+`<div class="rsec" id="rabout"><h2>關於這份筆記</h2><div class="notes">${aboutHTML()}</div></div>`;
+  $$('.rsec',R).forEach((sec,i)=>{if(i<STEPS.length){const fig=$('.rfig',sec);$$('[data-d]',fig).forEach(e=>e.style.setProperty('--d','0s'));if(STEPS[i].init)STEPS[i].init(fig);fitFig(fig)}});readout.classList.remove('on')}
+function setMode(m){S.mode=m;document.body.classList.toggle('reading',m==='read');document.body.classList.remove('drawer');$('#drawerBtn').textContent='說明 ▸';$$('#modeseg button').forEach(b=>b.classList.toggle('on',b.dataset.mode===m));
+  if(m==='read'){renderReading();location.hash='reading';const sec=$('#r'+(S.step+1));if(sec){const R=$('#reading');R.scrollTop=sec.offsetTop-R.offsetTop}}else{$('#reading').innerHTML='';if(location.hash==='#reading')history.replaceState(null,'',location.pathname);render(0)}}
+$$('#modeseg button').forEach(b=>b.onclick=()=>{b.blur();if(b.dataset.mode!==S.mode)setMode(b.dataset.mode)});
+$('#reading').addEventListener('scroll',()=>{const R=$('#reading'),secs=$$('.rsec',R);let best=0;secs.forEach((sec,i)=>{if(i<STEPS.length&&sec.offsetTop-R.offsetTop<=R.scrollTop+R.clientHeight*.35)best=i});S.step=best;$$('.sb').forEach((b,i)=>{b.classList.toggle('on',i===S.step);b.classList.toggle('done',i<S.step)})});
+$('#reading').addEventListener('mouseover',e=>{const el=e.composedPath().find(n=>n.dataset&&n.dataset.r);if(el){readout.innerHTML=el.dataset.r;readout.classList.add('on')}else readout.classList.remove('on')});
+window.addEventListener('resize',()=>{if(S.mode==='read')$$('.rfig').forEach(fitFig)});
+let sp=1;
+S.mode='guide';buildStepper();$$('#exseg button')[0].classList.add('on');setSpd(sp);if(location.hash==='#reading')setMode('read');else render(0);
+window.addEventListener('hashchange',()=>{const want=location.hash==='#reading'?'read':'guide';if(want!==S.mode)setMode(want)});
+</script>
+</body>
+</html>

@@ -1,15 +1,15 @@
 ---
 title: DGX B300 的三套網路：前端、儲存、後端怎麼接、怎麼編址
 created: 2026-12-08
-updated: 2026-12-08
-verified: 2026-12-08
+updated: 2026-12-10
+verified: 2026-12-10
 status: research-note
 tags: [dgx-b300, networking, bluefield-3, connectx-8, rocev2, ipam, ai-infrastructure]
 ---
 
 # DGX B300 的三套網路：前端、儲存、後端
 
-查證日期：2026-12-08。本文整理一台 DGX B300 接進 AI POD 時的網路分工與位址規劃方式，並以一套**示範配置**（見第 3 節）把規則具體化。示範配置是本筆記自行設計的，依 NVIDIA DGX B300 參考架構與 Cisco AI POD 的典型接法，位址、VLAN、埠位與設備名稱不對應任何實際環境。verified 表示已核對所列公開文件，未取得設備實測。
+查證日期：2026-12-08；2026-12-10 重新核對所列公開文件，內容無需更動。本文整理一台 DGX B300 接進 AI POD 時的網路分工與位址規劃方式，並以一套**示範配置**（見第 3 節）把規則具體化。示範配置是本筆記自行設計的，依 NVIDIA DGX B300 參考架構與 Cisco AI POD 的典型接法，位址、VLAN、埠位與設備名稱不對應任何實際環境。verified 表示已核對所列公開文件，未取得設備實測。
 
 閱讀方式：[導覽頁（12 步互動）](dgx-b300-network.html) 把本文的內容做成逐步出場的圖與可調參數的探索區；本文是事實與出處的來源，`core.js` 是數字與公式的來源。
 
@@ -50,7 +50,7 @@ tags: [dgx-b300, networking, bluefield-3, connectx-8, rocev2, ipam, ai-infrastru
 ### 2.4 限制
 
 - 未實測。QoS 門檻、ECN／PFC 參數在不同平台與線長下需調校。
-- 儲存端的多路徑方式（例如 NFS nconnect、GPUDirect Storage）依儲存系統與掛載參數而定，本文未展開。
+- 儲存端的多路徑方式（例如 NFS nconnect、GPUDirect Storage）依儲存系統與掛載參數而定，本文未展開。容器讀寫儲存時封包從哪個出口離開、哪些用途才需要 Network Operator，見 [AIDMS 的共享儲存存取](../../../products/aidms/requirements/storage-access/index.html)（附導覽頁）。
 - 小型叢集（兩台後端交換器）下「rail-optimized」等同於「雙平面」；大型叢集的 rail／spine 分層另需研究。
 
 ## 3. 示範配置（本筆記設計）

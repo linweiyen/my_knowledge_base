@@ -89,6 +89,25 @@ readout   固定在底部的計算列：hover 時顯示完整算式或說明
 - 每一頁都有出處欄（灰色小字、細分隔線），寫數字與圖從哪裡來；示範設定頁寫「本筆記的示範配置」。
 - 介面語言繁體中文；外文句子底下附灰色小字中文。
 
+## 骨架內建的元件（scaffold.html）
+
+寫步驟時先用這些，不夠再自己畫。全部回傳 HTML 或 SVG 字串；`d` 是出場延遲（秒）。
+
+| 用途 | 函式 |
+|---|---|
+| SVG 畫布與圖形 | `K.svg(w,h,內容)`、`K.box(x,y,w,h,標題,副標,{c,top,dash,fs,r})`、`K.line(點陣列,{c,w,ar,dash,lab})`、`K.text(x,y,字,{an,fs,b,c})`、`K.dot(路徑)` |
+| 卡片與數字 | `K.card(標題,內文,{w,cls})`、`K.stat(標籤,值,{w,sub,cls})`、`K.chip`、`K.legend` |
+| 表格 | `K.tbl(欄,列,{step})`、`K.cmp(列,{la,lb})`（兩欄對照，自動標示兩邊是否相同） |
+| 數量 | `K.bars(項目,{max})`、`K.stack(區段,{total})` |
+| 流程 | `K.flow(節點)`、`K.lanes(角色,訊息)`（時序） |
+| 控制項 | `K.slider(id,標籤,min,max,step,預設,單位)`、`K.seg(id,選項,預設)`、`K.check(id,標籤,預設)`、`K.presets([[標籤,'id=值,…']])` |
+
+探索頁的寫法：`render()` 放控制項與空的輸出容器（加 `class="noanim"`），`init(r)` 呼叫 `X(r,(g,st)=>{…})`——`g('id')` 讀滑桿與勾選、`st.id` 讀分段選擇；用 `out(r,'id',html)` 更新容器、`say(html)` 更新底部的計算列。控制項一動就會重算並自動重新縮放。
+
+其他：`sn('標題開頭')` 回傳該步的編號（「關於」頁引用步驟時用，出處欄要用 `get src(){}`）；`ms`、`pct` 等名稱骨架已使用，步驟檔不要重新宣告同名的全域常數；樣式不要寫成 `} style="`（build.py 會擋）。
+
+閱讀頁的產生器：`_tools/step-guide/build_page.py` 複製到研究目錄成為 `build.py`，把 `research.md` 轉成 `index.html`，並自動在導覽列加上同名的導覽頁與原始報告的連結（需要 `pip install markdown`）。
+
 ## 視覺規範
 
 - 白底、低彩度、不做深色主題。強調色只有藍 `#3b6fb6`，只用在 UI 狀態。

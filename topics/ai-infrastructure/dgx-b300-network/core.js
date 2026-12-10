@@ -34,9 +34,9 @@ const Core=(()=>{
     {a:33,b:40,c:'ebi',t:'儲存：儲存節點內部'},{a:41,b:44,c:'ds',t:'儲存：DGX Storage'},{a:45,b:60,c:'sp',t:'儲存：備用'},{a:61,b:62,c:'up',t:'Spine 上行＋vPC Peering'},{a:63,b:64,c:'sp',t:'備用'}];
   const zoneOf=p=>ZONES.find(z=>p>=z.a&&p<=z.b);
   // 儲存叢集：8 台儲存節點，每台 8 個儲存 IP（.1–.64），接在 E1/17–24
-  const EBOX={count:8,ipsEach:8,ports:[17,18,19,20,21,22,23,24]};
+  const STNODES={count:8,ipsEach:8,ports:[17,18,19,20,21,22,23,24]};
   // 網段使用量（由規劃算出）
-  const IPAM={[FE.vlan]:{usable:254,gw:1,assigned:4,reserved:0,free:249},[ST.vlan]:{usable:254,gw:1,assigned:EBOX.count*EBOX.ipsEach+8,reserved:0,free:254-1-(EBOX.count*EBOX.ipsEach+8)}};
+  const IPAM={[FE.vlan]:{usable:254,gw:1,assigned:4,reserved:0,free:249},[ST.vlan]:{usable:254,gw:1,assigned:STNODES.count*STNODES.ipsEach+8,reserved:0,free:254-1-(STNODES.count*STNODES.ipsEach+8)}};
   // QoS（依 Cisco AI POD CVD 的典型設定）
   const QOS=[
     {dscp:'24、26',name:'RoCEv2（GPU 之間的資料）',q:'qos-group 3 / CoS 3',treat:'no-drop（PFC）＋ECN-WRED',bw:'90%'},
@@ -52,6 +52,6 @@ const Core=(()=>{
   const packets=(bytes,mtu)=>Math.ceil(bytes/(mtu-40));
   const overhead=mtu=>40/mtu;
   const bin8=v=>v.toString(2).padStart(8,'0');
-  return {FE,ST,BE,SW,TRANSIT,NODES,node,VLANS,ZONES,zoneOf,IPAM,EBOX,QOS,MTU,hosts,netInfo,packets,overhead,bin8,ipToInt,intToIp};
+  return {FE,ST,BE,SW,TRANSIT,NODES,node,VLANS,ZONES,zoneOf,IPAM,STNODES,QOS,MTU,hosts,netInfo,packets,overhead,bin8,ipToInt,intToIp};
 })();
 if(typeof module!=='undefined')module.exports=Core;

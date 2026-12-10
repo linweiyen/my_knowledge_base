@@ -165,6 +165,14 @@ tags: [gpu-sharing, mps, mig, multi-tenancy]
 
 ## 目前落實範圍
 
+2026-12-11：使用者以 step-guide 指名「重新製作一次所有資料」，並在確認時選定：**全部 24 篇都做成導覽頁**（包含競品比較與決策紀錄——這是使用者對本次的指定，`_tools/step-guide/SKILL.md`「競品比較、決策紀錄不需要」的一般原則不變）、沿用「完全外行」的讀者設定、重新查證並更新。落實內容：
+- 每個研究目錄新增導覽頁（與目錄同名的 `.html`）與三份來源檔（`core.js`、`notes.js`、`guide.src.html`）；先前已有導覽頁的兩篇（DGX B300 三套網路、VAST Data）重新核對後重產。
+- 只有 HTML 的早期報告（AIDMS 的演進與推論工程定位、GPU 共享、HGX B300、Backend.AI 比較、B300 vs RTX PRO 6000、Harness Engineering 兩篇、兩篇評估方法論）各補一份 `research.md` 與 `index.html` 閱讀頁；**原始報告保留不動**，由閱讀頁連結。
+- 閱讀頁統一由各目錄的 `build.py`（`research.md` → `index.html`，python-markdown）產生；RTX Software Pack 2.0 六篇仍用各自原有的產生器，只在導覽列加上導覽頁連結，內容不改。
+- 重新查證後與原內容不同、已更正的地方：共享儲存存取（NFS 掛載由主機核心在主機網路執行，不需要 Network Operator；只有 Pod 自己要第二張網卡或 RDMA 裝置時才需要）、Backend.AI 比較（Backend.AI 已有模型服務與 Model Store；AIDMS 目前沒有排程）、AIDMS 版本比較（GPU Operator 已納入）、Claude Code 的鷹架（Agent SDK 是把同一套鷹架當函式庫使用）、VAST Data（新版以寫入緩衝的抹除碼取代雙份鏡像）。各篇 `research.md` 有「重新核對」一節；沒有重新查證的來源照實標示，`verified` 留空。
+- `_tools/step-guide/scaffold.html` 加入一組共用的畫面元件（K.*）與探索頁的繫結函式，`SKILL.md` 補上說明；根目錄 `index.html` 每列加「導覽頁」連結、早期報告改連到新的閱讀頁、更新日期與「最近更新」；README 的研究清單同步。
+- 未 commit；等使用者指示。
+
 2026-12-09：依使用者指示記錄 `products/aidms/architecture/multi-cluster-management/`（status draft、verified null）：以 Nutanix NKP 納管多個 Kubespray／HA 的 AIDMS 叢集——Ultimate 才能附掛、附掛只得治理層、kubeconfig 用 HA VIP、網路受限模式、平台服務限制在管理節點、帳號與監控重疊、待查證。`index.html` 由同目錄 `build.py` 自 `research.md` 產生。首頁、README 已加入口。
 
 2026-12-09：依使用者指示記錄 `products/aidms/competitors/run-ai/`（status draft、verified null）：Run:ai 於 2026-10-13 整個開源、四個元件、AIDMS「取代 Run:ai」的兩種做法（建議內嵌開源元件）、差異化、與 GPU／Network／NIM／DPU Operator 的關係及安裝前提；同篇記錄「DPU Operator（DPF）不實作」與重新評估條件。同日另記錄 `products/aidms/requirements/inference-deploy/`（自封裝 vLLM 與 NIM／NIM Operator）。首頁、README 已加入口。未 commit。 後續同日補入第 3b 節「Run:ai（商業版）vs AIDMS v2.2.3-rc.1 功能比較表」（五欄：功能、Run:ai、AIDMS、優勢、LLM 推論必要性；AIDMS 欄依 v2.2.3-rc.1 規格書功能編號）、操作門檻、排程在推論場景的權重、內建映像庫與模型庫的評價；該目錄的 `index.html` 改由 `build.py`（與 vast-data 同版型）自 `research.md` 產生，修改內容時改 Markdown 再重跑。

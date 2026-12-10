@@ -9,6 +9,8 @@ tags: [agent-pack, decision, v1-scope, tui, flowise, docker, mig]
 
 # 決策：第一版縮為 TUI 模型啟動器與 Flowise，不含 Agent，不管理 MPS／MIG
 
+> 閱讀方式：[導覽頁：第一版只做 TUI 模型啟動器與 Flowise（8 步，可自己組合範圍、切換重新評估的條件）](v1-scope-tui-model-launcher.html)
+
 **決策日期：2026-10-28（啟動會議結論）｜記錄：2026-10-29｜狀態：會議核定，待定事項列於第 6 節**
 
 > RTX Software Pack 2.0（原稱 Agent Pack）第一版只做三件事：以 Docker 架構在單機上啟動大語言模型服務、提供一個 TUI 讓使用者選模型與 GPU 把模型跑起來、預裝一個 Flowise image 作為使用模型的介面。第一版不包含任何 Agent，不管理 MPS／MIG，不做 Web 管理介面與帳號系統。

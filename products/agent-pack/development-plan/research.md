@@ -9,6 +9,8 @@ tags: [agent-pack, rtxpack, development-plan, v1, tui, vllm, flowise, docker, li
 
 # RTX Software Pack 2.0 第一版開發計畫
 
+> 閱讀方式：[導覽頁：一台開機就能跑模型的工作站（10 步，可試著把模型指派到 GPU、切換災難復原的涵蓋範圍）](development-plan.html)
+
 **依據 [2026-10-28 第一版範圍決策](../decisions/v1-scope-tui-model-launcher/index.html)。本計畫只訂目標、範圍、里程碑順序與驗收條件，不含工時與日期，也不規定實作方式；實作由 RD 決定。規劃討論中提過的做法收在文末附錄，僅供參考。**
 
 > 第一版要交付的是一台開機就能跑起大語言模型的 GPU 工作站：使用者在 TUI 上選擇模型與資源就能啟動模型服務，並有 Flowise 可以直接使用；可匯入自己的 image；授權綁定機器；出問題時客戶能自行復原；由工廠或夥伴以 USB 安裝整套系統後出貨。開發分七個里程碑 M0–M6。

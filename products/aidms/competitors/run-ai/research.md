@@ -1,15 +1,17 @@
 ---
 title: 開源 NVIDIA Run:ai 與 AIDMS 的取代策略：四個元件、Operator 依賴與差異化
 created: 2026-12-09
-updated: 2026-12-09
-verified: null
+updated: 2026-12-10
+verified: 2026-12-10
 status: draft
 tags: [aidms, run-ai, kai-scheduler, gpu-operator, network-operator, nim-operator, dpu-operator, kubernetes]
 ---
 
 # 開源 NVIDIA Run:ai 與 AIDMS 的取代策略
 
-待研究事項，2026-12-09 記錄。使用者已表明 AIDMS 的定位是**取代 Run:ai**（不是疊在其上）。本文整理開源事件、兩種取代做法、AIDMS 的差異化、Run:ai 與 NVIDIA 四個 Kubernetes Operator 的關係，以及由此推出的 AIDMS 安裝前提。未查證開源版與 SaaS 版的功能差距，也未實測；沒有作出採用決策。
+> 閱讀方式：[導覽頁：Run:ai 的配額與排程](run-ai.html)（12 步，可調兩個專案的需求、配額與權重，看閒置、借用與回收怎麼發生）。
+
+待研究事項，2026-12-09 記錄。使用者已表明 AIDMS 的定位是**取代 Run:ai**（不是疊在其上）。本文整理開源事件、兩種取代做法、AIDMS 的差異化、Run:ai 與 NVIDIA 四個 Kubernetes Operator 的關係，以及由此推出的 AIDMS 安裝前提。2026-12-10 對照 NVIDIA 公開文件重新查證排程規則（第 8 節）與 Operator 關係，並依同日對儲存路徑的查證修正 Network Operator 的用途說明；開源版與商業版的功能差距仍未逐項查證，也未實測；沒有作出採用決策。
 
 ## 1. 事件：Run:ai 整個開源
 
@@ -80,7 +82,7 @@ AIDMS 欄依《AIDMS v2.2.3-rc.1 軟體功能規格書》（2026-11-20，只列�
 | 容器映像庫（registry） | 無，客戶自備；私有 registry 以 Credential 接 | 內建 Harbor，含空間檢查與回收（MDL-09、OPS-08） | 無平台團隊：AIDMS；已有 registry：Run:ai | 高 | 高（訓練環境映像） |
 | 專案共享儲存 | PVC Data Source，依叢集 CSI | 共享磁碟區（ZFS＋NFS-Ganesha）、多任務掛載、網頁上傳下載與檔案管理（VOL-01～08） | AIDMS | 中 | 高（資料集、checkpoint） |
 | 外部儲存掛載 | NFS、S3、Git、host path、ConfigMap 等 Data Source | 外部 NFS 白名單（JOB-07）；S3／Git 無 | Run:ai | 中 | 高（資料在 NetApp／VAST） |
-| 儲存走儲存埠／RDMA | 依 Network Operator（支援矩陣列入） | 無：未整合 Network Operator | Run:ai | 低（推論載入權重一次；GDS 訓練為中） | 高（資料吞吐、GDS） |
+| 儲存走儲存埠／RDMA | NFS 類儲存卷由主機連線，走主機路由；Pod 自己要 RDMA 裝置時依 Network Operator | NFS 類儲存卷同樣由主機連線（外部 NFS 掛載 JOB-07）；未整合 Network Operator | Run:ai | 低（推論載入權重一次；GDS 訓練為中） | 高（資料吞吐、GDS） |
 | **平台與營運** | | | | | |
 | 使用者／角色 | 系統與 Project 角色，細粒度 RBAC | 最高管理員／管理員／開發者＋專案管理員／成員（ACC、4.3） | 相當 | 高 | 高 |
 | SSO／外部目錄 | SAML、OIDC、LDAP | 本機帳號（JWT、bcrypt） | Run:ai | 中（企業客戶為高） | 中 |
@@ -99,7 +101,7 @@ AIDMS 欄依《AIDMS v2.2.3-rc.1 軟體功能規格書》（2026-11-20，只列�
 | 操作門檻 | 使用者中等（K8s 概念、裸參數；靠範本降低）；管理員高 | 使用者低但窄；管理員低 | 入門：AIDMS；上限：Run:ai | 高 | 中（使用者多為工程師） |
 | **NVIDIA Operator 整合** | | | | | |
 | GPU Operator | 必要前提（25.10–26.7.1） | 內建，管 Driver 與 Container Toolkit；DCGM 收指標（3.1、NOD-05） | 相當 | 高 | 高 |
-| Network Operator | RDMA／多節點時必要（25.10–26.1） | 無；**應增加**（2026-12-09 使用者指示）：Pod 用 BF3 儲存埠、RDMA、GDS 與多節點 NCCL 的前提 | Run:ai | 低（推論）／中（訓練） | 高（多節點 NCCL、儲存 RDMA） |
+| Network Operator | RDMA／多節點時必要（25.10–26.1） | 無；**應增加**（2026-12-09 使用者指示）：Pod 之間走 RoCE 的多節點訓練、Pod 需要儲存或後端網段的第二網卡時的前提（NFS 類儲存卷由主機連線，不在此列；2026-12-10 修正） | Run:ai | 低（推論）／中（訓練） | 高（多節點 NCCL） |
 | NIM Operator | 可選整合（3.0.x） | 無；**應增加**（2026-12-09 使用者指示）：以 NIM 為 image 類型之一，客戶指定 NIM 時可用 | Run:ai | 低（客戶指定 NIM 時為高） | 低 |
 | DPU Operator | 無 | 無；不實作 | 皆無 | 低 | 低 |
 | Kubernetes 發行版 | 上游、OpenShift、RKE2、EKS、GKE、AKS 等 | Kubespray 上游，Ubuntu 24.04 | Run:ai | 低 | 低 |
@@ -130,11 +132,23 @@ AIDMS 欄依《AIDMS v2.2.3-rc.1 軟體功能規格書》（2026-11-20，只列�
 ## 6. 對 AIDMS 的推論
 
 - **排程在推論場景的權重（2026-12-09 討論）**：推論服務長駐，不像訓練 Job 排隊釋放，gang／佇列／fairshare／搶佔對純推論客戶價值低，K8s 預設排程器＋專案配額即可。排程重新變重要的條件：同叢集混跑 fine-tune 與推論（優先權與搶佔）、模型多 GPU 少（scale-to-zero、依流量起停、fraction 塞小模型）、跨節點推論（gang scheduling）、長期開關造成 GPU 碎片（bin-packing）。因此內嵌開源元件的優先序調整為：推論自動擴縮與放置（fraction／MIG）→ 混跑時的優先權與搶佔 → 其他排程功能；不為純推論客戶整套搬 KAI。
-- 採做法二時，AIDMS 的安裝前提自動變成：**GPU Operator（必要）＋ Network Operator（要 RDMA／GDS 時）＋ Prometheus**；與儲存存取研究推出的清單一致。
+- 採做法二時，AIDMS 的安裝前提自動變成：**GPU Operator（必要）＋ Network Operator（Pod 之間走 RoCE 或 Pod 需要第二網卡時）＋ Prometheus**；與儲存存取研究推出的清單一致。
 - **Operator 整合的方向（2026-12-09 使用者指示）**：AIDMS 應增加 Network Operator 與 NIM Operator 的整合；GPU Operator 已內建；DPU Operator 不實作。
 - NIM Operator：**應增加**（2026-12-09 使用者指示，取代先前「客戶指定時才裝」的保留意見）：設計成 image 類型之一，與自封裝 vLLM 並列。
-- **DPU Operator（DPF）：不實作。** 理由：AIDMS 用 BF3 只到 NIC 模式（儲存埠＋前端），由 Network Operator 解決；DPF 解的是多租戶零信任、CNI 資料平面卸載、儲存協定卸載等機房營運者的問題，客戶是自用企業、主機與租戶同一信任域；DPF 需多維運跑在 DPU 上的第二個 K8s 叢集與 BFB 韌體，v25.10 才 GA、K8s 相容 1.32–1.34，放大交付失敗面積。**重新評估條件**：客戶要求租戶級網路隔離到硬體（公有雲型、學研共享中心標案）、要把前端流量加密或防火牆卸載到卡上、或 NVIDIA 將 DPF 納入 DGX 標準交付。
+- **DPU Operator（DPF）：不實作。** 理由：AIDMS 用 BF3 只到 NIC 模式（儲存埠＋前端），由主機路由與（Pod 需要網卡資源時）Network Operator 處理；DPF 解的是多租戶零信任、CNI 資料平面卸載、儲存協定卸載等機房營運者的問題，客戶是自用企業、主機與租戶同一信任域；DPF 需多維運跑在 DPU 上的第二個 K8s 叢集與 BFB 韌體，v25.10 才 GA、K8s 相容 1.32–1.34，放大交付失敗面積。**重新評估條件**：客戶要求租戶級網路隔離到硬體（公有雲型、學研共享中心標案）、要把前端流量加密或防火牆卸載到卡上、或 NVIDIA 將 DPF 納入 DGX 標準交付。
 - NVIDIA 在 K8s 上的其他元件與 AIDMS 的優先序：GPU Operator（已有）→ Network Operator → DCGM／GFD 接進儀表板 → 視需求 NIM Operator；DRA driver 列觀察（NVIDIA 已捐給 CNCF，支援 MPS 與 MIG 共享）；IMEX 只有機櫃級多節點 NVLink 需要，B300 單機不需要。
+
+## 8. 排程與配額的規則（查證 2026-12-10）
+
+依 NVIDIA Run:ai 文件（Concepts and Principles、How the Scheduler Works、Workload Priority and Preemption）：
+
+- **保證配額（deserved quota）**：每個專案在每個 node pool 有一組保證的 GPU／CPU／記憶體配額。排程器先滿足所有配額內的分配，才分配超額。
+- **超額（over quota）**：專案可以分到 node pool 裡未被使用的資源，分多少依超額權重；部門層級同理，超額先分給部門再分給其專案。超額只能給可中斷的工作使用。
+- **公平份額（fairshare）**＝保證配額＋分到的超額；低於公平份額的佇列可以向超過的佇列要回資源。
+- **回收（reclaim）**：跨專案、跨部門的中斷，依公平性而非工作優先權。低優先權的訓練可以從跑著高優先權可中斷工作的另一個專案收回它超額使用的資源。
+- **優先權搶佔**：工作優先權只在同一個專案的佇列內作用。
+- **預設類別**：Build（Workspaces）High、不可中斷；Train Low、可中斷；Deploy（推論）Very high、不可中斷。不可中斷的工作只能排在配額內，排進去後不會被中斷。
+- **AIDMS v2.2.3 的對照**：配額是上限，超出時無法建立（PRJ-07），不排隊、不借用。只跑推論時兩者結果相近；混跑可中斷的訓練或多團隊時，硬上限會出現閒置與不足並存。
 
 ## 7. 待查證與未解
 
@@ -153,3 +167,9 @@ AIDMS 欄依《AIDMS v2.2.3-rc.1 軟體功能規格書》（2026-11-20，只列�
 - [AIDMS 的一鍵部署推論服務](../../requirements/inference-deploy/research.md)
 - [AIDMS GPU Sharing Strategy（舊報告）](../../architecture/gpu-sharing/aidms_mps_mig_full_report.html)
 - [Backend.AI vs AIDMS（舊報告）](../backend-ai/backend_ai_vs_aidms_table.html)
+
+## 來源（查詢日期 2026-12-10）
+
+- NVIDIA：[Run:ai Is Now Open Source as Part of NVIDIA DSX AI Factory Platform](https://developer.nvidia.com/blog/nvidia-runai-is-now-open-source-as-part-of-nvidia-dsx-ai-factory-platform/)
+- NVIDIA Run:ai 文件：[Concepts and Principles](https://run-ai-docs.nvidia.com/saas/platform-management/runai-scheduler/scheduling/concepts-and-principles)、[How the Scheduler Works](https://run-ai-docs.nvidia.com/self-hosted/platform-management/runai-scheduler/scheduling/how-the-scheduler-works)、[Workload Priority and Preemption](https://run-ai-docs.nvidia.com/self-hosted/platform-management/runai-scheduler/scheduling/workload-priority-control)、[Support Matrix](https://docs.nvidia.com/run-ai/self-hosted/documentation/installation-and-configuration/support-matrix)、[Integrations](https://run-ai-docs.nvidia.com/self-hosted/infrastructure-setup/advanced-setup/integrations)、[Inference Overview](https://run-ai-docs.nvidia.com/self-hosted/workloads-in-nvidia-run-ai/using-inference/nvidia-run-ai-inference-overview)、[Hugging Face Inference](https://run-ai-docs.nvidia.com/self-hosted/workloads-in-nvidia-run-ai/using-inference/hugging-face-inference)
+- AIDMS v2.2.3-rc.1 軟體功能規格（2026-11-20，功能編號見比較表）

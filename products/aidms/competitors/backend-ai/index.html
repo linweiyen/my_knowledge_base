@@ -1,0 +1,184 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Backend.AI vs AIDMS 比較</title><style>body{margin:0;background:#f4f7fb;color:#172033;font-family:Segoe UI,Microsoft JhengHei,sans-serif;line-height:1.85}main{max-width:1180px;margin:30px auto;padding:32px;background:white;border-radius:18px}h1,h2{line-height:1.4}h2{margin-top:2.2em;border-bottom:1px solid #dde4ef;padding-bottom:10px}a{color:#1756b9}table{width:100%;border-collapse:collapse;font-size:.9rem;display:block;overflow-x:auto}td,th{border:1px solid #dce3ee;padding:8px 10px;text-align:left;vertical-align:top}th{background:#eef4fc;white-space:nowrap}tr td:first-child{font-weight:600}pre{overflow:auto;background:#eef3fa;padding:20px;border-radius:10px}code{background:#eef3fa;padding:1px 5px;border-radius:4px;font-size:.92em}pre code{background:none;padding:0}blockquote{margin:14px 0;padding:10px 16px;border-left:4px solid #9fb8f5;background:#f3f7ff;border-radius:0 8px 8px 0}nav{font-size:.9rem}.meta{color:#64748b;font-size:.88rem;margin:-6px 0 18px}.flt{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:14px 0 8px;font-size:.88rem}.flt .lbl{color:#64748b;margin-right:2px}.flt button{font:inherit;font-size:.82rem;padding:4px 10px;border:1px solid #cfd8e6;border-radius:999px;background:#fff;color:#334155;cursor:pointer}.flt button.on{background:#172033;color:#fff;border-color:#172033}.flt .cnt{color:#64748b;margin-left:auto}tr.sec td{background:#f6f8fc}tr.hide{display:none}@media(max-width:700px){main{margin:0;padding:20px;border-radius:0}}</style></head><body><main><nav><a href="../../../../index.html">知識庫首頁</a> · <a href="research.md">Markdown 原文</a> · <a href="backend-ai.html"><b>導覽頁</b></a> · <a href="backend_ai_vs_aidms_table.html">原始報告</a></nav><h1>Backend.AI vs AIDMS 比較</h1><p class="meta">建立 2026-12-11・更新 2026-12-11・查證 2026-12-11・狀態 draft</p>
+<blockquote>
+<p>閱讀方式：<a href="backend-ai.html">導覽頁：重新核對之後，差異還剩什麼</a>（8 步，可切換「原表／重新核對後」，勾選需求看兩邊各符合多少）。原始比較表：<a href="backend_ai_vs_aidms_table.html">backend_ai_vs_aidms_table.html</a>。</p>
+</blockquote>
+<p>原始比較表製作時間較早。本檔於 2026-12-11 重新核對，<strong>有幾格與原表不同</strong>，列在第 2 節。Backend.AI 的部分只讀公開資料，沒有實機操作；AIDMS 的部分依產品方說明。</p>
+<h2>1. 重新核對後的比較表</h2>
+<table>
+<thead>
+<tr>
+<th>層</th>
+<th>能力</th>
+<th>Backend.AI</th>
+<th>AIDMS</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>基礎設施</td>
+<td>多節點 GPU 叢集管理</td>
+<td>有：核心能力</td>
+<td>有：2.0 為 Kubernetes 多節點</td>
+</tr>
+<tr>
+<td>基礎設施</td>
+<td>容器執行環境</td>
+<td>有：以容器工作階段為核心</td>
+<td>有：1.0 Docker；2.0 Kubernetes</td>
+</tr>
+<tr>
+<td>基礎設施</td>
+<td>GPU 排程</td>
+<td>有：強項</td>
+<td><strong>沒有</strong></td>
+</tr>
+<tr>
+<td>基礎設施</td>
+<td>把一張 GPU 切給多人</td>
+<td>有：GPU 虛擬化</td>
+<td>部分：使用 MPS</td>
+</tr>
+<tr>
+<td>基礎設施</td>
+<td>互動式開發環境</td>
+<td>有：Jupyter、VS Code 等</td>
+<td>部分：Instance job 提供可操作的環境</td>
+</tr>
+<tr>
+<td>模型與應用</td>
+<td>模型庫</td>
+<td>部分：有 Model Store</td>
+<td>有：模型庫、匯入、版本</td>
+</tr>
+<tr>
+<td>模型與應用</td>
+<td>在介面上啟動模型服務</td>
+<td><strong>有</strong>：Serving 頁面的服務啟動器，可選 vLLM 或 SGLang</td>
+<td>有：LLM job，視覺化設定</td>
+</tr>
+<tr>
+<td>模型與應用</td>
+<td>LLM 服務管理</td>
+<td>有：模型服務與版本（revision）</td>
+<td>有</td>
+</tr>
+<tr>
+<td>模型與應用</td>
+<td>電腦視覺訓練流程</td>
+<td>沒有產品化的流程</td>
+<td>部分：1.0 已有；2.0 原訂 2026/11，是否釋出未確認</td>
+</tr>
+<tr>
+<td>模型與應用</td>
+<td>資料集管理</td>
+<td>沒有：管理儲存資料夾</td>
+<td>有：資料集與版本</td>
+</tr>
+<tr>
+<td>模型與應用</td>
+<td>訓練流程</td>
+<td>部分：使用者自建；另有流程工具（FastTrack）</td>
+<td>部分：1.0 CV 訓練；2.0 規劃中</td>
+</tr>
+<tr>
+<td>模型與應用</td>
+<td>應用情境一鍵部署（RAG、MCP 等）</td>
+<td>未見對應功能</td>
+<td>有：2.0 支援</td>
+</tr>
+</tbody>
+</table>
+<h2>2. 與原表不同的地方</h2>
+<table>
+<thead>
+<tr>
+<th>能力</th>
+<th>原表</th>
+<th>重新核對後</th>
+<th>原因</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>模型庫（Backend.AI）</td>
+<td>❌ 非核心，模型自備</td>
+<td>部分：有 Model Store</td>
+<td>Backend.AI 的網頁介面文件有 Model Store 資料夾的說明</td>
+</tr>
+<tr>
+<td>一鍵部署模型（Backend.AI）</td>
+<td>❌ 非核心</td>
+<td>有</td>
+<td>文件有 Serving 頁面與服務啟動器，選 vLLM 或 SGLang 即可建立模型服務，不需另寫模型定義檔</td>
+</tr>
+<tr>
+<td>LLM 管理（Backend.AI）</td>
+<td>◐ 以執行環境為主</td>
+<td>有</td>
+<td>同上；另有部署與版本（revision）的概念</td>
+</tr>
+<tr>
+<td>GPU 排程（AIDMS）</td>
+<td>◐ 發展中</td>
+<td>沒有</td>
+<td>產品方確認目前沒有排程</td>
+</tr>
+<tr>
+<td>CV 訓練、訓練流程（AIDMS 2.0）</td>
+<td>✅</td>
+<td>部分</td>
+<td>2.0 的 CV 與訓練是規劃項目（原訂 2026/11），是否已釋出未確認</td>
+</tr>
+<tr>
+<td>新增兩列</td>
+<td>—</td>
+<td>GPU 切分、應用情境部署</td>
+<td>原表沒有；補上後兩邊各有一項強項</td>
+</tr>
+</tbody>
+</table>
+<p>原表的結論「Model Repository、One-click Deployment 是 AIDMS 的差異化價值」需要修正：這兩項 Backend.AI 現在也有。</p>
+<h2>3. 重新核對後，差異還剩什麼</h2>
+<ul>
+<li><strong>Backend.AI 比較強</strong>：GPU 排程、把一張 GPU 切給多人（GPU 虛擬化）、互動式開發環境。</li>
+<li><strong>AIDMS 比較強</strong>：電腦視覺訓練流程（1.0）、資料集管理、應用情境一鍵部署（RAG、MCP 等）。</li>
+<li>對只做 LLM 推論的情境，排程通常不是必要條件；差異主要在應用情境部署與操作流程。</li>
+</ul>
+<h2>4. 還沒核對（⚠）</h2>
+<ul>
+<li>Backend.AI 企業版與開源版的功能差異、授權與報價。</li>
+<li>Backend.AI 的 Model Store 與服務啟動器的實際操作流程（本次只讀到文件片段，沒有完整讀過，也沒有實機操作）。</li>
+<li>AIDMS 2.0 的 CV 與訓練功能是否已釋出。</li>
+</ul>
+<h2>來源（查詢日期 2026-12-11）</h2>
+<ul>
+<li>Backend.AI 網頁介面文件原始檔：<code>lablup/backend.ai-webui</code> 的 <code>packages/backend.ai-webui-docs/src/en/model_serving/model_serving.md</code> 與 <code>admin_menu/admin_menu.md</code>（經搜尋結果中的片段確認）</li>
+<li><a href="https://www.vastdata.com/press-releases/vast-data-and-lablup-power-koreas-sovereign-ai-initiative">VAST Data 新聞稿：與 Lablup 的合作（2025-11-19）</a></li>
+<li><a href="https://speakerdeck.com/lablup/take-the-fasttrack-3-a-backend-dot-ai-approach-to-llmops">Lablup：Take the FastTrack 3（2025-11）</a></li>
+<li>AIDMS：產品方說明；見 <a href="../../version-comparison/index.html">AIDMS 1.0 與 2.0 功能比較</a>、<a href="../run-ai/index.html">Run:ai 比較</a></li>
+</ul></main><script>(function(){
+document.querySelectorAll('table').forEach(function(t){
+  var ths=[].map.call(t.querySelectorAll('thead th'),function(x){return x.textContent.trim()});
+  var ia=ths.findIndex(function(x){return x.indexOf('優勢')>-1});
+  var necCols=[];ths.forEach(function(x,k){if(x.indexOf('必要性')>-1)necCols.push({i:k,label:x,state:{}});});
+  if(ia<0||!necCols.length)return;
+  var rows=[].slice.call(t.querySelectorAll('tbody tr'));
+  rows.forEach(function(r){var c=r.children;if(c.length&&[].slice.call(c,1).every(function(x){return !x.textContent.trim()}))r.classList.add('sec');});
+  var adv=['Run:ai','AIDMS','相當','皆無'],nec=['高','中','低'];var sa={};
+  var bar=document.createElement('div');bar.className='flt';
+  function grp(label,items,state){var l=document.createElement('span');l.className='lbl';l.textContent=label;bar.appendChild(l);
+    items.forEach(function(v){var b=document.createElement('button');b.textContent=v;b.onclick=function(){state[v]=!state[v];b.classList.toggle('on',!!state[v]);run();};bar.appendChild(b);});
+    var sp=document.createElement('span');sp.style.width='10px';bar.appendChild(sp);}
+  grp('優勢：',adv,sa);necCols.forEach(function(c){grp(c.label+'：',nec,c.state);});
+  var cnt=document.createElement('span');cnt.className='cnt';bar.appendChild(cnt);
+  function run(){var A=adv.filter(function(v){return sa[v]}),any=A.length>0,shown=0,total=0,lastSec=null,secHas=false;
+    var N=necCols.map(function(c){var sel=nec.filter(function(v){return c.state[v]});if(sel.length)any=true;return sel;});
+    rows.forEach(function(r){if(r.classList.contains('sec')){if(lastSec)lastSec.classList.toggle('hide',!secHas);lastSec=r;secHas=false;return;}
+      total++;var ta=r.children[ia].textContent;
+      var ok=!A.length||A.some(function(v){return ta.indexOf(v)>-1});
+      necCols.forEach(function(c,k){if(!ok||!N[k].length)return;var tn=(r.children[c.i]||{textContent:''}).textContent.trim();ok=N[k].some(function(v){return tn.charAt(0)===v});});
+      r.classList.toggle('hide',!ok);if(ok){shown++;secHas=true;}});
+    if(lastSec)lastSec.classList.toggle('hide',!secHas);
+    cnt.textContent=any?('顯示 '+shown+' / '+total+' 列'):(total+' 列');}
+  t.parentNode.insertBefore(bar,t);run();
+});})();</script></body></html>

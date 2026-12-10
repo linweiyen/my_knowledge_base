@@ -1,18 +1,28 @@
-"""research.md → index.html（與 products/vast-data/architecture/build.py 相同版型；需要 pip install markdown）。"""
+"""research.md → index.html（知識庫閱讀頁版型；需要 pip install markdown）。
+
+用法：python build.py（放在研究目錄內，與 research.md 同層）。
+導覽列自動帶入：知識庫首頁、上一層入口（若有）、Markdown 原文、導覽頁（若有與目錄同名的 .html）、原始報告（若有）。
+表頭同時含「優勢」與「必要性」的表格會自動加上篩選列。
+"""
 import pathlib, re, markdown
-root = pathlib.Path(__file__).parent
+root = pathlib.Path(__file__).resolve().parent
 md = (root / 'research.md').read_text(encoding='utf-8')
 fm = re.match(r'(?s)\A---\r?\n(.*?)\r?\n---\r?\n', md)
 meta = dict(re.findall(r'^(\w+):\s*(.*)$', fm.group(1), re.M)) if fm else {}
 body = md[fm.end():] if fm else md
-html = markdown.markdown(body, extensions=['tables'])
-style = "body{margin:0;background:#f4f7fb;color:#172033;font-family:Segoe UI,Microsoft JhengHei,sans-serif;line-height:1.85}main{max-width:1180px;margin:30px auto;padding:32px;background:white;border-radius:18px}h1,h2{line-height:1.4}h2{margin-top:2.2em;border-bottom:1px solid #dde4ef;padding-bottom:10px}a{color:#1756b9}table{width:100%;border-collapse:collapse;font-size:.9rem;display:block;overflow-x:auto}td,th{border:1px solid #dce3ee;padding:8px 10px;text-align:left;vertical-align:top}th{background:#eef4fc;white-space:nowrap}tr td:first-child{white-space:nowrap;font-weight:600}pre{overflow:auto;background:#eef3fa;padding:20px;border-radius:10px}nav{font-size:.9rem}.meta{color:#64748b;font-size:.88rem;margin:-6px 0 18px}@media(max-width:700px){main{margin:0;padding:20px;border-radius:0}}"
-nav = '<nav><a href="../../../../index.html">知識庫首頁</a> · <a href="research.md">Markdown 原文</a> · <a href="../../requirements/storage-access/index.html">共享儲存存取</a> · <a href="../../requirements/inference-deploy/index.html">一鍵部署推論服務</a></nav>'
-metaline = f'<p class="meta">建立 {meta.get("created","")}・更新 {meta.get("updated","")}・status: {meta.get("status","")}・verified: {meta.get("verified","")}</p>'
-html = re.sub(r'(</h1>)', r'\1' + metaline, html, count=1)
-
-# 比較表篩選：找出表頭含「優勢」與「必要性」的表格，加上篩選列
-style += ".flt{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:14px 0 8px;font-size:.88rem}.flt .lbl{color:#64748b;margin-right:2px}.flt button{font:inherit;font-size:.82rem;padding:4px 10px;border:1px solid #cfd8e6;border-radius:999px;background:#fff;color:#334155;cursor:pointer}.flt button.on{background:#172033;color:#fff;border-color:#172033}.flt .cnt{color:#64748b;margin-left:auto}tr.sec td{background:#f6f8fc}tr.hide{display:none}"
+html = markdown.markdown(body, extensions=['tables', 'fenced_code'])
+up, top = '', root
+while not (top / 'AGENTS.md').exists() and top.parent != top:
+    top = top.parent; up += '../'
+links = [f'<a href="{up}index.html">知識庫首頁</a>']
+if (root.parent / 'index.html').exists(): links.append('<a href="../index.html">上一層</a>')
+links.append('<a href="research.md">Markdown 原文</a>')
+guide = root / (root.name + '.html')
+if guide.exists(): links.append(f'<a href="{guide.name}"><b>導覽頁</b></a>')
+skip = {'index.html', guide.name, 'guide.src.html', 'source-inventory.html'}
+for f in sorted(root.glob('*.html')):
+    if f.name not in skip: links.append(f'<a href="{f.name}">原始報告</a>')
+style = "body{margin:0;background:#f4f7fb;color:#172033;font-family:Segoe UI,Microsoft JhengHei,sans-serif;line-height:1.85}main{max-width:1180px;margin:30px auto;padding:32px;background:white;border-radius:18px}h1,h2{line-height:1.4}h2{margin-top:2.2em;border-bottom:1px solid #dde4ef;padding-bottom:10px}a{color:#1756b9}table{width:100%;border-collapse:collapse;font-size:.9rem;display:block;overflow-x:auto}td,th{border:1px solid #dce3ee;padding:8px 10px;text-align:left;vertical-align:top}th{background:#eef4fc;white-space:nowrap}tr td:first-child{font-weight:600}pre{overflow:auto;background:#eef3fa;padding:20px;border-radius:10px}code{background:#eef3fa;padding:1px 5px;border-radius:4px;font-size:.92em}pre code{background:none;padding:0}blockquote{margin:14px 0;padding:10px 16px;border-left:4px solid #9fb8f5;background:#f3f7ff;border-radius:0 8px 8px 0}nav{font-size:.9rem}.meta{color:#64748b;font-size:.88rem;margin:-6px 0 18px}.flt{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:14px 0 8px;font-size:.88rem}.flt .lbl{color:#64748b;margin-right:2px}.flt button{font:inherit;font-size:.82rem;padding:4px 10px;border:1px solid #cfd8e6;border-radius:999px;background:#fff;color:#334155;cursor:pointer}.flt button.on{background:#172033;color:#fff;border-color:#172033}.flt .cnt{color:#64748b;margin-left:auto}tr.sec td{background:#f6f8fc}tr.hide{display:none}@media(max-width:700px){main{margin:0;padding:20px;border-radius:0}}"
 script = """<script>(function(){
 document.querySelectorAll('table').forEach(function(t){
   var ths=[].map.call(t.querySelectorAll('thead th'),function(x){return x.textContent.trim()});
@@ -39,7 +49,9 @@ document.querySelectorAll('table').forEach(function(t){
     cnt.textContent=any?('顯示 '+shown+' / '+total+' 列'):(total+' 列');}
   t.parentNode.insertBefore(bar,t);run();
 });})();</script>"""
-
-out = f'<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{meta.get("title","開源 Run:ai 與 AIDMS 的取代策略")}</title><style>{style}</style></head><body><main>{nav}{html}</main>{script}</body></html>'
+metaline = f'<p class="meta">建立 {meta.get("created","")}・更新 {meta.get("updated","")}・查證 {meta.get("verified","")}・狀態 {meta.get("status","")}</p>'
+html = re.sub(r'(</h1>)', lambda m: m.group(1) + metaline, html, count=1)
+title = meta.get('title', root.name)
+out = f'<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{title}</title><style>{style}</style></head><body><main><nav>{" · ".join(links)}</nav>{html}</main>{script}</body></html>'
 (root / 'index.html').write_text(out, encoding='utf-8')
-print('built index.html', len(out))
+print('built', root / 'index.html', len(out))

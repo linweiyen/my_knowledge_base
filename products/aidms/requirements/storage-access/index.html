@@ -1,8 +1,124 @@
-<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AIDMS 的共享儲存存取</title><style>body{font-family:Segoe UI,Microsoft JhengHei,sans-serif;max-width:900px;margin:50px auto;padding:20px;line-height:1.9;background:#f5f8fc;color:#172033}a{color:#1756b9}article{padding:25px;background:white;border-radius:16px;margin-bottom:18px}.meta{color:#64748b;font-size:.9em}</style></head><body>
-<a href="../../../../index.html">知識庫首頁</a>
-<h1>AIDMS 的共享儲存存取：Pod 怎麼讀到 VAST／NetApp 上的資料</h1>
-<p class="meta">待研究事項・建立 2026-12-09・未查證、未實測、未決策（status: draft）</p>
-<article><h2>摘要</h2><p>Pod 的儲存流量走哪個介面由節點路由決定，不在容器裡設；權限分儲存端匯出規則與檔案層 UID 兩道。做法有靜態掛載（PoC）與 CSI 動態供應（產品化）兩條；走 CSI 時 AIDMS 要新增 PVC 生命週期、Pod 掛 PVC、UID 對應、配額顯示等功能，並只對 PVC／StorageClass 講話、不綁廠牌。Pod 要直接用 BF3 儲存埠、RDMA 或 GPUDirect Storage，必須先整合 NVIDIA Network Operator；沒有它只有主機層 mount 能走儲存埠，且只有 TCP NFS。</p>
-<p><a href="research.md">research.md</a>（含兩條做法的比較表與待查證清單）</p></article>
-<article><h2>相關研究</h2><ul><li><a href="../../../../topics/ai-infrastructure/dgx-b300-network/index.html">DGX B300 的三套網路</a></li><li><a href="../../../vast-data/architecture/index.html">VAST Data 架構研究</a></li><li><a href="../../architecture/inference-router/index.html">AIDMS 推論路由器設計</a></li></ul></article>
-</body></html>
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AIDMS 的共享儲存存取：Pod 怎麼讀到 VAST／NetApp 上的資料</title><style>body{margin:0;background:#f4f7fb;color:#172033;font-family:Segoe UI,Microsoft JhengHei,sans-serif;line-height:1.85}main{max-width:1180px;margin:30px auto;padding:32px;background:white;border-radius:18px}h1,h2{line-height:1.4}h2{margin-top:2.2em;border-bottom:1px solid #dde4ef;padding-bottom:10px}a{color:#1756b9}table{width:100%;border-collapse:collapse;font-size:.9rem;display:block;overflow-x:auto}td,th{border:1px solid #dce3ee;padding:8px 10px;text-align:left;vertical-align:top}th{background:#eef4fc;white-space:nowrap}tr td:first-child{font-weight:600}pre{overflow:auto;background:#eef3fa;padding:20px;border-radius:10px}code{background:#eef3fa;padding:1px 5px;border-radius:4px;font-size:.92em}pre code{background:none;padding:0}blockquote{margin:14px 0;padding:10px 16px;border-left:4px solid #9fb8f5;background:#f3f7ff;border-radius:0 8px 8px 0}nav{font-size:.9rem}.meta{color:#64748b;font-size:.88rem;margin:-6px 0 18px}.flt{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:14px 0 8px;font-size:.88rem}.flt .lbl{color:#64748b;margin-right:2px}.flt button{font:inherit;font-size:.82rem;padding:4px 10px;border:1px solid #cfd8e6;border-radius:999px;background:#fff;color:#334155;cursor:pointer}.flt button.on{background:#172033;color:#fff;border-color:#172033}.flt .cnt{color:#64748b;margin-left:auto}tr.sec td{background:#f6f8fc}tr.hide{display:none}@media(max-width:700px){main{margin:0;padding:20px;border-radius:0}}</style></head><body><main><nav><a href="../../../../index.html">知識庫首頁</a> · <a href="research.md">Markdown 原文</a> · <a href="storage-access.html"><b>導覽頁</b></a></nav><h1>AIDMS 的共享儲存存取</h1><p class="meta">建立 2026-12-09・更新 2026-12-10・查證 2026-12-10・狀態 draft</p>
+<blockquote>
+<p>閱讀方式：<a href="storage-access.html">導覽頁：Pod 到儲存的路徑</a>（12 步，可切換連線方式與位址轉換，看出口與來源位址怎麼變）。</p>
+</blockquote>
+<p>待研究事項，2026-12-09 記錄；2026-12-10 對照公開文件重新查證並修正第 2 節與第 3 節的網路前提。未做實測；沒有作出採用決策。</p>
+<h2>1. 問題</h2>
+<p>AIDMS 2.0 在 Kubernetes 多節點上跑 Job（例如 LLM fine-tune），資料集與 checkpoint 放在共享儲存（VAST 或 NetApp ONTAP）。要回答三件事：</p>
+<ol>
+<li>Pod 的儲存流量怎麼保證走 DGX 的儲存埠（BlueField-3 P1），不走前端。</li>
+<li>Pod 怎麼拿到資料的讀寫權限。</li>
+<li>AIDMS 本身要新增哪些功能。</li>
+</ol>
+<h2>2. 目前的理解（2026-12-10 查證後）</h2>
+<ul>
+<li><strong>出口由主機路由表決定</strong>：儲存埠位址與儲存服務位址在同一網段時直連；跨網段要在節點加靜態路由，否則落到預設路由走前端。驗證：<code>ip route get &lt;儲存 IP&gt;</code>。</li>
+<li><strong>掛載進來的目錄（hostPath、in-tree NFS、CSI／PVC）由主機 kernel 連儲存</strong>：容器只是讀寫一個目錄，發 NFS 請求的是主機的 NFS 用戶端。CSI 的節點元件以主機網路在主機上執行掛載——NetApp 的知識庫寫明 Trident 的 node daemonset 一律使用主機網路，NFS 走工作節點自己的儲存介面；VAST 的文件寫 node pod「在它所在的節點（主機）上建立掛載」。所以這三種做法的資料路徑相同，都走主機路由表選出的介面，不需要額外元件。</li>
+<li><strong>路 A 與路 B 走的介面相同</strong>：兩條路只差「誰執行 mount」（管理員 vs CSI 節點元件）。路 A 少的是管理面（每 Project 空間、配額、快照、自動開空間），不是資料路徑。</li>
+<li><strong>RDMA 掛載是主機層的事</strong>：<code>proto=rdma,port=20049</code> 寫在掛載參數（CSI 則寫在 StorageClass 的 mountOptions；VAST 文件的範例即如此），需要主機有網卡的 RDMA 驅動、儲存端開啟 NFS over RDMA。GPU Operator 的文件說網卡驅動可由 Network Operator 管理，或直接裝在主機上（<code>driver.rdma.useHostMofed=true</code>）；DGX OS 已內建。</li>
+<li><strong>Pod 內的程式自己連線時</strong>（S3 用戶端、容器內自跑的檔案系統用戶端）：封包先進主機，仍由同一張路由表選出口；離開叢集時，叢集網路通常把來源改成節點位址（Calico 的 <code>natOutgoing</code>）。會失敗的情況是：目的地不在儲存網段又沒有靜態路由（走前端）、或沒有位址轉換（儲存看到 Pod 位址）。</li>
+<li><strong>什麼時候才需要 Network Operator</strong>（或等效的手動設定）：Pod 自己要握有第二網卡或 RDMA 裝置時——多節點訓練的 Pod 之間走 RoCE（GPUDirect RDMA）、Pod 內的使用者空間 RDMA 程式、要讓 Pod 以自己的位址出現在儲存網段。Network Operator 管的是：DOCA-OFED 驅動、RDMA 共享裝置外掛、SR-IOV 裝置外掛、Multus、位址配發（NV-IPAM）、NicClusterPolicy／NicNodePolicy。</li>
+<li><strong>更正（2026-12-10）</strong>：2026-12-09 版寫「Pod 自己對儲存講話時看不到 BF3，全部走前端；要讓 Pod 用 BF3 儲存埠必須整合 Network Operator」。這句話對「Pod 自己要用 RDMA 裝置」的情境成立，但套用到一般的 NFS 掛載（含 CSI／PVC 與 RDMA 掛載）過寬：那些情況做事的是主機，不受 Pod 網路影響。技術主管於 2026-12-09 的說法（未整合 Network Operator 都走前端）與此不完全一致，建議以實測定案：CSI 掛一個 PVC 後，在節點上看 <code>nfsstat -m</code> 的 <code>clientaddr</code> 與 <code>proto</code>。</li>
+<li><strong>權限有兩道</strong>：儲存端匯出規則（NetApp export-policy／SVM、VAST view policy／tenant）以來源位址決定能不能掛；檔案層以 UID／GID 比對，Pod 的 <code>securityContext.runAsUser</code>／<code>fsGroup</code> 要和儲存端檔案擁有者一致，最好共用同一個 LDAP。root 在 root_squash 下會被降成 nobody。</li>
+<li><strong>兩家掛載方式不同</strong>：NetApp 以 NFSv4.1 pNFS＋session trunking（ONTAP 9.14.1 起）分散到各 LIF，另有 nconnect；VAST 以多個 VIP 分散，其 NFS 用戶端提供 <code>nconnect</code>、<code>remoteports</code> 等多路徑參數。相關：<a href="../../../../topics/ai-infrastructure/dgx-b300-network/index.html">DGX B300 的三套網路</a>、<a href="../../../vast-data/architecture/index.html">VAST 架構研究</a>。</li>
+</ul>
+<h2>3. 兩條做法</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>A：靜態掛載</th>
+<th>B：CSI 動態供應</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>做法</td>
+<td>節點預先掛 NFS，或 Pod 用內建 <code>nfs</code> volume 寫死路徑</td>
+<td>裝 CSI driver（NetApp Trident、VAST CSI），StorageClass 定義空間種類，Project 開 PVC</td>
+</tr>
+<tr>
+<td>資料路徑</td>
+<td>主機 kernel 連儲存，走主機路由表選出的介面</td>
+<td>相同（CSI 節點元件以主機網路掛載）</td>
+</tr>
+<tr>
+<td>網路前提</td>
+<td>儲存服務位址在儲存網段，或有靜態路由；TCP 不需額外元件</td>
+<td>相同；RDMA 掛載另需主機 RDMA 驅動、儲存端開啟、StorageClass 加掛載參數</td>
+</tr>
+<tr>
+<td>AIDMS 要改</td>
+<td>Job 的 Pod 規格掛路徑、設 UID</td>
+<td>見第 4 節</td>
+</tr>
+<tr>
+<td>隔離與配額</td>
+<td>只能靠子目錄與 UID，無每 Project 配額與快照</td>
+<td>每個 Project 獨立 volume／view，配額與快照在儲存端生效</td>
+</tr>
+<tr>
+<td>適用</td>
+<td>PoC、單租戶、先驗證資料路徑</td>
+<td>產品化、多 Project</td>
+</tr>
+<tr>
+<td>換儲存廠牌</td>
+<td>改每台節點的掛載</td>
+<td>換 driver 與 StorageClass，AIDMS 程式不動</td>
+</tr>
+</tbody>
+</table>
+<h2>4. 走 B 時 AIDMS 要新增的功能</h2>
+<ol>
+<li>Project 建立時自動開 PVC（資料集、checkpoint 各一；StorageClass 由管理員設定），刪除時回收。</li>
+<li>Job 的 Pod 規格掛 PVC，不寫死廠牌或路徑。</li>
+<li>Project 成員的 UID／GID 寫進 Pod securityContext，與儲存端一致。</li>
+<li>配額與用量顯示（PVC 大小與儲存端 API）。</li>
+<li>可選：快照（snapshot controller 與 VolumeSnapshotClass）、S3 金鑰發放給物件存取的 Job。</li>
+</ol>
+<p>原則：AIDMS 只對 PVC 與 StorageClass 講話，不綁定廠牌。</p>
+<h2>5. 待查證與未解</h2>
+<ul>
+<li><strong>實測資料路徑</strong>（第一優先）：CSI 掛 PVC 後在節點上確認 <code>clientaddr</code> 是儲存網段位址；再以 <code>proto=rdma</code> 掛一次確認 RDMA 成立。這一步同時回答「是否必須整合 Network Operator」。</li>
+<li><strong>GPUDirect Storage（GDS）</strong>：需要 <code>nvidia-fs</code> 模組（GPU Operator 的 <code>gds.enabled=true</code>，或主機已有）、網卡 RDMA 驅動（Network Operator 或主機）、NFS over RDMA 掛載、容器內有對應的程式庫。GPU Operator 文件的 GDS 驗證只檢查節點上的 <code>nvidia_fs</code>，沒有寫明 Pod 是否要另外申請 RDMA 裝置資源——需實測。</li>
+<li><strong>Network Operator</strong>：若要做多節點訓練（Pod 之間 RoCE）或讓 Pod 有儲存網段的第二網卡，才需要整合；查證其與 DGX OS、GPU Operator、所用 CNI 的相容版本，以及第二網卡採 host-device、macvlan 還是 SR-IOV。</li>
+<li>叢集網路外掛的位址轉換範圍與多網卡節點的行為（Pod 內 S3 用戶端的出口與來源位址）。</li>
+<li>Trident 與 VAST CSI 的現行版本、對 ONTAP／VAST OS 版本的相容表。</li>
+<li>多租戶身分：是否接公司 LDAP，UID 範圍怎麼分配給 Project。</li>
+<li>與現有 Job／排程功能的責任界線（PVC 的生命週期由誰管）。</li>
+<li>先以路 A 跑通資料路徑與權限，再把第 4 節排進開發計畫——這是建議，未核定。</li>
+</ul>
+<h2>6. 來源（查詢日期 2026-12-10）</h2>
+<ul>
+<li>NetApp 知識庫：<a href="https://kb.netapp.com/Cloud/Astra/Trident/Can_Trident_use_Multus_on_OpenShift_for_the_storage_network%3F">Can Trident use Multus on OpenShift for the storage network?</a>（節點元件一律使用主機網路）；<a href="https://docs.netapp.com/us-en/trident-2602/trident-reference/pod-security.html">Trident Pod 安全設定</a></li>
+<li>VAST：<a href="https://kb.vastdata.com/documentation/docs/about-vast-csi-driver-new">About VAST CSI Driver</a>、<a href="https://kb.vastdata.com/documentation/docs/using-storage-classes">Using Storage Classes</a>（mountOptions 範例含 <code>proto=rdma</code>）</li>
+<li>NVIDIA：<a href="https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/latest/gpu-operator-rdma.html">GPU Operator：GPUDirect RDMA and GPUDirect Storage</a>、<a href="https://docs.nvidia.com/networking/display/kubernetes2670/customizations/nic-node-policy.html">Network Operator v26.7.0：NicNodePolicy</a>、<a href="https://docs.nvidia.com/gpudirect-storage/troubleshooting-guide/setting-up-and-troubleshooting-vast-data-nfsordma-multipath.html">GDS：VAST NFSoRDMA 與多路徑</a></li>
+<li>Calico：<a href="https://docs.tigera.io/calico/latest/networking/configuring/workloads-outside-cluster">Configure outgoing NAT</a></li>
+<li>NetApp ONTAP：<a href="https://docs.netapp.com/us-en/ontap/nfs-trunking/index.html">NFS trunking</a>、<a href="https://docs.netapp.com/us-en/ontap/nfs-rdma/configure-nics-task.html">Configure NICs for NFS over RDMA</a></li>
+</ul></main><script>(function(){
+document.querySelectorAll('table').forEach(function(t){
+  var ths=[].map.call(t.querySelectorAll('thead th'),function(x){return x.textContent.trim()});
+  var ia=ths.findIndex(function(x){return x.indexOf('優勢')>-1});
+  var necCols=[];ths.forEach(function(x,k){if(x.indexOf('必要性')>-1)necCols.push({i:k,label:x,state:{}});});
+  if(ia<0||!necCols.length)return;
+  var rows=[].slice.call(t.querySelectorAll('tbody tr'));
+  rows.forEach(function(r){var c=r.children;if(c.length&&[].slice.call(c,1).every(function(x){return !x.textContent.trim()}))r.classList.add('sec');});
+  var adv=['Run:ai','AIDMS','相當','皆無'],nec=['高','中','低'];var sa={};
+  var bar=document.createElement('div');bar.className='flt';
+  function grp(label,items,state){var l=document.createElement('span');l.className='lbl';l.textContent=label;bar.appendChild(l);
+    items.forEach(function(v){var b=document.createElement('button');b.textContent=v;b.onclick=function(){state[v]=!state[v];b.classList.toggle('on',!!state[v]);run();};bar.appendChild(b);});
+    var sp=document.createElement('span');sp.style.width='10px';bar.appendChild(sp);}
+  grp('優勢：',adv,sa);necCols.forEach(function(c){grp(c.label+'：',nec,c.state);});
+  var cnt=document.createElement('span');cnt.className='cnt';bar.appendChild(cnt);
+  function run(){var A=adv.filter(function(v){return sa[v]}),any=A.length>0,shown=0,total=0,lastSec=null,secHas=false;
+    var N=necCols.map(function(c){var sel=nec.filter(function(v){return c.state[v]});if(sel.length)any=true;return sel;});
+    rows.forEach(function(r){if(r.classList.contains('sec')){if(lastSec)lastSec.classList.toggle('hide',!secHas);lastSec=r;secHas=false;return;}
+      total++;var ta=r.children[ia].textContent;
+      var ok=!A.length||A.some(function(v){return ta.indexOf(v)>-1});
+      necCols.forEach(function(c,k){if(!ok||!N[k].length)return;var tn=(r.children[c.i]||{textContent:''}).textContent.trim();ok=N[k].some(function(v){return tn.charAt(0)===v});});
+      r.classList.toggle('hide',!ok);if(ok){shown++;secHas=true;}});
+    if(lastSec)lastSec.classList.toggle('hide',!secHas);
+    cnt.textContent=any?('顯示 '+shown+' / '+total+' 列'):(total+' 列');}
+  t.parentNode.insertBefore(bar,t);run();
+});})();</script></body></html>

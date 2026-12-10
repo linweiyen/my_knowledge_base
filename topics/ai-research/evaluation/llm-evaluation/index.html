@@ -1,0 +1,74 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>驗證微調後的 LLM：雙層評估</title><style>body{margin:0;background:#f4f7fb;color:#172033;font-family:Segoe UI,Microsoft JhengHei,sans-serif;line-height:1.85}main{max-width:1180px;margin:30px auto;padding:32px;background:white;border-radius:18px}h1,h2{line-height:1.4}h2{margin-top:2.2em;border-bottom:1px solid #dde4ef;padding-bottom:10px}a{color:#1756b9}table{width:100%;border-collapse:collapse;font-size:.9rem;display:block;overflow-x:auto}td,th{border:1px solid #dce3ee;padding:8px 10px;text-align:left;vertical-align:top}th{background:#eef4fc;white-space:nowrap}tr td:first-child{font-weight:600}pre{overflow:auto;background:#eef3fa;padding:20px;border-radius:10px}code{background:#eef3fa;padding:1px 5px;border-radius:4px;font-size:.92em}pre code{background:none;padding:0}blockquote{margin:14px 0;padding:10px 16px;border-left:4px solid #9fb8f5;background:#f3f7ff;border-radius:0 8px 8px 0}nav{font-size:.9rem}.meta{color:#64748b;font-size:.88rem;margin:-6px 0 18px}.flt{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:14px 0 8px;font-size:.88rem}.flt .lbl{color:#64748b;margin-right:2px}.flt button{font:inherit;font-size:.82rem;padding:4px 10px;border:1px solid #cfd8e6;border-radius:999px;background:#fff;color:#334155;cursor:pointer}.flt button.on{background:#172033;color:#fff;border-color:#172033}.flt .cnt{color:#64748b;margin-left:auto}tr.sec td{background:#f6f8fc}tr.hide{display:none}@media(max-width:700px){main{margin:0;padding:20px;border-radius:0}}</style></head><body><main><nav><a href="../../../../index.html">知識庫首頁</a> · <a href="research.md">Markdown 原文</a> · <a href="llm-evaluation.html"><b>導覽頁</b></a> · <a href="llm_evaluation_methodology.html">原始報告</a></nav><h1>驗證微調後的 LLM：雙層評估</h1><p class="meta">建立 2026-12-11・更新 2026-12-11・查證 null・狀態 draft</p>
+<blockquote>
+<p>閱讀方式：<a href="llm-evaluation.html">導覽頁：答對用程式比，推理對交給看不到答案的評審</a>（9 步，可勾選模型輸出算精確率與召回率、比較兩種平均方式、檢查評審和人一不一致）。原始報告（含完整的程式碼與評審提示範本）：<a href="llm_evaluation_methodology.html">llm_evaluation_methodology.html</a>。</p>
+</blockquote>
+<p>本檔是原始報告的文字整理。內容是方法論與設計建議，導覽頁的數字都由公式計算。原報告提到的 Claude Code skill-creator 評估流程細節（60／40 切分、同一輸入跑三次等）<strong>本次沒有重新查證</strong>，沿用原報告；<code>verified</code> 留空。原報告程式範例中的模型代號會隨時間更換，使用時請換成當時可用的模型。</p>
+<h2>1. 情境</h2>
+<p>約 100 個法律案件，每件標註「違反哪些法規」，用來微調一個模型。問題：怎麼知道微調後的模型好不好？只看訓練損失看不出泛化能力；人工逐件審查不可行；用另一個模型當評審很自然，但用錯了會得到一份看起來嚴謹、實際上失真的報告。</p>
+<h2>2. 三個常見錯誤</h2>
+<ol>
+<li><strong>把標準答案告訴評審模型</strong>：評審會傾向把「像答案的」判成對的，再也抓不到「結論碰巧對、推理薄弱」。</li>
+<li><strong>用模型評結構化輸出</strong>：法規清單是可列舉的；用程式做集合比對即可（精確率、召回率、F1），客觀、可重現、便宜。</li>
+<li><strong>把驗證資料寫進操作說明（Skill）</strong>：標準答案應放在獨立的資料檔；說明只描述評估準則。</li>
+</ol>
+<h2>3. 雙層評估</h2>
+<table>
+<thead>
+<tr>
+<th>層</th>
+<th>看什麼</th>
+<th>怎麼做</th>
+<th>標準答案</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Layer A：程式比對</td>
+<td>答對：該講的法規有沒有講到、不該講的有沒有亂講</td>
+<td>集合比對 → 精確率、召回率、F1；Macro 與 Micro 都報</td>
+<td>使用</td>
+</tr>
+<tr>
+<td>Layer B：評審模型</td>
+<td>推理對：從事實到結論的邏輯是否成立、有沒有漏爭點</td>
+<td>只給案件與模型的推理 → 通過／不通過＋引用的證據</td>
+<td><strong>不給</strong></td>
+</tr>
+</tbody>
+</table>
+<p>Layer A 的設計選擇：比對到「條」或「項」的粒度依標註決定；模型能輸出 JSON 清單就直接解析，正規表示式是不得已的退路；建立法規別名表做名稱正規化。<strong>失敗案例分析才是重點</strong>：哪些法規常被漏、哪些常被多講，比一個 F1 數字有用。</p>
+<p>Layer B 的五個設計決定：只用通過／不通過；強制引用證據；明寫「不要猜正確答案」；評估項目三到五項（事實、法條、推理、完備性）；只輸出 JSON、溫度設為 0。</p>
+<h2>4. 實作注意事項</h2>
+<ul>
+<li><strong>留出沒看過的測試集</strong>：微調用過的案件不能拿來測；100 件裡至少留 20–30 件。</li>
+<li><strong>評審用不同家的模型</strong>：避免偏好與自己風格相似的輸出。</li>
+<li><strong>同一件跑三次</strong>取多數決；不一致的拉出來人工複核。</li>
+<li><strong>人工校準</strong>：先讓專家評 10–20 件；評審與人的一致比例低於 70% 就調整評估準則。</li>
+</ul>
+<h2>5. 補充（2026-12-11）</h2>
+<p>一致比例在「幾乎全部通過」時會虛高：例如 20 件中 18 件兩邊都判通過、沒有任何一件兩邊都判不通過，一致比例是 90%，但 Cohen's kappa 約為 −0.05（扣掉巧合後幾乎沒有一致）。校準用的案件要包含足夠的「不通過」案例，並同時看 kappa。這一點是本次整理時補充的，原報告只用一致比例。</p></main><script>(function(){
+document.querySelectorAll('table').forEach(function(t){
+  var ths=[].map.call(t.querySelectorAll('thead th'),function(x){return x.textContent.trim()});
+  var ia=ths.findIndex(function(x){return x.indexOf('優勢')>-1});
+  var necCols=[];ths.forEach(function(x,k){if(x.indexOf('必要性')>-1)necCols.push({i:k,label:x,state:{}});});
+  if(ia<0||!necCols.length)return;
+  var rows=[].slice.call(t.querySelectorAll('tbody tr'));
+  rows.forEach(function(r){var c=r.children;if(c.length&&[].slice.call(c,1).every(function(x){return !x.textContent.trim()}))r.classList.add('sec');});
+  var adv=['Run:ai','AIDMS','相當','皆無'],nec=['高','中','低'];var sa={};
+  var bar=document.createElement('div');bar.className='flt';
+  function grp(label,items,state){var l=document.createElement('span');l.className='lbl';l.textContent=label;bar.appendChild(l);
+    items.forEach(function(v){var b=document.createElement('button');b.textContent=v;b.onclick=function(){state[v]=!state[v];b.classList.toggle('on',!!state[v]);run();};bar.appendChild(b);});
+    var sp=document.createElement('span');sp.style.width='10px';bar.appendChild(sp);}
+  grp('優勢：',adv,sa);necCols.forEach(function(c){grp(c.label+'：',nec,c.state);});
+  var cnt=document.createElement('span');cnt.className='cnt';bar.appendChild(cnt);
+  function run(){var A=adv.filter(function(v){return sa[v]}),any=A.length>0,shown=0,total=0,lastSec=null,secHas=false;
+    var N=necCols.map(function(c){var sel=nec.filter(function(v){return c.state[v]});if(sel.length)any=true;return sel;});
+    rows.forEach(function(r){if(r.classList.contains('sec')){if(lastSec)lastSec.classList.toggle('hide',!secHas);lastSec=r;secHas=false;return;}
+      total++;var ta=r.children[ia].textContent;
+      var ok=!A.length||A.some(function(v){return ta.indexOf(v)>-1});
+      necCols.forEach(function(c,k){if(!ok||!N[k].length)return;var tn=(r.children[c.i]||{textContent:''}).textContent.trim();ok=N[k].some(function(v){return tn.charAt(0)===v});});
+      r.classList.toggle('hide',!ok);if(ok){shown++;secHas=true;}});
+    if(lastSec)lastSec.classList.toggle('hide',!secHas);
+    cnt.textContent=any?('顯示 '+shown+' / '+total+' 列'):(total+' 列');}
+  t.parentNode.insertBefore(bar,t);run();
+});})();</script></body></html>

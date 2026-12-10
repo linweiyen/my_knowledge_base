@@ -1,0 +1,112 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AIDMS × Supermicro HGX B300</title><style>body{margin:0;background:#f4f7fb;color:#172033;font-family:Segoe UI,Microsoft JhengHei,sans-serif;line-height:1.85}main{max-width:1180px;margin:30px auto;padding:32px;background:white;border-radius:18px}h1,h2{line-height:1.4}h2{margin-top:2.2em;border-bottom:1px solid #dde4ef;padding-bottom:10px}a{color:#1756b9}table{width:100%;border-collapse:collapse;font-size:.9rem;display:block;overflow-x:auto}td,th{border:1px solid #dce3ee;padding:8px 10px;text-align:left;vertical-align:top}th{background:#eef4fc;white-space:nowrap}tr td:first-child{font-weight:600}pre{overflow:auto;background:#eef3fa;padding:20px;border-radius:10px}code{background:#eef3fa;padding:1px 5px;border-radius:4px;font-size:.92em}pre code{background:none;padding:0}blockquote{margin:14px 0;padding:10px 16px;border-left:4px solid #9fb8f5;background:#f3f7ff;border-radius:0 8px 8px 0}nav{font-size:.9rem}.meta{color:#64748b;font-size:.88rem;margin:-6px 0 18px}.flt{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:14px 0 8px;font-size:.88rem}.flt .lbl{color:#64748b;margin-right:2px}.flt button{font:inherit;font-size:.82rem;padding:4px 10px;border:1px solid #cfd8e6;border-radius:999px;background:#fff;color:#334155;cursor:pointer}.flt button.on{background:#172033;color:#fff;border-color:#172033}.flt .cnt{color:#64748b;margin-left:auto}tr.sec td{background:#f6f8fc}tr.hide{display:none}@media(max-width:700px){main{margin:0;padding:20px;border-radius:0}}</style></head><body><main><nav><a href="../../../../index.html">知識庫首頁</a> · <a href="research.md">Markdown 原文</a> · <a href="hgx-b300.html"><b>導覽頁</b></a> · <a href="aidms-hgx-b300.html">原始報告</a></nav><h1>AIDMS × Supermicro HGX B300</h1><p class="meta">建立 2026-09-01・更新 2026-12-11・查證 2026-12-11・狀態 draft</p>
+<blockquote>
+<p>閱讀方式：<a href="hgx-b300.html">導覽頁：一台八張 GPU 的主機怎麼被用起來</a>（9 步，可調四個專案各要幾張 GPU、模型多大要幾張卡）。原始報告（概念簡報）：<a href="aidms-hgx-b300.html">aidms-hgx-b300.html</a>。</p>
+</blockquote>
+<p>本檔是原始概念簡報的文字整理，並於 2026-12-11 重新核對硬體規格。簡報內容是定位與功能描述，沒有量測過的效益數字。</p>
+<h2>1. 硬體規格（已核對）</h2>
+<table>
+<thead>
+<tr>
+<th>項目</th>
+<th>數值</th>
+<th>來源</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GPU</td>
+<td>8 張 NVIDIA HGX B300（Blackwell Ultra）</td>
+<td>Supermicro SYS-822GS-NB3RT 規格</td>
+</tr>
+<tr>
+<td>GPU 記憶體</td>
+<td>每張 288 GB HBM3e；每台 2.3 TB（8 × 288 = 2304 GB）</td>
+<td>同上</td>
+</tr>
+<tr>
+<td>GPU 互連</td>
+<td>第五代 NVLink，1.8 TB/s，經 NVSwitch</td>
+<td>同上</td>
+</tr>
+<tr>
+<td>對外網路</td>
+<td>8 張 ConnectX-8 SuperNIC，最高 800 Gb/s；另可配南北向網卡或 BlueField-3</td>
+<td>同上</td>
+</tr>
+<tr>
+<td>每張 GPU 功耗</td>
+<td>1100 W TDP</td>
+<td>Supermicro HGX B300 資料表</td>
+</tr>
+<tr>
+<td>機型</td>
+<td>氣冷 8U、液冷 4U 等</td>
+<td>Supermicro 資料表</td>
+</tr>
+</tbody>
+</table>
+<p>原簡報的四個數字（8 張、2.3 TB、1.8 TB/s、800 Gb/s）與公開規格一致。</p>
+<h2>2. 簡報的主張</h2>
+<ul>
+<li>硬體到位之後，企業還要回答：團隊怎麼快速拿到可用的模型與環境、多個專案怎麼分用 GPU、模型版本與服務怎麼管理、從一台擴到多台後怎麼維持一致。</li>
+<li>AIDMS 的角色：在硬體之上提供使用者與專案管理、模型與執行環境（預載以 vLLM 執行的模型、支援自行封裝與匯入、模型版本、介面啟動並以 API 位址提供）、GPU 配置與共享、監控，以及多節點集中管理。</li>
+<li>硬體監控（設備是否健康）與工作負載管理（算力在支援什麼）要合起來看。</li>
+</ul>
+<h2>3. 讀這份簡報時要記得的事</h2>
+<table>
+<thead>
+<tr>
+<th>項目</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>排程</td>
+<td>AIDMS 目前沒有排程（資源不足時自動排隊、搶占）；簡報裡的「GPU Sharing」是指以專案配置與共享，不是排程。見 <a href="../../competitors/run-ai/index.html">Run:ai 比較</a>。</td>
+</tr>
+<tr>
+<td>GPU 共享的做法</td>
+<td>目前使用 MPS；隔離程度與其他做法的差異見 <a href="../gpu-sharing/index.html">GPU 共享</a>。</td>
+</tr>
+<tr>
+<td>跨多台跑同一個模型</td>
+<td>未確認；建立 LLM job 時指定單一節點。見 <a href="../inference-engineering/index.html">推論請求的路徑</a>。</td>
+</tr>
+<tr>
+<td>效益</td>
+<td>「提升 ROI」「縮短時間」是方向性的說法，沒有前後對照的量測。</td>
+</tr>
+</tbody>
+</table>
+<h2>來源（查詢日期 2026-12-11）</h2>
+<ul>
+<li><a href="https://www.supermicro.com/en/products/system/datasheet/sys-822gs-nb3rt">Supermicro SYS-822GS-NB3RT 規格</a></li>
+<li><a href="https://www.supermicro.com/datasheet/Datasheet_Supermicro_NVIDIA_AI_Factories_HGX_B300.pdf">Supermicro：NVIDIA AI Factories HGX B300 資料表</a></li>
+<li><a href="https://www.supermicro.com/en/pressreleases/supermicro-adds-portfolio-next-wave-ai-nvidia-blackwell-ultra-solutions-featuring">Supermicro 新聞稿：Blackwell Ultra 解決方案</a></li>
+</ul></main><script>(function(){
+document.querySelectorAll('table').forEach(function(t){
+  var ths=[].map.call(t.querySelectorAll('thead th'),function(x){return x.textContent.trim()});
+  var ia=ths.findIndex(function(x){return x.indexOf('優勢')>-1});
+  var necCols=[];ths.forEach(function(x,k){if(x.indexOf('必要性')>-1)necCols.push({i:k,label:x,state:{}});});
+  if(ia<0||!necCols.length)return;
+  var rows=[].slice.call(t.querySelectorAll('tbody tr'));
+  rows.forEach(function(r){var c=r.children;if(c.length&&[].slice.call(c,1).every(function(x){return !x.textContent.trim()}))r.classList.add('sec');});
+  var adv=['Run:ai','AIDMS','相當','皆無'],nec=['高','中','低'];var sa={};
+  var bar=document.createElement('div');bar.className='flt';
+  function grp(label,items,state){var l=document.createElement('span');l.className='lbl';l.textContent=label;bar.appendChild(l);
+    items.forEach(function(v){var b=document.createElement('button');b.textContent=v;b.onclick=function(){state[v]=!state[v];b.classList.toggle('on',!!state[v]);run();};bar.appendChild(b);});
+    var sp=document.createElement('span');sp.style.width='10px';bar.appendChild(sp);}
+  grp('優勢：',adv,sa);necCols.forEach(function(c){grp(c.label+'：',nec,c.state);});
+  var cnt=document.createElement('span');cnt.className='cnt';bar.appendChild(cnt);
+  function run(){var A=adv.filter(function(v){return sa[v]}),any=A.length>0,shown=0,total=0,lastSec=null,secHas=false;
+    var N=necCols.map(function(c){var sel=nec.filter(function(v){return c.state[v]});if(sel.length)any=true;return sel;});
+    rows.forEach(function(r){if(r.classList.contains('sec')){if(lastSec)lastSec.classList.toggle('hide',!secHas);lastSec=r;secHas=false;return;}
+      total++;var ta=r.children[ia].textContent;
+      var ok=!A.length||A.some(function(v){return ta.indexOf(v)>-1});
+      necCols.forEach(function(c,k){if(!ok||!N[k].length)return;var tn=(r.children[c.i]||{textContent:''}).textContent.trim();ok=N[k].some(function(v){return tn.charAt(0)===v});});
+      r.classList.toggle('hide',!ok);if(ok){shown++;secHas=true;}});
+    if(lastSec)lastSec.classList.toggle('hide',!secHas);
+    cnt.textContent=any?('顯示 '+shown+' / '+total+' 列'):(total+' 列');}
+  t.parentNode.insertBefore(bar,t);run();
+});})();</script></body></html>

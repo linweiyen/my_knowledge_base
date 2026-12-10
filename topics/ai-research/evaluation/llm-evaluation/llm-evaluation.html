@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>驗證微調後的 LLM：答對用程式比，推理對交給看不到答案的評審</title>
+<meta name="claude:search" content="個人知識庫的互動導覽頁：用另一個模型當評審很方便，但用錯了會得到一份看起來嚴謹、其實失真的報告。9 步，可勾選模型輸出算精確率與召回率、比較兩種平均方式、檢查評審和人一不一致。">
+<style>
+:root{--acc:#3b6fb6;--ink:#262a30;--mut:#7a828c;--line:#e4e7eb;--spd:1;--teal:rgb(38,128,120);--red:rgb(214,96,77);--amb:rgb(160,110,20);
+  --cfe:#3b6fb6;--cst:rgb(38,128,120);--cbe:rgb(196,140,40);--cbe2:#8a6bb0;--cmg:#9aa3ad;
+  --mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,"Noto Sans Mono CJK TC","Noto Sans TC",monospace}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;color:var(--ink);background:#fff;display:flex;flex-direction:column;overflow:hidden;font-size:14px}
+header{display:flex;align-items:center;gap:16px;padding:6px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+h1{font-size:15px;margin:0;font-weight:700;white-space:nowrap}
+.seg{display:inline-flex;border:1px solid #cfd5dc;border-radius:8px;overflow:hidden}
+.seg button{border:0;background:#fff;padding:4px 10px;font:inherit;font-size:12.5px;cursor:pointer;color:#4a525c;border-right:1px solid #e1e5e9}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--acc);color:#fff}
+.tog{display:inline-flex;align-items:center;gap:5px;font-size:13px;color:#4a525c;cursor:pointer;user-select:none}
+.tog input{accent-color:var(--acc);margin:0}
+.flex1{flex:1}
+#stepper{display:flex;gap:16px;padding:0;overflow-x:auto;min-width:0}
+.sg{display:flex;flex-direction:column;gap:3px;flex:none}
+.sg .gl{font-size:11px;color:#8a9099;white-space:nowrap}
+.sg .bs{display:flex;gap:4px}
+.sb{width:26px;height:26px;border-radius:50%;border:1px solid #d5d9de;background:#fff;font-size:12px;cursor:pointer;color:#59616b;padding:0}
+.sb.done{border-color:#a9bedc;color:var(--acc)}
+.sb.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+#stephead{padding:7px 22px;display:flex;flex-direction:column;gap:5px;border-bottom:1px solid #f1f3f5}
+#stephead .r1{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+#stephead .r2{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+#stephead .sn{color:var(--acc);font-weight:700;font-size:13px;white-space:nowrap}
+#stephead .st{font-size:17.5px;font-weight:700}
+#stephead .sf{background:#f3f4f6;padding:3px 10px;border-radius:5px;font-size:13px;color:#3e454e}
+.iob{display:inline-flex;align-items:center;background:#e9f0f9;border-radius:4px;font-size:13px;height:28px}
+.iob .c{display:flex;gap:7px;padding:0 11px;white-space:nowrap;height:100%;align-items:center}
+.iob .c.f{border-left:1px dashed #b7c7dc;border-right:1px dashed #b7c7dc;color:#5a636e;font-size:12px}
+.iob .lab{font-size:11px;color:#7a8696;font-weight:700}
+.iob .v{color:#1d4f96;font-weight:700}.iob .c.o .v{color:rgb(28,100,94)}
+body.noshape .iob .v{color:transparent;background:repeating-linear-gradient(45deg,#c9d2dd 0 2px,transparent 2px 6px);border-radius:3px}
+#stage{flex:1;position:relative;overflow:hidden;overflow:clip;cursor:default;min-height:0}
+.scene{position:absolute;inset:0;padding:14px 20px 92px;display:flex;justify-content:center;align-items:center;justify-content:safe center;align-items:safe center;overflow:auto;
+  transition:transform calc(.6s * var(--spd,1)) cubic-bezier(.2,.7,.2,1),opacity calc(.5s * var(--spd,1))}
+.scene.from-right{transform:translateX(70px);opacity:0}
+.scene.from-left{transform:translateX(-70px);opacity:0}
+.scene.exit-left{transform:translateX(-70px);opacity:0;pointer-events:none}
+.scene.exit-right{transform:translateX(70px);opacity:0;pointer-events:none}
+.fitbox{position:relative;flex:none}
+.content{position:absolute;left:0;top:0;width:max-content;transform-origin:0 0;display:flex;flex-direction:column;gap:14px}
+#readout{position:absolute;left:18px;right:18px;bottom:10px;min-height:56px;max-height:78px;overflow:hidden;background:#f6f8fb;border:1px solid #dbe3ee;border-radius:10px;padding:8px 14px;font-size:13px;line-height:1.6;color:#2c3440;opacity:0;transition:opacity .15s;pointer-events:none;z-index:30}
+#readout.on{opacity:1}
+#readout b{color:#1d4f96}
+footer{display:flex;align-items:center;gap:10px;padding:7px 18px;border-top:1px solid var(--line);flex-wrap:wrap}
+.btn{border:1px solid #cfd5dc;background:#fff;border-radius:8px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer;color:#3e454e}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.sm{padding:3px 10px;font-size:12.5px}
+.btn.sel{border-color:var(--acc);color:var(--acc);background:#f1f5fb}
+.btn:disabled{opacity:.4;cursor:default}
+#count{font-family:var(--mono);font-size:13px;color:#59616b;min-width:56px;text-align:center}
+.hint{font-size:12px;color:#9aa1a9;margin-left:auto}
+.a{opacity:0;animation-duration:calc(.55s * var(--spd,1));animation-fill-mode:forwards;animation-name:fadeUp;animation-delay:calc(var(--d,0s) * var(--k,1) * var(--spd,1));animation-timing-function:cubic-bezier(.2,.7,.2,1)}
+.a.fade{animation-name:fadeIn}.a.pop{animation-name:pop}
+.a.draw{animation-name:draw;animation-duration:calc(.7s * var(--spd,1));stroke-dasharray:1}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes pop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+@keyframes draw{from{stroke-dashoffset:1;opacity:1}to{stroke-dashoffset:0;opacity:1}}
+.row{display:flex}.col{display:flex;flex-direction:column}.ac{align-items:center}.as{align-items:flex-start}.jc{justify-content:center}.jb{justify-content:space-between}
+.g4{gap:4px}.g6{gap:6px}.g10{gap:10px}.g14{gap:14px}.g20{gap:20px}.g28{gap:28px}
+.mono{font-family:var(--mono)}.small{font-size:12px}.muted{color:#7a828c}.b{font-weight:700}
+.card{border:1px solid #e1e5e9;border-radius:10px;background:#fff;padding:10px 12px}
+.card .ct{font-size:12px;color:#5f6771;font-weight:600;margin-bottom:6px}
+.chip{display:inline-flex;align-items:center;gap:5px;border:1px solid #cfd5dc;border-radius:14px;padding:3px 10px;font-size:12.5px;background:#fff;white-space:nowrap}
+.chip.ok{border-color:rgba(38,128,120,.55);color:rgb(28,100,94);background:rgba(38,128,120,.07)}
+.chip.bad{border-color:rgba(214,96,77,.6);color:rgb(170,70,55);background:rgba(214,96,77,.07)}
+.chip.mute{color:#7a828c;background:#f5f6f8}
+.chip.acc{border-color:var(--acc);color:var(--acc);background:#f1f5fb}
+.chip.amb{border-color:rgba(196,140,40,.6);color:var(--amb);background:#fff8e8}
+.ok-t{color:rgb(28,110,100)}.bad-t{color:rgb(185,75,58)}.acc-t{color:#1d4f96}.amb-t{color:var(--amb)}
+.grp{border:1px dashed #cdd4dc;border-radius:12px;padding:16px 16px 12px;position:relative}
+.glab{position:absolute;top:-10px;left:12px;background:#fff;padding:0 6px;font-size:12px;color:#5f6771;font-weight:600}
+.src{align-self:stretch;width:0;min-width:100%;border-top:1px solid #e4e7eb;padding-top:7px;font-size:11.5px;color:#8a9099;line-height:1.6}
+.src a{color:#6b87ad}
+.tbl{display:grid;width:max-content;border:1px solid #e1e5e9;border-radius:10px;overflow:hidden;background:#fff}
+.tbl>div{padding:7px 12px;border-bottom:1px solid #eef0f2;display:flex;align-items:center;font-size:13px;gap:6px}
+.tbl .th{background:#f6f7f9;font-size:12px;color:#5f6771;font-weight:600}
+.tbl .rh{font-weight:600;color:#3e454e;background:#fbfcfd}
+.ctrl{display:flex;gap:18px;align-items:center;flex-wrap:wrap;border:1px solid #e1e5e9;border-radius:10px;padding:8px 14px;background:#fafbfc}
+.ctrl label{font-size:13px;color:#3e454e;display:flex;align-items:center;gap:8px}
+.ctrl input[type=range]{width:170px;accent-color:var(--acc)}
+.ctrl .v{font-family:var(--mono);font-size:13px;min-width:44px;color:var(--acc);font-weight:700}
+.stat{display:flex;flex-direction:column;gap:2px;padding:8px 14px;border:1px solid #e1e5e9;border-radius:10px;min-width:170px;background:#fff}
+.stat .l{font-size:12px;color:#5f6771}
+.big-n{font-size:24px;font-weight:700;font-family:var(--mono);line-height:1.15}
+.hl{outline:2.5px solid var(--acc)!important;outline-offset:1px}
+[data-r]{cursor:default}
+.warn{color:var(--amb);font-weight:700;cursor:default}
+body.nowarn .warn{display:none}
+.note{font-size:11.5px;color:#9aa1a9}
+.num{width:20px;height:20px;border-radius:50%;background:#fff;border:1.5px solid var(--acc);color:var(--acc);font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.cell{border:1.5px solid #c6ced8;border-radius:8px;background:#fff;padding:6px 10px;font-size:12.5px;line-height:1.45}
+.cell .k{font-size:11px;color:#7a828c;font-weight:600}
+.cell .v{font-family:var(--mono);font-weight:700;color:#262a30}
+.oct{width:84px;height:46px;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--mono);font-weight:700;font-size:18px;border:1.5px solid #c6ced8}
+.oct.n{background:rgba(59,111,182,.12);border-color:var(--acc)}.oct.h{background:rgba(38,128,120,.12);border-color:var(--teal)}
+.oct small{font-size:10px;font-weight:400;color:#7a828c}
+.bit{width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:12px;border:1px solid #c6ced8;border-radius:4px;background:#fff}
+.bit.diff{background:rgba(214,96,77,.18);border-color:var(--red);font-weight:700}
+.port{width:17px;height:17px;border-radius:3px;border:1px solid #fff;font-size:8.5px;display:flex;align-items:center;justify-content:center;color:#fff;font-family:var(--mono);cursor:default}
+.z-fe{background:var(--cfe)}.z-ebi{background:#7a9c6f}.z-ebe{background:var(--cst)}.z-ds{background:#1d6a63}.z-sp{background:#c9d0d8;color:#59616b}.z-up{background:#8a6bb0}
+.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:#4a525c}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px}
+svg text{font-family:inherit}
+.node{border:1.5px solid #c3cbd5;border-radius:10px;background:#fff;padding:8px 10px;text-align:center}
+.node .nt{font-weight:600;font-size:13px}.node .ns{font-size:11px;color:#7a828c;margin-top:2px}
+.cmp{display:grid;grid-template-columns:170px 330px 330px 230px 110px;width:max-content;border:1px solid #e1e5e9;border-radius:10px;overflow:hidden;background:#fff}
+.cmp>div{padding:7px 12px;border-bottom:1px solid #eef0f2;font-size:12.5px;line-height:1.5;display:flex;align-items:center;gap:6px}
+.cmp .th{background:#f6f7f9;color:#5f6771;font-weight:600;font-size:12px}
+.cmp .rh{background:#fbfcfd;font-weight:600;color:#3e454e}
+#readout{position:fixed;left:18px;right:18px;bottom:10px}
+body.reading #readout{bottom:10px}
+#drawer{position:absolute;top:0;right:0;bottom:0;width:400px;background:#fff;border-left:1px solid #dbe3ee;box-shadow:-6px 0 18px rgba(30,45,70,.08);padding:12px 18px 100px;overflow:auto;z-index:20;transform:translateX(100%);transition:transform .25s;font-size:13.5px;line-height:1.7}
+body.drawer #drawer{transform:none}
+.dh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
+.notes .nk,#drawer .nk{font-size:12px;color:#5f6771;font-weight:700;margin-top:12px}
+.notes ul,#drawer ul{margin:4px 0 0 18px;padding:0}.notes li,#drawer li{margin:3px 0}
+.notes .ans,#drawer .ans{color:#1c655f;padding:2px 0 4px}.notes summary,#drawer summary{cursor:pointer;color:#1d4f96}
+.notes h3{font-size:15px;margin:18px 0 6px}.notes table{border-collapse:collapse;width:100%;font-size:13px;margin:6px 0}.notes th,.notes td{border:1px solid #e1e5e9;padding:5px 9px;vertical-align:top;text-align:left}.notes th{background:#f6f7f9;color:#5f6771;font-weight:600}
+#about{position:fixed;inset:0;background:rgba(30,40,55,.35);z-index:40;display:none;align-items:center;justify-content:center}
+body.about #about{display:flex}
+#about .abox{width:900px;max-height:86vh;overflow:auto;background:#fff;border-radius:12px;padding:18px 26px;font-size:13.5px;line-height:1.7}
+#reading{display:none;flex:1;overflow:auto;padding:0 0 60px}
+body.reading #reading{display:block}
+body.reading #stage,body.reading #stephead,body.reading #stepper,body.reading #drawerBtn{display:none!important}
+.rsec{max-width:1200px;margin:0 auto;padding:26px 24px 10px;border-bottom:1px solid #e4e7eb}
+.rsec .rg{font-size:12px;color:#8a9099}.rsec h2{font-size:19px;margin:2px 0 8px}
+.rsec .rfig{position:relative;overflow:hidden;margin:12px 0;padding-top:14px}
+.rsec .sf{background:#f3f4f6;padding:3px 10px;border-radius:5px;font-size:13px;color:#3e454e}
+.rsec .rfig .content{position:absolute;left:0;top:14px;width:max-content;transform-origin:0 0;display:flex;flex-direction:column;gap:14px}
+.rsec .notes{border:1px solid #e1e5e9;border-radius:10px;padding:8px 18px 12px;background:#fbfcfd}
+body.reading .a{opacity:1;animation:none;transform:none}
+body.reading .a.draw{stroke-dashoffset:0}
+body.reading .scene{display:none}
+.noanim .a{opacity:1;animation:none;transform:none}.noanim .a.draw{stroke-dashoffset:0}
+.kv{display:grid;grid-template-columns:max-content 1fr;gap:3px 12px;font-size:13px}.kv b{color:#5f6771;font-weight:600}
+.tick{display:inline-flex;width:18px;height:18px;border-radius:50%;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;flex:none}
+.tick.y{background:rgb(38,128,120)}.tick.n{background:rgb(214,96,77)}.tick.p{background:rgb(196,140,40)}
+.ctrl .tog{font-size:13px}
+@media print{body{overflow:visible;height:auto}#reading{overflow:visible}header,#readout{display:none}.rsec{page-break-inside:avoid}}
+@media (max-height:760px){header{padding:5px 14px}#stephead{padding:5px 18px}#stephead .st{font-size:16px}.scene{padding-bottom:78px}#readout{min-height:46px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>驗證微調後的 LLM：答對用程式比，推理對交給看不到答案的評審</h1>
+  <span class="small muted" style="white-space:nowrap">範例</span><div class="seg" id="exseg"><button data-ex="A">A｜把標準答案給評審</button><button data-ex="B">B｜雙層、評審看不到答案</button></div>
+  <span class="small muted" style="white-space:nowrap;margin-left:6px">模式</span><div class="seg" id="modeseg"><button data-mode="guide" class="on">導覽</button><button data-mode="read">閱讀</button></div>
+  <button class="btn sm" id="aboutBtn">關於這份筆記</button>
+  <span class="flex1"></span>
+  <label class="tog"><input type="checkbox" id="tgShape" checked>顯示型別／形狀</label>
+  <label class="tog"><input type="checkbox" id="tgWarn" checked>顯示 ⚠ 需確認</label>
+</header>
+<nav id="stepper" style="padding:6px 18px;border-bottom:1px solid var(--line)"></nav>
+<div id="stephead"><div class="r1"><span class="sn" id="sn"></span><span class="st" id="st"></span><span class="flex1"></span><button class="btn sm" id="drawerBtn">說明 ▸</button></div><div class="r2"><div id="iobar"></div><span class="sf" id="sf"></span></div></div>
+<main id="stage"><aside id="drawer"><div class="dh"><b id="dtitle"></b><button class="btn sm" id="drawerClose">收起 ✕</button></div><div id="dbody"></div></aside></main>
+<section id="reading"></section>
+<div id="about"><div class="abox"><div class="dh"><b style="font-size:16px">關於這份筆記</b><button class="btn sm" id="aboutClose">關閉 ✕</button></div><div id="abody" class="notes"></div></div></div>
+<div id="readout"></div>
+<svg width="0" height="0" style="position:absolute"><defs>
+  <marker id="arG" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9aa3ad"/></marker>
+  <marker id="arC" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker>
+  <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#f1f3f5"/><line x1="0" y1="0" x2="0" y2="6" stroke="#c9d0d8" stroke-width="2"/></pattern>
+</defs></svg>
+<script>
+// core.js — 驗證微調後的 LLM：雙層評估的單一來源（瀏覽器與 node 共用）
+const Core=(()=>{
+  // 示範案件：標準答案是三條法規；候選清單五條（後兩條是不該出現的）
+  const LAWS=['公平交易法 §19','個人資料保護法 §27','消費者保護法 §7','刑法 §339','民法 §184'],TRUTH=[0,1,2];
+  const prf=(pred,truth=TRUTH)=>{const tp=pred.filter(i=>truth.includes(i)).length,fp=pred.length-tp,fn=truth.length-tp,p=pred.length?tp/pred.length:0,r=truth.length?tp/truth.length:0,f=p+r?2*p*r/(p+r):0;return {tp,fp,fn,p,r,f,missed:truth.filter(i=>!pred.includes(i)),extra:pred.filter(i=>!truth.includes(i))}};
+  // Macro 與 Micro：案件一只有 1 條（模型答對）；案件二有 n2 條，模型答對 hit 條、另外多講 extra 條
+  const agg=({n2=10,hit=4,extra=2}={})=>{const c1={tp:1,fp:0,fn:0},c2={tp:Math.min(hit,n2),fp:extra,fn:n2-Math.min(hit,n2)},f=c=>{const p=c.tp+c.fp?c.tp/(c.tp+c.fp):0,r=c.tp+c.fn?c.tp/(c.tp+c.fn):0;return p+r?2*p*r/(p+r):0},f1=f(c1),f2=f(c2),macro=(f1+f2)/2,micro=f({tp:c1.tp+c2.tp,fp:c1.fp+c2.fp,fn:c1.fn+c2.fn});return {f1,f2,macro,micro,gap:macro-micro}};
+  // 四種模型輸出：結論對不對 × 推理好不好。setup：leak＝評審看得到標準答案；blind＝雙層、評審看不到
+  const SAMPLES=[{k:'gg',t:'結論對、推理紮實',ans:true,rea:true},{k:'gb',t:'結論碰巧對、推理薄弱',ans:true,rea:false},{k:'bg',t:'推理合理、漏了一條法規',ans:false,rea:true},{k:'bb',t:'結論錯、推理也錯',ans:false,rea:false}];
+  const verdict=(setup,s)=>setup==='leak'?{one:s.ans?'通過':'不通過',sees:s.ans===s.rea&&s.ans?'ok':(s.ans!==s.rea?'blind-spot':'ok'),detail:'評審看過答案：像答案的就判對'}:{a:s.ans?'通過':'不通過',b:s.rea?'通過':'不通過',sees:'ok',detail:'程式比結論；評審只看案件與推理'};
+  const blindSpots=setup=>SAMPLES.filter(s=>verdict(setup,s).sees==='blind-spot').length;
+  // 評審與人的一致程度：四格
+  const agree=({pp=12,ff=4,pf=2,fp=2}={})=>{const n=pp+ff+pf+fp;if(!n)return {n:0,po:0,kappa:0,ok:false};const po=(pp+ff)/n,jp=(pp+pf)/n,hp=(pp+fp)/n,pe=jp*hp+(1-jp)*(1-hp),kappa=pe===1?0:(po-pe)/(1-pe);return {n,po,pe,kappa,ok:po>=0.7,trap:po>=0.7&&kappa<0.4}};
+  const DESIGN=[['只用通過／不通過','1 到 5 分的評審會集中在中間；二選一強迫做出判斷'],['一定要引用證據','沒有引用原文的「通過」只是感覺'],['明寫「不要猜正確答案」','模型很容易把評審變成猜答案'],['評估項目三到五項','太多會分散注意力'],['只輸出 JSON','方便程式讀；溫度設為 0 提高穩定度']];
+  const CARE=[['留出沒看過的測試集','微調用過的案件不能拿來測；100 件裡至少留 20 到 30 件'],['評審用不同家的模型','同一個底的模型會偏好和自己風格相似的輸出'],['同一件跑三次','取多數決；三次不一致的拉出來人工複核'],['用人校準','先讓專家評 10 到 20 件；評審與人的一致程度低於七成，就要改評估準則']];
+  return {LAWS,TRUTH,prf,agg,SAMPLES,verdict,blindSpots,agree,DESIGN,CARE};
+})();
+if(typeof module!=='undefined')module.exports=Core;
+
+</script>
+<script>
+'use strict';
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const C=Core;
+const S={step:0,ex:'A',spd:1,busy:false};
+const stops=[];
+const num=n=>n.toLocaleString('en-US');
+const pct=x=>(x*100).toFixed(1)+'%';
+const W=t=>`<span class="warn" data-r="${esc(t)}">⚠</span>`;
+const arrow=(l='',w=54,d=0)=>`<div class="col ac a fade" data-d="${d}" style="gap:1px;min-width:${w}px;flex:none"><span class="small" style="color:#59616b;white-space:nowrap">${l}</span><svg width="${w}" height="10"><line x1="0" y1="5" x2="${w-2}" y2="5" stroke="#9aa3ad" stroke-width="1.6" marker-end="url(#arG)"/></svg></div>`;
+const col={a:'#3b6fb6',b:'rgb(38,128,120)',c:'rgb(196,140,40)',d:'#8a6bb0',mg:'#9aa3ad'};   // 類別色：每一種網路／類別一個，全頁一致
+const U={};                                                                                     // 公開文件的連結，給出處欄用
+const L=(t,u)=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
+/* ---------- 共用畫圖（K：各導覽頁共用的小工具；不夠用再於步驟區自行補） ---------- */
+const A_=(d,cls='')=>`class="a ${cls}" data-d="${(+d).toFixed(2)}"`;
+const R_=r=>r?` data-r="${esc(r)}"`:'';
+const K={
+ tint(c,a){if(c[0]==='#'){const n=parseInt(c.slice(1),16);return `rgba(${n>>16},${n>>8&255},${n&255},${a})`}return c.replace('rgb(','rgba(').replace(')',`,${a})`)},
+ svg:(w,h,inner)=>`<svg width="${w}" height="${h}" style="flex:none">${inner}</svg>`,
+ box(x,y,w,h,t,s,o={}){const c=o.c||'#c3cbd5',f=o.f||(o.c?K.tint(o.c,.08):'#f7f8fa'),fs=o.fs||13;
+  return `<g style="transform-box:fill-box;transform-origin:center" ${A_(o.d??0,'pop')}${R_(o.r)}><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${o.rx??10}" fill="${f}" stroke="${c}" stroke-width="${o.sw||1.5}"${o.dash?' stroke-dasharray="5 4"':''}/>`+
+   (t?`<text x="${x+w/2}" y="${o.top?y+18:y+h/2+(s?-3:fs*.36)}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="${o.tc||'#262a30'}">${t}</text>`:'')+(s?`<text x="${x+w/2}" y="${o.top?y+34:y+h/2+14}" text-anchor="middle" font-size="11" fill="#7a828c">${s}</text>`:'')+`</g>`},
+ line(pts,o={}){const d=o.d??0,p='M'+pts.map(q=>q.join(',')).join(' L'),a=pts[0],b=pts[pts.length-1];
+  return `<path ${o.dash?A_(d,'fade'):A_(d,'draw')+' pathLength="1"'} d="${p}" fill="none" stroke="${o.c||'#9aa3ad'}" stroke-width="${o.w||2}"${o.dash?` stroke-dasharray="${o.dash}"`:''}${o.ar?' marker-end="url(#arC)"':''}${R_(o.r)}/>`+
+   (o.lab?K.text((a[0]+b[0])/2+(o.lx||0),(a[1]+b[1])/2-6+(o.ly||0),o.lab,{d:d+.2,fs:11,c:o.lc||'#59616b'}):'')},
+ text:(x,y,t,o={})=>`<text ${A_(o.d??0,'fade')} x="${x}" y="${y}" text-anchor="${o.an||'middle'}" font-size="${o.fs||12}" fill="${o.c||'#4a525c'}"${o.b?' font-weight="700"':''}${o.mono?' font-family="var(--mono)"':''}${R_(o.r)}>${t}</text>`,
+ dot(pts,o={}){const p='M'+pts.map(q=>q.join(',')).join(' L');return `<circle ${A_(o.d??0,'fade')} r="${o.rad||4.5}" fill="${o.c||col.a}"><animateMotion dur="${o.dur||2.4}s" repeatCount="indefinite" path="${p}"${o.begin?` begin="${o.begin}s"`:''}/></circle>`},
+ card:(t,h,o={})=>`<div class="card a ${o.cls||''}" data-d="${o.d??0}" style="${o.w?`width:${o.w}px;`:''}line-height:1.7;font-size:13px;${o.st||''}"${R_(o.r)}>${t?`<div class="ct">${t}</div>`:''}${h}</div>`,
+ stat:(l,v,o={})=>`<div class="stat a" data-d="${o.d??0}" style="${o.w?`min-width:${o.w}px;width:${o.w}px;`:''}${o.st||''}"${R_(o.r)}><span class="l">${l}</span><span class="big-n ${o.cls||''}"${o.id?` id="${o.id}"`:''}${String(v).length>9?' style="font-size:17px;line-height:1.35"':''}>${v}</span>${o.sub!==undefined?`<span class="small muted"${o.sid?` id="${o.sid}"`:''}>${o.sub}</span>`:''}</div>`,
+ chip:(t,cls='',r)=>`<span class="chip ${cls}"${R_(r)}>${t}</span>`,
+ yn:v=>v===true?'<span class="tick y">✓</span>':v===false?'<span class="tick n">✕</span>':v==='p'?'<span class="tick p">△</span>':v,
+ tbl(cols,rows,o={}){const d0=o.d??.2,st=o.step??.12;
+  return `<div class="tbl" style="grid-template-columns:${cols.map(c=>c.w?c.w+'px':'auto').join(' ')}">`+cols.map(c=>`<div class="th a fade" data-d="${d0}">${c.t}</div>`).join('')+
+   rows.map((r,i)=>r.map((cell,j)=>{const cc=(cell&&typeof cell==='object')?cell:{h:cell};return `<div class="a fade ${j===0&&!o.norh?'rh':''} ${cc.cls||''}" data-d="${(d0+st*(i+1)).toFixed(2)}"${cc.st?` style="${cc.st}"`:''}${R_(cc.r||(o.rr&&o.rr[i]))}>${K.yn(cc.h??'')}</div>`}).join('')).join('')+`</div>`},
+ cmp(rows,o={}){return `<div class="cmp" style="grid-template-columns:${o.w0||170}px ${o.w1||300}px ${o.w1||300}px ${o.w2||110}px">`+[o.h0||'項目',o.la||'範例 A',o.lb||'範例 B',o.h3||'A、B 一樣？'].map(t=>`<div class="th a fade" data-d=".2">${t}</div>`).join('')+
+   rows.map((r,i)=>{const same=r[3]??(String(r[1])===String(r[2])),d=(.3+i*.15).toFixed(2);return `<div class="rh a fade" data-d="${d}"${R_(r[4])}>${r[0]}</div><div class="a fade" data-d="${d}">${K.yn(r[1])}</div><div class="a fade" data-d="${d}">${K.yn(r[2])}</div><div class="a fade" data-d="${d}">${same===true?'<span class="chip ok">一樣</span>':same===false?'<span class="chip bad">不同</span>':same}</div>`}).join('')+`</div>`},
+ bars(items,o={}){const w=o.w||360,max=o.max||Math.max(...items.map(i=>i.v),1e-9),lw=o.lw||120;
+  return `<div class="col g6">`+items.map((it,i)=>`<div class="row ac g10 a fade" data-d="${((o.d??.2)+i*.12).toFixed(2)}"${R_(it.r)}><span class="small" style="width:${lw}px;text-align:right;color:#4a525c;flex:none">${it.l}</span><div style="width:${w}px;height:${o.h||18}px;background:#f1f3f5;border-radius:4px;overflow:hidden;flex:none"><div style="width:${Math.max(0,Math.min(1,it.v/max))*100}%;height:100%;background:${it.c||col.a};border-radius:4px"></div></div><span class="mono small b" style="min-width:${o.vw||80}px;white-space:nowrap">${it.t??(num(it.v)+(o.unit||''))}</span></div>`).join('')+`</div>`},
+ stack(segs,o={}){const w=o.w||520,h=o.h||34,tot=o.total||segs.reduce((s,x)=>s+x.v,0)||1;
+  return `<div class="a fade" data-d="${o.d??.2}" style="width:${w}px;height:${h}px;border-radius:6px;overflow:hidden;display:flex;background:#eef1f4;border:1px solid #d9dee4;flex:none">`+segs.map(sg=>`<div style="width:${Math.max(0,sg.v)/tot*100}%;height:100%;background:${sg.c};display:flex;align-items:center;justify-content:center;color:${sg.tc||'#fff'};font-size:11px;white-space:nowrap;overflow:hidden;border-right:1px solid #fff;flex:none"${R_(sg.r)}>${sg.l||''}</div>`).join('')+`</div>`},
+ slider:(id,l,min,max,step,v,u='')=>`<label>${l} <input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${v}"><span class="v" id="${id}v"></span>${u}</label>`,
+ seg:(name,items,sel)=>`<div class="seg" data-seg="${name}">${items.map(([v,t])=>`<button data-v="${v}"${String(v)===String(sel)?' class="on"':''}>${t}</button>`).join('')}</div>`,
+ presets:items=>items.map(([t,o])=>`<button class="btn sm" data-set="${esc(JSON.stringify(o))}">${t}</button>`).join(''),
+ check:(id,l,on)=>`<label class="tog"><input type="checkbox" id="${id}"${on?' checked':''}>${l}</label>`,
+ legend:(items,d=.2)=>`<div class="legend a fade" data-d="${d}">${items.map(([c,t])=>`<span><i style="background:${c}"></i>${t}</span>`).join('')}</div>`,
+ flow(nodes,o={}){const d0=o.d??.2,st=o.step??.35;return `<div class="row ac g6">`+nodes.map((n,i)=>(i?arrow(n.al||'',o.aw||46,d0+i*st-.15):'')+`<div class="node a pop" data-d="${(d0+i*st).toFixed(2)}" style="min-width:${o.nw||120}px;${n.c?`border-color:${n.c};background:${K.tint(n.c,.07)}`:''}"${R_(n.r)}><div class="nt">${n.t}</div>${n.s?`<div class="ns">${n.s}</div>`:''}</div>`).join('')+`</div>`},
+ lanes(actors,msgs,o={}){const lw=o.lw||170,gap=o.gap||34,top=58,W=actors.length*lw,H=top+msgs.length*gap+20,cx=i=>i*lw+lw/2,bw=o.bw||lw-30;
+  let s=actors.map((a,i)=>`<line class="a fade" data-d="${(.2+i*.1).toFixed(2)}" x1="${cx(i)}" y1="46" x2="${cx(i)}" y2="${H-6}" stroke="#d5dae0" stroke-width="1.2" stroke-dasharray="4 4"/>`+K.box(cx(i)-bw/2,6,bw,40,a.t,a.s,{c:a.c,d:.1+i*.1,fs:12.5,r:a.r})).join('');
+  msgs.forEach((m,k)=>{const y=top+k*gap+14,d=(o.d??.8)+k*(o.step??.45),x1=cx(m.f),x2=cx(m.t),c=m.c||'#59616b';
+   if(m.f===m.t){const tw=m.w||150;s+=`<g ${A_(d,'fade')}${R_(m.r)}><rect x="${x1-tw/2}" y="${y-13}" width="${tw}" height="22" rx="6" fill="${K.tint(c,.1)}" stroke="${c}" stroke-width="1"/><text x="${x1}" y="${y+2}" text-anchor="middle" font-size="11.5" fill="#262a30">${m.l}</text></g>`}
+   else{const dir=x2>x1?1:-1;s+=`<g${R_(m.r)}><path ${m.dash?A_(d,'fade'):A_(d,'draw')+' pathLength="1"'} d="M${x1+dir*4},${y} L${x2-dir*6},${y}" fill="none" stroke="${c}" stroke-width="1.8" marker-end="url(#arC)"${m.dash?' stroke-dasharray="5 4"':''}/><text ${A_(d+.15,'fade')} x="${(x1+x2)/2}" y="${y-5}" text-anchor="middle" font-size="11.5" fill="#262a30">${m.l}</text></g>`}});
+  return K.svg(W,H,s)},
+};
+/* 探索頁的綁定：X(r, (g, st)=>{…})。g('id') 讀滑桿／勾選的值，st.name 讀分段按鈕；out(r,'id',html) 寫回；say(html) 寫計算列 */
+const X=(r,up)=>{const st={};
+ const run=()=>{$$('input[type=range]',r).forEach(e=>{const v=$('#'+e.id+'v',r);if(v)v.textContent=e.value});up(g,st);if(r.classList.contains('scene'))fit(r);else if(r.classList.contains('rfig'))fitFig(r)};
+ const g=id=>{const e=$('#'+id,r);if(!e)return st[id];return e.type==='checkbox'?e.checked:(e.type==='range'||e.type==='number')?+e.value:e.value};
+ $$('[data-seg]',r).forEach(sg=>{const on=$('button.on',sg)||$('button',sg);on.classList.add('on');st[sg.dataset.seg]=on.dataset.v;$$('button',sg).forEach(b=>b.onclick=()=>{st[sg.dataset.seg]=b.dataset.v;$$('button',sg).forEach(x=>x.classList.toggle('on',x===b));run()})});
+ $$('input,select',r).forEach(e=>{e.oninput=e.onchange=run});
+ $$('button[data-set]',r).forEach(b=>b.onclick=()=>{const o=JSON.parse(b.dataset.set);for(const k in o){const e=$('#'+k,r);if(e){if(e.type==='checkbox')e.checked=!!o[k];else e.value=o[k]}else{st[k]=String(o[k]);const sg=$(`[data-seg="${k}"]`,r);if(sg)$$('button',sg).forEach(x=>x.classList.toggle('on',x.dataset.v===String(o[k])))}}run()});
+ run()};
+const out=(r,id,h)=>{const e=$('#'+id,r);if(e)e.innerHTML=h};
+const say=h=>{readout.innerHTML=h;readout.classList.add('on')};
+const EX=()=>S.ex==='A'?0:1;
+
+const sn=t=>STEPS.findIndex(x=>x.t.startsWith(t))+1;   // 交叉引用用：sn('步驟標題開頭') → 步驟編號
+/*STEPS-BEGIN*/
+const SRC='本筆記的示範案件（標準答案三條法規、候選五條；法規名稱只是示意）';
+const N=()=>S.ex==='A'?{k:'A',name:'把標準答案給評審',s:'leak'}:{k:'B',name:'雙層、評審看不到答案',s:'blind'};
+const pc=x=>(x*100).toFixed(0)+'%',f2=x=>x.toFixed(2);
+const flow=(n,t=0)=>n.k==='A'?K.svg(760,250,K.box(20,90,150,60,'測試案件','案件＋標準答案',{c:col.a,d:t+.2,fs:12})+K.line([[170,120],[220,120]],{d:t+.4,ar:1})+K.box(220,90,150,60,'微調後的模型','法規清單＋推理',{c:col.d,d:t+.5,fs:12})+K.line([[370,120],[430,120]],{d:t+.8,ar:1})+K.box(430,80,170,80,'評審模型','看案件、模型輸出、標準答案',{c:'rgb(214,96,77)',d:t+.9,fs:12})+K.line([[95,90],[95,40],[515,40],[515,80]],{c:'rgb(214,96,77)',w:2,dash:'5 4',d:t+1.2,ar:1,lab:'標準答案也給了評審',ly:-2})+K.line([[600,120],[640,120]],{d:t+1.5,ar:1})+K.box(640,90,110,60,'一個分數','',{d:t+1.6,fs:12})+K.text(380,210,'評審看過答案 → 傾向把「像答案的」判成對的',{fs:12,c:'rgb(185,75,58)',d:t+1.9}))
+ :K.svg(760,270,K.box(20,100,140,60,'測試案件','沒看過的；含標準答案',{c:col.a,d:t+.2,fs:12})+K.line([[160,130],[200,130]],{d:t+.4,ar:1})+K.box(200,100,150,60,'微調後的模型','法規清單＋推理',{c:col.d,d:t+.5,fs:12})+
+  K.line([[350,118],[390,118],[390,60],[430,60]],{c:col.b,w:2,d:t+.8,ar:1})+K.box(430,30,190,60,'Layer A：程式比對','清單 vs 標準答案 → 精確率、召回率、F1',{c:col.b,d:t+.9,fs:12})+
+  K.line([[350,142],[390,142],[390,200],[430,200]],{c:col.c,w:2,d:t+1.1,ar:1})+K.box(430,170,190,60,'Layer B：評審模型','只看案件與推理 → 通過／不通過＋證據',{c:col.c,d:t+1.2,fs:12})+
+  K.line([[90,100],[90,60],[430,60]],{c:col.b,w:1.6,dash:'5 4',d:t+1.5,lab:'標準答案只進 Layer A',ly:-4,lx:-60})+
+  K.line([[620,60],[660,60],[660,112]],{d:t+1.8,ar:1})+K.line([[620,200],[660,200],[660,148]],{d:t+1.8,ar:1})+K.box(630,112,120,36,'統合報告','',{d:t+2,fs:12}));
+
+const STEPS=[
+{g:'一、問題',t:'全貌：用模型評模型，怎樣才不會被自己騙',io:['一個微調好的模型','想知道它到底好不好','兩種評估的流程'],f:'「答對」與「推理對」是兩件事，要用不同的方法驗',
+ get src(){return `流程依研究筆記（驗證 Fine-tuned LLM 的方法論）。圖為示意。`},
+ render(){const n=N();return `<div class="row g20 as">${flow(n)}<div class="col g10" style="width:240px">${K.stat('目前範例',n.name,{d:2.2,st:'min-width:0'})}${K.card('',n.k==='A'?'最直覺的做法：案件、模型的回覆、標準答案，一起丟給評審。':'分兩層：能列舉的結論用程式比；推理的品質交給看不到答案的評審。',{d:2.5,cls:'small'})}</div></div>`}},
+
+{g:'一、問題',t:'三個常見的錯誤做法',io:['直覺的做法','三個坑','各自為什麼失真'],f:'',
+ get src(){return `依研究筆記「三個常見錯誤做法」。`},
+ render(){return `<div class="row g12 as">${[['把標準答案先告訴評審','評審看過答案，就會把「像答案的」判成對的；分數看起來合理，卻再也抓不到「結論碰巧對、推理薄弱」。'],['用模型去評結構化的輸出','「違反哪些法規」是可以列舉的清單；用程式做集合比對就好——客觀、可重現、便宜。'],['把驗證資料寫進操作說明裡','標準答案應該放在獨立的資料檔；說明裡只寫評估準則。資料與邏輯分開才好維護。']].map((x,i)=>`<div class="a card" data-d="${.3+i*.5}" style="width:320px;padding:14px 16px;border-top:4px solid rgb(214,96,77)"><div class="small muted">錯誤 ${i+1}</div><b>${x[0]}</b><div class="small" style="margin-top:6px">${x[1]}</div></div>`).join('')}</div>`}},
+
+{g:'一、問題',t:'四種輸出，兩種流程各看得出什麼（跟著範例切換）',io:['模型的四種輸出','套用目前範例的流程','哪幾種被看錯'],f:'',
+ get src(){return `<span class="chip mute" style="font-size:11px;padding:1px 7px">示意</span> 「評審看過答案 → 傾向把像答案的判成對的」是研究筆記的主張；這張表把它畫成最極端的情況，由 core.js 產生，不是量測結果。`},
+ render(){const n=N();return `<div class="col g12">${K.tbl(n.k==='A'?[{t:'模型的輸出',w:260},{t:'評審的判定',w:170},{t:'看得出問題嗎',w:300}]:[{t:'模型的輸出',w:260},{t:'Layer A（結論）',w:150},{t:'Layer B（推理）',w:150},{t:'看得出問題嗎',w:240}],C.SAMPLES.map(s=>{const v=C.verdict(n.s,s);const chip=x=>`<span class="chip ${x==='通過'?'ok':'bad'}">${x}</span>`;return n.k==='A'?[{h:`<b>${s.t}</b>`},{h:chip(v.one)},{h:v.sees==='blind-spot'?'<span class="chip amb">看錯了</span> <span class="small">'+(s.ans?'推理的問題被蓋掉':'推理的優點被蓋掉')+'</span>':'<span class="small muted">判定與實際一致</span>'}]:[{h:`<b>${s.t}</b>`},{h:chip(v.a)},{h:chip(v.b)},{h:'<span class="small">兩個面向分開呈現</span>'}]}),{step:.3})}<div class="a small" data-d="1.8" style="color:#3e454e">${n.k==='A'?`<span class="chip amb">${C.blindSpots('leak')} / 4 種被看錯</span> 結論與推理不同調的兩種，只剩一個分數就分不出來。`:'四種輸出各有不同的組合；「結論碰巧對、推理薄弱」會被 Layer B 抓到。'}</div></div>`}},
+
+{g:'二、Layer A',t:'探索：模型講了哪幾條法規',io:['標準答案三條；模型的輸出自己勾','集合比對','精確率、召回率、F1，以及漏了哪條、多講哪條'],f:'精確率 = 講對的 ÷ 講出來的；召回率 = 講對的 ÷ 該講的；F1 是兩者的調和平均',
+ get src(){return `公式為標準定義，由 core.js 計算；${SRC}。`},
+ render(){return `<div class="grp a" data-d=".2" style="width:1040px"><span class="glab">探索：勾選＝模型的輸出包含這一條（前三條是標準答案）</span>
+  <div class="ctrl" style="flex-wrap:wrap;row-gap:6px">${C.LAWS.map((l,i)=>K.check('l'+i,l,[0,1,3].includes(i))).join('')}</div>
+  <div class="row g20 as" style="margin-top:12px"><div id="lv" class="noanim col g6" style="width:520px"></div><div class="col g10" style="width:460px"><div id="st" class="noanim row g10"></div><div class="small" id="sm" style="line-height:1.7;color:#3e454e;min-height:44px"></div></div></div></div>`},
+ init(r){X(r,g=>{const pred=C.LAWS.map((_,i)=>i).filter(i=>g('l'+i)),x=C.prf(pred);
+  out(r,'lv',C.LAWS.map((l,i)=>{const t=C.TRUTH.includes(i),p=pred.includes(i),k=t&&p?['講對了',col.b]:t&&!p?['漏掉',col.c]:!t&&p?['多講的','rgb(214,96,77)']:['—','#d9dee4'];return `<div class="row ac g10" style="padding:6px 12px;border-radius:7px;border:1.3px solid ${k[1]};background:${K.tint(k[1],.12)}"><span style="width:150px" class="small b">${l}</span><span class="small muted" style="width:90px">${t?'標準答案':'不在答案裡'}</span><span class="small">${k[0]}</span></div>`}).join(''));
+  out(r,'st',K.stat('精確率',pc(x.p),{w:130,sub:`${x.tp} ÷ ${pred.length}`})+K.stat('召回率',pc(x.r),{w:130,sub:`${x.tp} ÷ ${C.TRUTH.length}`})+K.stat('F1',f2(x.f),{w:110,cls:x.f>=.8?'ok-t':x.f<.5?'bad-t':'amb-t'}));
+  $('#sm',r).innerHTML=pred.length===0?'什麼都沒講：三個數字都是 0。':pred.length===5?'五條全講：召回率 100%，但精確率只有 60%——亂槍打鳥。':x.f===1?'完全一致。':`${x.missed.length?'漏了：'+x.missed.map(i=>C.LAWS[i]).join('、')+'。':''}${x.extra.length?'多講：'+x.extra.map(i=>C.LAWS[i]).join('、')+'。':''}比起分數，這兩份清單更能告訴你怎麼改。`;
+  say(`講對 ${x.tp}、多講 ${x.fp}、漏 ${x.fn} → 精確率 <b>${pc(x.p)}</b>、召回率 <b>${pc(x.r)}</b>、F1 <b>${f2(x.f)}</b>`)})}},
+
+{g:'二、Layer A',t:'探索：兩種平均，會差多少',io:['兩個案件：一個只有 1 條、一個有很多條','每個案件先算再平均，或全部加總再算','兩個 F1'],f:'Macro：每個案件權重相同；Micro：每一條法規權重相同',
+ get src(){return `定義依研究筆記「Macro vs Micro」；示範的兩個案件由 core.js 計算。實務上兩個都報。`},
+ render(){return `<div class="grp a" data-d=".2" style="width:1000px"><span class="glab">探索：案件一只有 1 條、模型答對；調整案件二</span>
+  <div class="ctrl">${K.slider('n2','案件二的法規數',1,20,1,10,' 條')}${K.slider('ht','其中答對',0,20,1,4,' 條')}${K.slider('ex','多講',0,10,1,2,' 條')}</div>
+  <div class="row g20 as" style="margin-top:12px"><div id="ab" class="noanim" style="width:480px"></div><div class="col g10" style="width:480px"><div id="st" class="noanim row g10"></div><div class="small" id="sm" style="line-height:1.7;color:#3e454e;min-height:44px"></div></div></div></div>`},
+ init(r){X(r,g=>{const n2=g('n2'),x=C.agg({n2,hit:Math.min(g('ht'),n2),extra:g('ex')});
+  out(r,'ab',K.bars([{l:'案件一的 F1',v:x.f1,c:'#9aa3ae',t:f2(x.f1)},{l:'案件二的 F1',v:x.f2,c:'#9aa3ae',t:f2(x.f2)},{l:'Macro',v:x.macro,c:col.a,t:f2(x.macro)},{l:'Micro',v:x.micro,c:col.c,t:f2(x.micro)}],{max:1,w:260,lw:110,vw:60,d:0}));
+  out(r,'st',K.stat('Macro',f2(x.macro),{w:130})+K.stat('Micro',f2(x.micro),{w:130})+K.stat('差距',f2(Math.abs(x.gap)),{w:120,cls:Math.abs(x.gap)>.1?'amb-t':''}));
+  $('#sm',r).innerHTML=Math.abs(x.gap)<.03?'兩個案件表現差不多時，兩種平均也差不多。':x.gap>0?'簡單的小案件把 Macro 拉高了；Micro 比較接近「每一條法規」的表現。':'大案件表現較好，Micro 比 Macro 高。';
+  say(`Macro = (${f2(x.f1)} + ${f2(x.f2)}) ÷ 2 = <b>${f2(x.macro)}</b>；Micro（全部加總後再算）= <b>${f2(x.micro)}</b>`)})}},
+
+{g:'三、Layer B',t:'評審模型的五個設計決定',io:['一個看不到答案的評審','五個設計','讓判定穩定、可查'],f:'',
+ get src(){return `依研究筆記「五個關鍵設計決定」。`},
+ render(){return `<div class="col g8" style="width:900px">${C.DESIGN.map((d,i)=>`<div class="a card row as g12" data-d="${.3+i*.3}" style="padding:10px 16px"><span style="width:26px;height:26px;border-radius:50%;background:${K.tint(col.c,.35)};display:flex;align-items:center;justify-content:center;font-weight:700;flex:none">${i+1}</span><div><b>${d[0]}</b><div class="small muted">${d[1]}</div></div></div>`).join('')}</div>`}},
+
+{g:'三、Layer B',t:'探索：評審和人一不一致',io:['20 個案件，人與評審各判一次','填四格','一致的比例，以及扣掉巧合之後剩多少'],f:'一致比例 = 兩邊判定相同的 ÷ 全部；kappa = 扣掉「光靠運氣也會一致」之後的部分',
+ get src(){return `「先讓專家評 10–20 件；一致程度低於七成就要調整評估準則」依研究筆記；kappa（Cohen's kappa）是本筆記補充的標準統計量，由 core.js 計算。`},
+ render(){return `<div class="grp a" data-d=".2" style="width:1000px"><span class="glab">探索：四格（件數）</span>
+  <div class="ctrl">${K.slider('pp','兩邊都判通過',0,30,1,12)}${K.slider('ff','兩邊都判不通過',0,30,1,4)}${K.slider('pf','評審通過、人不通過',0,30,1,2)}${K.slider('fp','評審不通過、人通過',0,30,1,2)}</div>
+  <div class="ctrl" style="margin-top:6px"><span class="small b" style="color:#4a525c">試試</span>${K.presets([['一般情況','pp=12,ff=4,pf=2,fp=2'],['幾乎全部通過','pp=18,ff=0,pf=1,fp=1'],['評審太寬鬆','pp=10,ff=2,pf=7,fp=1']])}</div>
+  <div class="row g14 as" style="margin-top:12px" id="av"></div></div>`},
+ init(r){X(r,g=>{const x=C.agree({pp:g('pp'),ff:g('ff'),pf:g('pf'),fp:g('fp')});
+  out(r,'av',K.stat('一致比例',pc(x.po),{w:150,cls:x.ok?'ok-t':'bad-t',sub:'門檻 70%'})+K.stat('kappa',f2(x.kappa),{w:130,cls:x.kappa<.4?'bad-t':x.kappa<.6?'amb-t':'ok-t'})+K.card('',x.n===0?'沒有案件。':x.trap?'<span class="chip bad">陷阱</span> 一致比例過了門檻，但 kappa 很低：幾乎所有案件都通過，兩邊就算亂判也會「一致」。要補一些不通過的案件再校準。':!x.ok?'<span class="chip bad">未達門檻</span> 評估準則可能寫得不夠清楚，或評審對這個領域理解不足。':'一致比例與 kappa 都還可以；評審的判定可以拿來放大規模，並定期抽查。',{w:620}));
+  say(`(${g('pp')} + ${g('ff')}) ÷ ${x.n} = <b>${pc(x.po)}</b>；kappa = <b>${f2(x.kappa)}</b>`)})}},
+
+{g:'四、收尾',t:'比較：兩種流程',io:['兩個範例','逐項對照','差在哪'],f:'',
+ get src(){return `依研究筆記；「看錯幾種」由 core.js 依步驟 3 的示意規則計算。`},
+ render(){return K.cmp([['標準答案給誰','評審模型','只給程式（Layer A）'],['結論對不對','評審判','程式比對：精確率、召回率、F1'],['推理好不好','和結論混在一個分數裡','評審獨立判：通過／不通過＋證據'],['四種輸出裡看錯幾種',C.blindSpots('leak')+' 種',C.blindSpots('blind')+' 種'],['可重現','評審有隨機性','Layer A 完全可重現；Layer B 跑三次取多數'],['報告','一個分數','指標，加上「常漏哪幾條、常多講哪幾條」']],{la:'A｜把標準答案給評審',lb:'B｜雙層、評審看不到答案',w1:300,w2:380})}},
+
+{g:'四、收尾',t:'全貌：三句話，與四個注意事項',io:['整份筆記','收成三句話','實作時要注意的'],f:'',
+ get src(){return `依研究筆記的結論與「實作注意事項」。`},
+ render(){return `<div class="row g14 as">${K.card('三句話','<ol style="margin:0 0 0 18px;padding:0"><li>分工要清楚：可列舉的結論用程式比，推理交給評審。</li><li>評審不能看到標準答案。</li><li>失敗案例的分析比平均分數有用。</li></ol>',{d:.3,w:400})}${K.card('四個注意事項',`<ul style="margin:0 0 0 18px;padding:0">${C.CARE.map(c=>`<li><b>${c[0]}</b>：${c[1]}</li>`).join('')}</ul>`,{d:1.2,w:560})}</div>`}},
+];
+/*STEPS-END*/
+/* ---------- 每一步的說明（抽屜與閱讀模式共用）；順序對應 STEPS ---------- */
+const NOTES=(()=>{const pc=x=>(x*100).toFixed(0)+'%',f2=x=>x.toFixed(2),p0=C.prf([0,1,3]),pa=C.prf([0,1,2,3,4]),g=C.agg({}),a0=C.agree({}),a1=C.agree({pp:18,ff:0,pf:1,fp:1});
+ return [
+{key:['情境：約一百個標了「違反哪些法規」的案件，拿去微調模型；想知道微調後到底好不好。','範例 A：把案件、模型回覆與標準答案一起交給評審模型。','範例 B：結論用程式比；推理交給看不到答案的評審。'],ask:[['為什麼不只看訓練時的損失？','它只反映對訓練資料的擬合，看不出對新案件的表現。']],mis:['「有評審模型打分數，就算有驗證」。']},
+{key:['錯誤一：把標準答案告訴評審。','錯誤二：用模型去評本來可以用程式比對的清單。','錯誤三：把驗證資料塞進操作說明。'],ask:[['哪一個錯誤最難察覺？','第一個：分數看起來很合理。']],mis:[]},
+{key:['四種輸出：結論對或錯 × 推理好或弱。',`範例 A 只有一個判定，${C.blindSpots('leak')} 種被看錯：結論與推理不同調的那兩種。`,'範例 B 兩個面向分開，四種都看得出來。','這張表是把主張畫成最極端的情況。'],ask:[['「結論碰巧對、推理薄弱」為什麼危險？','換一個案件，它就可能答錯。']],mis:[]},
+{key:['精確率：講出來的有多少是對的。召回率：該講的講到多少。',`預設（講對兩條、多講一條、漏一條）：精確率 ${pc(p0.p)}、召回率 ${pc(p0.r)}、F1 ${f2(p0.f)}。`,`邊界：五條全勾 → 召回率 ${pc(pa.r)}、精確率 ${pc(pa.p)}。全不勾 → 都是 0。`,'比分數更有用的是「漏了哪條、多講哪條」。'],ask:[['只看召回率會鼓勵什麼行為？','把所有可能的法規都講出來。']],mis:['「F1 高就好」——要看它常漏的是哪一條。']},
+{key:['Macro：每個案件先算 F1 再平均。Micro：全部案件的對與錯加總後再算。',`預設：案件一 F1 ${f2(g.f1)}、案件二 ${f2(g.f2)} → Macro ${f2(g.macro)}、Micro ${f2(g.micro)}。`,'簡單的小案件會把 Macro 拉高。','實務上兩個都報。'],ask:[['想知道「平均每個案件的表現」，看哪一個？','Macro。'],['想知道「平均每一條法規的表現」呢？','Micro。']],mis:[]},
+{key:['只用通過／不通過；一定要引用證據；明寫不要猜答案；項目三到五項；只輸出 JSON。','每一項都是為了讓判定更穩定、可以回頭查。'],ask:[['為什麼不用 1 到 5 分？','評審會大量集中在中間，分不出好壞。']],mis:[]},
+{key:[`預設：一致比例 ${pc(a0.po)}、kappa ${f2(a0.kappa)}。`,`邊界：18 件兩邊都通過、沒有任何一件兩邊都不通過 → 一致比例 ${pc(a1.po)}，kappa 卻是 ${f2(a1.kappa)}。`,'幾乎全部通過時，一致比例會虛高。','校準用的案件要包含夠多「不通過」的。'],ask:[['一致比例過了七成就可以放心嗎？','不一定；再看 kappa，或確認兩種判定的案件都有。']],mis:['「九成一致，評審很可靠」。']},
+{key:['範例 B 把結論與推理分開，並讓評審看不到答案。','結論的部分完全可重現。'],ask:[['哪一列兩邊一樣？','沒有。']],mis:[]},
+{key:['分工。','評審不看答案。','看失敗案例。'],ask:[],mis:[]}]})();
+const notesHTML=i=>{const n=NOTES[i];const w=t=>esc(t).replace(/⚠/g,'<span class="warn">⚠</span>');return `<div class="nk">重點</div><ul>${n.key.map(k=>`<li>${w(k)}</li>`).join('')}</ul>${n.ask.length?`<div class="nk">問問自己</div><ul class="qa">${n.ask.map(a=>`<li><details><summary>${esc(a[0])}</summary><div class="ans">→ ${esc(a[1])}</div></details></li>`).join('')}</ul>`:''}${n.mis.length?`<div class="nk">常見誤解</div><ul>${n.mis.map(m=>`<li>${esc(m)}</li>`).join('')}</ul>`:''}`};
+const aboutHTML=()=>`<h3>主線</h3><p>驗證微調後的模型時，「答對」是集合比對的問題，用程式算精確率、召回率與 F1；「推理對」是品質判斷，交給看不到標準答案的評審模型，並用人工校準。</p>
+<h3>範例</h3><table><tr><th>範例</th><th>內容</th><th>用途</th></tr><tr><td>A</td><td>把標準答案一起交給評審模型</td><td>對照：常見的錯誤做法</td></tr><tr><td>B</td><td>雙層：程式比對＋看不到答案的評審</td><td>主線</td></tr></table>
+<h3>本筆記 vs 真實</h3><table><tr><th>項目</th><th>本筆記</th><th>真實</th></tr><tr><td>評審看過答案的偏差（步驟 ${sn('四種輸出')}）</td><td>畫成「像答案就判對」的極端情況</td><td>是傾向，不是必然；程度要量測</td></tr><tr><td>示範案件</td><td>三條標準答案、五條候選</td><td>真實案件要先做法規名稱的正規化（別名、條與項的粒度）</td></tr><tr><td>kappa（步驟 ${sn('探索：評審和人')}）</td><td>本筆記補充</td><td>原報告只用一致比例與七成的門檻</td></tr></table>
+<h3>數值來源總覽</h3><table><tr><th>類別</th><th>步驟</th></tr><tr><td>示範設定</td><td>案件、各滑桿的預設值</td></tr><tr><td>依公式計算（core.js）</td><td>${sn('探索：模型講了')}、${sn('探索：兩種平均')}、${sn('探索：評審和人')}、${sn('比較')}</td></tr><tr><td>研究筆記</td><td>其餘各步</td></tr></table>
+<h3>來源</h3><ul><li>${esc(SRC)}</li><li>研究筆記與原始報告（本目錄的 research.md、llm_evaluation_methodology.html）。</li><li>精確率、召回率、F1、Macro／Micro 平均與 Cohen's kappa 為標準的統計定義。</li></ul><div class="small muted">整理日期：2026-12-11。</div>`;
+
+/* ---------- 框架 ---------- */
+const stage=$('#stage'),readout=$('#readout');
+function buildStepper(){const gs=[];STEPS.forEach((s,i)=>{let g=gs[gs.length-1];if(!g||g.n!==s.g){g={n:s.g,it:[]};gs.push(g)}g.it.push(i)});
+  $('#stepper').innerHTML=gs.map(g=>`<div class="sg"><span class="gl">${g.n}</span><div class="bs">${g.it.map(i=>`<button class="sb" data-i="${i}" title="${esc(STEPS[i].t)}">${i+1}</button>`).join('')}</div></div>`).join('');
+  $('#stepper').style.display='flex';$('#stepper').style.gap='18px';$$('.sb').forEach(b=>b.onclick=()=>{b.blur();go(+b.dataset.i)})}
+function fit(sc){const c=$('.content',sc),fb=$('.fitbox',sc);if(!c)return;c.style.transform='none';const cw=c.offsetWidth,ch=c.offsetHeight,cs=getComputedStyle(sc);
+  const aw=sc.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),ah=sc.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
+  const z=Math.max(.35,Math.min(1.25,aw/cw,ah/ch));c.style.transform=`scale(${z})`;fb.style.width=cw*z+'px';fb.style.height=ch*z+'px'}
+function render(dir){const st=STEPS[S.step];stops.splice(0).forEach(f=>f());readout.classList.remove('on');
+  $$('.scene',stage).forEach(o=>{$$('[id]',o).forEach(e=>e.removeAttribute('id'));o.classList.add(dir<0?'exit-right':'exit-left');setTimeout(()=>o.remove(),620*S.spd)});
+  $('#sn').textContent='步驟 '+(S.step+1)+' / '+STEPS.length;$('#st').textContent=st.t;
+  $('#iobar').innerHTML=`<div class="iob"><div class="c i"><span class="lab">輸入</span><span class="v">${st.io[0]}</span></div><div class="c f">${st.io[1]}</div><div class="c o"><span class="lab">輸出</span><span class="v">${st.io[2]}</span></div></div>`;$('#sf').innerHTML=st.f;$('#sf').style.display=st.f?'':'none';
+  $$('.sb').forEach((b,i)=>{b.classList.toggle('on',i===S.step);b.classList.toggle('done',i<S.step)});
+  
+  const sc=document.createElement('div');sc.className='scene '+(dir===0?'':dir<0?'from-left':'from-right');sc.style.setProperty('--k',dir<0?.45:1);
+  sc.innerHTML=`<div class="fitbox"><div class="content">${st.render()}<div class="src">出處：${st.src}</div></div></div>`;stage.insertBefore(sc,$('#drawer'));
+  $('#dtitle').textContent='步驟 '+(S.step+1)+'　說明';$('#dbody').innerHTML=notesHTML(S.step);
+  $$('[data-d]',sc).forEach(e=>e.style.setProperty('--d',e.dataset.d+'s'));if(st.init)st.init(sc);fit(sc);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>sc.classList.remove('from-left','from-right')));
+  S.busy=true;setTimeout(()=>S.busy=false,dir===0?0:520*S.spd)}
+function go(i){if(S.busy||i<0||i>=STEPS.length||i===S.step)return;const d=i>S.step?1:-1;S.step=i;render(d)}
+
+document.addEventListener('keydown',e=>{if(S.mode==='read')return;const t=e.target,rng=t&&t.tagName==='INPUT'&&t.type==='range';
+  if(e.key==='ArrowRight'||e.key==='PageDown'){if(rng&&e.key==='ArrowRight')return;e.preventDefault();go(S.step+1)}
+  else if(e.key==='ArrowLeft'||e.key==='PageUp'){if(rng&&e.key==='ArrowLeft')return;e.preventDefault();go(S.step-1)}
+  else if(e.key==='r'||e.key==='R'){render(0)}
+  else if((e.key===' '||e.key==='Enter')&&t&&(t.tagName==='BUTTON'))e.preventDefault()});
+document.addEventListener('click',e=>{const b=e.composedPath().find(n=>n.tagName==='BUTTON'||(n.tagName==='INPUT'&&n.type==='checkbox'));if(b&&b.blur)setTimeout(()=>b.blur(),0)});
+stage.addEventListener('mouseover',e=>{if(e.composedPath().some(n=>n.id==='drawer'))return;const el=e.composedPath().find(n=>n.dataset&&n.dataset.r);$$('.hl',stage).forEach(x=>x.classList.remove('hl'));if(el){readout.innerHTML=el.dataset.r;readout.classList.add('on');if(!(el instanceof SVGElement))el.classList.add('hl')}});
+function setEx(ex){S.ex=ex;$$('#exseg button').forEach(x=>x.classList.toggle('on',x.dataset.ex===ex));if(S.mode==='read')renderReading();else render(0)}
+$$('#exseg button').forEach(b=>b.onclick=()=>{b.blur();if(b.dataset.ex!==S.ex)setEx(b.dataset.ex)});
+const setSpd=v=>{S.spd=1/v;document.documentElement.style.setProperty('--spd',S.spd)};
+$('#tgShape').onchange=e=>document.body.classList.toggle('noshape',!e.target.checked);
+$('#tgWarn').onchange=e=>document.body.classList.toggle('nowarn',!e.target.checked);
+window.addEventListener('resize',()=>{const sc=$$('.scene',stage).pop();if(sc)fit(sc)});
+document.querySelector('header').addEventListener('mouseover',e=>{const el=e.composedPath().find(n=>n.dataset&&n.dataset.r);if(el){readout.innerHTML=el.dataset.r;readout.classList.add('on')}else readout.classList.remove('on')});
+$('#drawerBtn').onclick=()=>{document.body.classList.toggle('drawer');$('#drawerBtn').textContent=document.body.classList.contains('drawer')?'說明 ◂':'說明 ▸'};
+$('#drawerClose').onclick=()=>{document.body.classList.remove('drawer');$('#drawerBtn').textContent='說明 ▸'};
+$('#aboutBtn').onclick=()=>{$('#abody').innerHTML=aboutHTML();document.body.classList.add('about')};$('#aboutClose').onclick=()=>document.body.classList.remove('about');
+$('#about').addEventListener('click',e=>{if(e.target.id==='about')document.body.classList.remove('about')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){document.body.classList.remove('about','drawer');$('#drawerBtn').textContent='說明 ▸'}});
+function fitFig(fig){const c=$('.content',fig);c.style.transform='none';const cw=c.offsetWidth,ch=c.offsetHeight,aw=fig.clientWidth,z=Math.min(1,aw/cw);c.style.transform=`scale(${z})`;fig.style.height=ch*z+14+'px'}
+function renderReading(){const R=$('#reading');stops.splice(0).forEach(f=>f());R.innerHTML=STEPS.map((st,i)=>`<div class="rsec" id="r${i+1}"><div class="rg">${esc(st.g)}</div><h2><span class="sn" style="color:var(--acc);font-size:13px;margin-right:10px">步驟 ${i+1}</span>${esc(st.t)}</h2>
+   <div class="row ac g14" style="flex-wrap:wrap;margin-bottom:4px"><div class="iob"><div class="c i"><span class="lab">輸入</span><span class="v">${st.io[0]}</span></div><div class="c f">${st.io[1]}</div><div class="c o"><span class="lab">輸出</span><span class="v">${st.io[2]}</span></div></div>${st.f?`<span class="sf">${st.f}</span>`:''}</div>
+   <div class="rfig"><div class="content">${st.render()}<div class="src">出處：${st.src}</div></div></div><div class="notes">${notesHTML(i)}</div></div>`).join('')+`<div class="rsec" id="rabout"><h2>關於這份筆記</h2><div class="notes">${aboutHTML()}</div></div>`;
+  $$('.rsec',R).forEach((sec,i)=>{if(i<STEPS.length){const fig=$('.rfig',sec);$$('[data-d]',fig).forEach(e=>e.style.setProperty('--d','0s'));if(STEPS[i].init)STEPS[i].init(fig);fitFig(fig)}});readout.classList.remove('on')}
+function setMode(m){S.mode=m;document.body.classList.toggle('reading',m==='read');document.body.classList.remove('drawer');$('#drawerBtn').textContent='說明 ▸';$$('#modeseg button').forEach(b=>b.classList.toggle('on',b.dataset.mode===m));
+  if(m==='read'){renderReading();location.hash='reading';const sec=$('#r'+(S.step+1));if(sec){const R=$('#reading');R.scrollTop=sec.offsetTop-R.offsetTop}}else{$('#reading').innerHTML='';if(location.hash==='#reading')history.replaceState(null,'',location.pathname);render(0)}}
+$$('#modeseg button').forEach(b=>b.onclick=()=>{b.blur();if(b.dataset.mode!==S.mode)setMode(b.dataset.mode)});
+$('#reading').addEventListener('scroll',()=>{const R=$('#reading'),secs=$$('.rsec',R);let best=0;secs.forEach((sec,i)=>{if(i<STEPS.length&&sec.offsetTop-R.offsetTop<=R.scrollTop+R.clientHeight*.35)best=i});S.step=best;$$('.sb').forEach((b,i)=>{b.classList.toggle('on',i===S.step);b.classList.toggle('done',i<S.step)})});
+$('#reading').addEventListener('mouseover',e=>{const el=e.composedPath().find(n=>n.dataset&&n.dataset.r);if(el){readout.innerHTML=el.dataset.r;readout.classList.add('on')}else readout.classList.remove('on')});
+window.addEventListener('resize',()=>{if(S.mode==='read')$$('.rfig').forEach(fitFig)});
+let sp=1;
+S.mode='guide';buildStepper();$$('#exseg button')[0].classList.add('on');setSpd(sp);if(location.hash==='#reading')setMode('read');else render(0);
+window.addEventListener('hashchange',()=>{const want=location.hash==='#reading'?'read':'guide';if(want!==S.mode)setMode(want)});
+</script>
+</body>
+</html>

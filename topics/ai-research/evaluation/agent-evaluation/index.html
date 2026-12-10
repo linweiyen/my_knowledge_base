@@ -1,0 +1,188 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Agent Evaluation 方法論</title><style>body{margin:0;background:#f4f7fb;color:#172033;font-family:Segoe UI,Microsoft JhengHei,sans-serif;line-height:1.85}main{max-width:1180px;margin:30px auto;padding:32px;background:white;border-radius:18px}h1,h2{line-height:1.4}h2{margin-top:2.2em;border-bottom:1px solid #dde4ef;padding-bottom:10px}a{color:#1756b9}table{width:100%;border-collapse:collapse;font-size:.9rem;display:block;overflow-x:auto}td,th{border:1px solid #dce3ee;padding:8px 10px;text-align:left;vertical-align:top}th{background:#eef4fc;white-space:nowrap}tr td:first-child{font-weight:600}pre{overflow:auto;background:#eef3fa;padding:20px;border-radius:10px}code{background:#eef3fa;padding:1px 5px;border-radius:4px;font-size:.92em}pre code{background:none;padding:0}blockquote{margin:14px 0;padding:10px 16px;border-left:4px solid #9fb8f5;background:#f3f7ff;border-radius:0 8px 8px 0}nav{font-size:.9rem}.meta{color:#64748b;font-size:.88rem;margin:-6px 0 18px}.flt{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:14px 0 8px;font-size:.88rem}.flt .lbl{color:#64748b;margin-right:2px}.flt button{font:inherit;font-size:.82rem;padding:4px 10px;border:1px solid #cfd8e6;border-radius:999px;background:#fff;color:#334155;cursor:pointer}.flt button.on{background:#172033;color:#fff;border-color:#172033}.flt .cnt{color:#64748b;margin-left:auto}tr.sec td{background:#f6f8fc}tr.hide{display:none}@media(max-width:700px){main{margin:0;padding:20px;border-radius:0}}</style></head><body><main><nav><a href="../../../../index.html">知識庫首頁</a> · <a href="research.md">Markdown 原文</a> · <a href="agent-evaluation.html"><b>導覽頁</b></a> · <a href="agent_evaluation_methodology_report.html">原始報告</a></nav><h1>Agent Evaluation 方法論</h1><p class="meta">建立 2026-12-11・更新 2026-12-11・查證 null・狀態 draft</p>
+<blockquote>
+<p>閱讀方式：<a href="agent-evaluation.html">導覽頁：不只看最後的答案</a>（9 步，可調每一步的正確率與步數、同一題重跑的次數、測試的題數）。原始報告：<a href="agent_evaluation_methodology_report.html">agent_evaluation_methodology_report.html</a>。</p>
+</blockquote>
+<p>本檔是原始報告的文字整理。概念與公式是穩定的方法論；原報告列出的十多個參考來源（OpenAI 與 LangSmith 的評估文件、GAIA、WebArena、SWE-bench、OSWorld、τ-bench、ToolSandbox、NIST）<strong>本次沒有逐一重新查證</strong>，所以 <code>verified</code> 留空。導覽頁裡的數字都由公式計算，不依賴外部資料。</p>
+<h2>1. 一句話</h2>
+<p>評估 agent 不只是看答案對不對，而是同時看：任務有沒有完成、過程合不合理、工具有沒有用對、安不安全、穩不穩定、成本與延遲能不能接受。</p>
+<h2>2. 三層</h2>
+<table>
+<thead>
+<tr>
+<th>層</th>
+<th>要問的</th>
+<th>常見指標</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>結果層</td>
+<td>任務最後有沒有完成？資料狀態對不對？</td>
+<td>成功率、狀態比對</td>
+</tr>
+<tr>
+<td>過程層</td>
+<td>每一步合不合理？工具與參數對不對？錯從哪一步開始？</td>
+<td>步驟正確率、工具名稱與參數的正確率</td>
+</tr>
+<tr>
+<td>營運層</td>
+<td>安全、穩定、成本、速度；上線後有沒有退化？</td>
+<td>重複試驗的穩定度（Pass^k）、攻擊成功率、每次任務的成本與 p95 延遲</td>
+</tr>
+</tbody>
+</table>
+<h2>3. 和評估「只會回答的模型」的差別</h2>
+<table>
+<thead>
+<tr>
+<th>項目</th>
+<th>只會回答的模型</th>
+<th>agent</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>評估對象</td>
+<td>輸出的文字</td>
+<td>模型、工具、記憶、流程與環境互動的整體行為</td>
+</tr>
+<tr>
+<td>資料</td>
+<td>提示、答案、參考答案</td>
+<td>再加上軌跡、工具呼叫、環境狀態</td>
+</tr>
+<tr>
+<td>常見問題</td>
+<td>幻覺、格式錯、答非所問</td>
+<td>規劃錯、工具或參數錯、繞圈、越權、記憶錯、成本暴增</td>
+</tr>
+</tbody>
+</table>
+<h2>4. 為什麼單一個成功率不夠（導覽頁的三個實驗）</h2>
+<table>
+<thead>
+<tr>
+<th>現象</th>
+<th>公式</th>
+<th>例子</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>步數會連乘</td>
+<td>任務成功率 ≈ 每步正確率 ^ 步數（各步獨立的簡化）</td>
+<td>每步 95%、20 步 → 約 36%</td>
+</tr>
+<tr>
+<td>重跑會放大不穩定</td>
+<td>至少一次 = 1 − (1 − p)^k；每次都成功 = p^k</td>
+<td>單次 90%、8 次 → 每次都成功約 43%</td>
+</tr>
+<tr>
+<td>題數太少分不出高下</td>
+<td>Wilson 95% 信賴區間</td>
+<td>20 題時 80%（58%–92%）與 70%（48%–85%）的區間重疊</td>
+</tr>
+</tbody>
+</table>
+<h2>5. 九種方法</h2>
+<table>
+<thead>
+<tr>
+<th>方法</th>
+<th>適合</th>
+<th>優點</th>
+<th>缺點</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>公開基準測試</td>
+<td>比較通用能力</td>
+<td>容易比較</td>
+<td>不一定符合自己的場景</td>
+</tr>
+<tr>
+<td>單元測試</td>
+<td>單一工具或節點</td>
+<td>快、便宜、可放進 CI</td>
+<td>看不到整體</td>
+</tr>
+<tr>
+<td>整合測試</td>
+<td>多個工具或子 agent 的串接</td>
+<td>抓串接問題</td>
+<td>維護成本較高</td>
+</tr>
+<tr>
+<td>端到端任務</td>
+<td>真實任務是否完成</td>
+<td>最貼近使用者</td>
+<td>不一定知道錯在哪</td>
+</tr>
+<tr>
+<td>用模型當評審</td>
+<td>語意品質、摘要、客服回覆</td>
+<td>可放大規模</td>
+<td>評審有偏誤，要校準</td>
+</tr>
+<tr>
+<td>人工評估</td>
+<td>高風險、專業領域</td>
+<td>最對齊真實需求</td>
+<td>慢、貴</td>
+</tr>
+<tr>
+<td>沙箱模擬</td>
+<td>網頁、作業系統、資料庫操作</td>
+<td>可重現、風險可控</td>
+<td>環境建置成本高</td>
+</tr>
+<tr>
+<td>紅隊測試</td>
+<td>惡意輸入、越權</td>
+<td>提前找出最糟情況</td>
+<td>攻擊面廣</td>
+</tr>
+<tr>
+<td>追蹤紀錄分析</td>
+<td>除錯與上線監控</td>
+<td>知道怎麼壞的</td>
+<td>需要完整紀錄</td>
+</tr>
+</tbody>
+</table>
+<h2>6. 限制</h2>
+<ul>
+<li>公開基準的分數不等於在自己的場景可靠。</li>
+<li>用模型當評審需要用人工標註校準，並定期抽查。</li>
+<li>逐步評估成本高；先針對高風險節點（分流、工具選擇、最後的確認）。</li>
+<li>長任務與記憶仍然難測。</li>
+<li>安全測試要持續更新，不是上線前跑一次就結束。</li>
+</ul></main><script>(function(){
+document.querySelectorAll('table').forEach(function(t){
+  var ths=[].map.call(t.querySelectorAll('thead th'),function(x){return x.textContent.trim()});
+  var ia=ths.findIndex(function(x){return x.indexOf('優勢')>-1});
+  var necCols=[];ths.forEach(function(x,k){if(x.indexOf('必要性')>-1)necCols.push({i:k,label:x,state:{}});});
+  if(ia<0||!necCols.length)return;
+  var rows=[].slice.call(t.querySelectorAll('tbody tr'));
+  rows.forEach(function(r){var c=r.children;if(c.length&&[].slice.call(c,1).every(function(x){return !x.textContent.trim()}))r.classList.add('sec');});
+  var adv=['Run:ai','AIDMS','相當','皆無'],nec=['高','中','低'];var sa={};
+  var bar=document.createElement('div');bar.className='flt';
+  function grp(label,items,state){var l=document.createElement('span');l.className='lbl';l.textContent=label;bar.appendChild(l);
+    items.forEach(function(v){var b=document.createElement('button');b.textContent=v;b.onclick=function(){state[v]=!state[v];b.classList.toggle('on',!!state[v]);run();};bar.appendChild(b);});
+    var sp=document.createElement('span');sp.style.width='10px';bar.appendChild(sp);}
+  grp('優勢：',adv,sa);necCols.forEach(function(c){grp(c.label+'：',nec,c.state);});
+  var cnt=document.createElement('span');cnt.className='cnt';bar.appendChild(cnt);
+  function run(){var A=adv.filter(function(v){return sa[v]}),any=A.length>0,shown=0,total=0,lastSec=null,secHas=false;
+    var N=necCols.map(function(c){var sel=nec.filter(function(v){return c.state[v]});if(sel.length)any=true;return sel;});
+    rows.forEach(function(r){if(r.classList.contains('sec')){if(lastSec)lastSec.classList.toggle('hide',!secHas);lastSec=r;secHas=false;return;}
+      total++;var ta=r.children[ia].textContent;
+      var ok=!A.length||A.some(function(v){return ta.indexOf(v)>-1});
+      necCols.forEach(function(c,k){if(!ok||!N[k].length)return;var tn=(r.children[c.i]||{textContent:''}).textContent.trim();ok=N[k].some(function(v){return tn.charAt(0)===v});});
+      r.classList.toggle('hide',!ok);if(ok){shown++;secHas=true;}});
+    if(lastSec)lastSec.classList.toggle('hide',!secHas);
+    cnt.textContent=any?('顯示 '+shown+' / '+total+' 列'):(total+' 列');}
+  t.parentNode.insertBefore(bar,t);run();
+});})();</script></body></html>

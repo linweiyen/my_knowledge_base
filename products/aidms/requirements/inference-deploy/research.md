@@ -1,31 +1,33 @@
 ---
 title: AIDMS 的一鍵部署推論服務：自封裝 vLLM image 與 NIM／NIM Operator 的關係
 created: 2026-12-09
-updated: 2026-12-09
-verified: null
+updated: 2026-12-10
+verified: 2026-12-10
 status: draft
 tags: [aidms, inference, vllm, nim, nim-operator, kubernetes]
 ---
 
 # AIDMS 的一鍵部署推論服務
 
-待研究事項，2026-12-09 記錄。內容為討論中形成的判斷，未查證 NIM Operator 現行版本的 CRD 細節，也未實測；沒有作出採用決策。
+> 閱讀方式：[導覽頁：一鍵部署推論服務](inference-deploy.html)（10 步，可調模型大小、節點數與速度，比較「模型即映像」與「引擎＋共享快取」的空間、啟動時間與健康檢查等待）。
+
+待研究事項，2026-12-09 記錄；2026-12-10 對照 NVIDIA 公開文件查證 NIM 與 NIM Operator 的說明並修正第 2 節。未實測；沒有作出採用決策。
 
 ## 1. 現況
 
 AIDMS 的「一鍵部署推論服務」是：起一個我們自己封裝的 vLLM image。不是部署 NVIDIA NIM。
 
-## 2. NIM 與 NIM Operator 是什麼
+## 2. NIM 與 NIM Operator 是什麼（2026-12-10 查證）
 
-- **NIM**：NVIDIA 把推論引擎（底層為 vLLM、TensorRT-LLM 或 SGLang 其中之一）連同模型設定、API server、健康檢查、指標輸出打包成的 container image。需要 NVIDIA AI Enterprise 授權，正式環境要 NGC API key。
-- **NIM Operator**：管「怎麼在 Kubernetes 上起 NIM」的 Operator。主要 CRD：`NIMCache`（先把模型權重下載到 PVC）、`NIMService`（起 Deployment、Service、Ingress、HPA）、`NIMPipeline`（串多個服務）。3.0 起支援 NeMo 微服務、多節點 NIM、KServe，並以 DRA 管 GPU（技術預覽）。
-- **它只認 NIM image**，不會幫忙起自封裝的 vLLM image。
+- **NIM**：NVIDIA 把推論引擎連同整理過的權重、驗證過的設定、API server、健康檢查與指標打包成的 container image。現行的 NIM for LLM／VLM（2.x）文件寫明它建立在開源的 **vLLM 與 SGLang** 之上，每個映像內含其中一個引擎；較早的版本另以 TensorRT-LLM 為後端（NIM Operator 仍有 `nimbuild` 資源用來產生 TRT-LLM 引擎）。除模型專屬的 NIM 外，也有可載入自有權重的版本。需要 NVIDIA AI Enterprise 授權，拉映像與下載權重要 NGC API key。
+- **NIM Operator**（現行 3.1.x）：管「怎麼在 Kubernetes 上起 NIM」的 Operator。自訂資源：`nimcaches`（把模型下載到 PVC；PVC 可由 Operator 建立或自備）、`nimservices`（起服務，可用既有的快取或 PVC；可設副本數、自動擴縮、KServe、多節點）、`nimpipelines`（一組服務）、`nimbuild`。3.0.0 把 NIMService 的啟動檢查逾時加長到 20 分鐘，以免模型未預先快取時被重啟。3.x 支援 NeMo 微服務與以 DRA 配置 GPU。
+- **它只管 NIM 的映像**，不會幫忙起自封裝的 vLLM image。
 
 ## 3. 自封裝 vLLM 與 NIM 的比較
 
 | | NIM＋NIM Operator | 自封裝 vLLM＋AIDMS |
 |---|---|---|
-| 引擎版本與調校 | NVIDIA 選好、針對特定 GPU 預先最佳化（TRT-LLM engine profile） | 自己挑 vLLM 版本、自己調參數；彈性大，要自己測 |
+| 引擎版本與調校 | NVIDIA 選好引擎（vLLM 或 SGLang）與驗證過的設定檔 | 自己挑 vLLM 版本、自己調參數；彈性大，要自己測 |
 | 模型來源 | NGC 的 NIM 目錄，或 multi-LLM NIM 吃 HF 模型 | 任何 HF／本地模型，含客戶自訓的 |
 | 授權 | 要 NVAIE 授權 | vLLM Apache-2.0，無授權成本 |
 | 模型快取 | `NIMCache` 管 PVC | AIDMS 自己管（回到共享儲存存取的問題） |
@@ -50,6 +52,12 @@ AIDMS 的「一鍵部署推論服務」是：起一個我們自己封裝的 vLLM
 - 自封裝 vLLM image 的版本策略：跟 vLLM 上游多快、哪些 GPU（B300 的 Blackwell Ultra）要哪個最低版本。
 - 模型權重快取的放置：共享儲存上的目錄結構、多 Pod 同時讀同一份權重的效能（與 GDS／RDMA 是否有關）。
 - 若要支援 NIM image：NVAIE 授權取得方式、NGC API key 在 AIDMS 裡怎麼保管。
+
+## 來源（查詢日期 2026-12-10）
+
+- NVIDIA：[NIM for LLM and VLM 文件](https://docs.nvidia.com/nim/large-language-models)、[開源授權致謝](https://docs.nvidia.com/nim/large-language-models/2.1.5/resources/legal.html)
+- NVIDIA：[NIM Operator 3.1.4](https://docs.nvidia.com/nim-operator/3.1.4/index.html)、[Caching NIM Models](https://docs.nvidia.com/nim-operator/3.1.3/cache.html)、[3.0.0 Release Notes](https://docs.nvidia.com/nim-operator/3.0.0/release-notes.html)、[NIM Operator Deployment](https://docs.nvidia.com/nim/large-language-models/2.1.5-pb7/deployment/kubernetes-deployment/nim-operator-deployment)
+- AIDMS v2.2.3-rc.1 軟體功能規格（模型管理、LLM 工作任務、健康檢查的預設與上限）
 
 ## 相關
 

@@ -1,0 +1,195 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>B300 vs RTX PRO 6000 Blackwell：AI 與 Omniverse 選型</title><style>body{margin:0;background:#f4f7fb;color:#172033;font-family:Segoe UI,Microsoft JhengHei,sans-serif;line-height:1.85}main{max-width:1180px;margin:30px auto;padding:32px;background:white;border-radius:18px}h1,h2{line-height:1.4}h2{margin-top:2.2em;border-bottom:1px solid #dde4ef;padding-bottom:10px}a{color:#1756b9}table{width:100%;border-collapse:collapse;font-size:.9rem;display:block;overflow-x:auto}td,th{border:1px solid #dce3ee;padding:8px 10px;text-align:left;vertical-align:top}th{background:#eef4fc;white-space:nowrap}tr td:first-child{font-weight:600}pre{overflow:auto;background:#eef3fa;padding:20px;border-radius:10px}code{background:#eef3fa;padding:1px 5px;border-radius:4px;font-size:.92em}pre code{background:none;padding:0}blockquote{margin:14px 0;padding:10px 16px;border-left:4px solid #9fb8f5;background:#f3f7ff;border-radius:0 8px 8px 0}nav{font-size:.9rem}.meta{color:#64748b;font-size:.88rem;margin:-6px 0 18px}.flt{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:14px 0 8px;font-size:.88rem}.flt .lbl{color:#64748b;margin-right:2px}.flt button{font:inherit;font-size:.82rem;padding:4px 10px;border:1px solid #cfd8e6;border-radius:999px;background:#fff;color:#334155;cursor:pointer}.flt button.on{background:#172033;color:#fff;border-color:#172033}.flt .cnt{color:#64748b;margin-left:auto}tr.sec td{background:#f6f8fc}tr.hide{display:none}@media(max-width:700px){main{margin:0;padding:20px;border-radius:0}}</style></head><body><main><nav><a href="../../../index.html">知識庫首頁</a> · <a href="research.md">Markdown 原文</a> · <a href="b300-vs-rtx-pro-6000.html"><b>導覽頁</b></a> · <a href="pro6000_vs_b300.html">原始報告</a></nav><h1>B300 vs RTX PRO 6000 Blackwell：AI 與 Omniverse 選型</h1><p class="meta">建立 2026-12-11・更新 2026-12-11・查證 2026-12-11・狀態 draft</p>
+<blockquote>
+<p>閱讀方式：<a href="b300-vs-rtx-pro-6000.html">導覽頁：貴三倍，要快多少才划算</a>（9 步，可調 B300 的速度倍數看誰划算、調模型大小看放不放得下、選工作看建議）。原始報告（2026-09）：<a href="pro6000_vs_b300.html">pro6000_vs_b300.html</a>。</p>
+</blockquote>
+<p>本檔是原始報告的文字整理，並於 2026-12-11 重新核對規格。比較的是兩台都是 8 張 GPU 的整機。</p>
+<h2>1. 價格（報價）</h2>
+<table>
+<thead>
+<tr>
+<th>項目</th>
+<th>B300 × 8</th>
+<th>RTX PRO 6000 Blackwell Server Edition × 8</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>整機報價（2026-09）</td>
+<td>US$650,000</td>
+<td>US$220,000</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Pro 6000 少花 US$430,000（省 66.2%）；B300 是 Pro 6000 的 2.95 倍價格。</li>
+<li>打平門檻：Pro 6000 的有效吞吐量只要達到 B300 的 33.85%（＝220 ÷ 650），每一塊錢買到的吞吐量就相同。反過來說，B300 要快過 2.95 倍才划算。</li>
+<li>報價會隨時間、配置與通路變動；三個數字都要跟著重算。</li>
+</ul>
+<h2>2. 規格（2026-12-11 核對）</h2>
+<table>
+<thead>
+<tr>
+<th>項目</th>
+<th>B300 × 8</th>
+<th>RTX PRO 6000 × 8</th>
+<th>核對結果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>平台</td>
+<td>Blackwell Ultra，HGX（SXM）</td>
+<td>Blackwell，PCIe</td>
+<td>一致</td>
+</tr>
+<tr>
+<td>GPU 記憶體</td>
+<td>每張 288 GB HBM3e；合計 2304 GB（約 2.3 TB）</td>
+<td>每張 96 GB GDDR7（ECC）；合計 768 GB</td>
+<td>一致。原報告寫「約 2.16–2.30 TB」，Supermicro 的 HGX B300 規格為每張 288 GB、每台 2.3 TB；採購仍以報價上的確切料號為準</td>
+</tr>
+<tr>
+<td>記憶體頻寬</td>
+<td>—</td>
+<td>每張 1597 GB/s；8 張合計約 12.8 TB/s</td>
+<td>Pro 6000 一致。⚠ 原報告的「B300 8 卡合計約 64 TB/s」本次沒有找到可核對的出處</td>
+</tr>
+<tr>
+<td>GPU 互連</td>
+<td>NVLink 5，1.8 TB/s，經 NVSwitch</td>
+<td>沒有 NVLink，靠 PCIe Gen 5</td>
+<td>一致</td>
+</tr>
+<tr>
+<td>光線追蹤核心</td>
+<td>沒有</td>
+<td>每張 188 個（第四代）</td>
+<td>一致</td>
+</tr>
+<tr>
+<td>MIG</td>
+<td>每張最多 7 個實例</td>
+<td>每張最多 4 個，各 24 GB</td>
+<td>一致</td>
+</tr>
+<tr>
+<td>功耗</td>
+<td>每張約 1100 W</td>
+<td>每張 400–600 W</td>
+<td>一致</td>
+</tr>
+</tbody>
+</table>
+<h2>3. 速度（⚠ 未能重新核對）</h2>
+<p>原報告引用一組公開的 vLLM 測試（同一個視覺語言模型 Cosmos3-Nano，輸出 token／秒）：</p>
+<table>
+<thead>
+<tr>
+<th>同時請求數</th>
+<th>Pro 6000</th>
+<th>B300</th>
+<th>B300 約快</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>71</td>
+<td>203</td>
+<td>2.86 倍</td>
+</tr>
+<tr>
+<td>64</td>
+<td>685</td>
+<td>2,396</td>
+<td>3.50 倍</td>
+</tr>
+<tr>
+<td>256</td>
+<td>622</td>
+<td>2,792</td>
+<td>4.49 倍</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>倍數由表中數字相除得到（原報告寫 2.85 與 4.48，是無條件捨去）。</li>
+<li>本次沒有找到這組數字的原始出處，無法重新核對；而且是單一模型、未揭露與兩台 8 卡整機相同的配置，<strong>只能當方向參考</strong>。</li>
+<li>對照打平倍數 2.95：1 個同時請求時 Pro 6000 略划算；64 個以上時 B300 划算。同一組測試，負載不同結論就不同。</li>
+</ul>
+<h2>4. 依工作選</h2>
+<table>
+<thead>
+<tr>
+<th>工作</th>
+<th>建議</th>
+<th>原因</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>從零訓練大型語言模型</td>
+<td>B300</td>
+<td>需要大量記憶體與高速 GPU 互連</td>
+</tr>
+<tr>
+<td>大型模型全參數訓練或大幅微調</td>
+<td>B300</td>
+<td>權重之外還有梯度與最佳化器狀態</td>
+</tr>
+<tr>
+<td>7B–32B 的 LoRA／QLoRA 微調</td>
+<td>Pro 6000</td>
+<td>單卡 96 GB 已有實用空間；8 張卡可分給不同實驗</td>
+</tr>
+<tr>
+<td>RAG、企業問答、文件摘要、Embedding</td>
+<td>Pro 6000</td>
+<td>多數工作可拆成獨立服務，不太需要跨卡</td>
+</tr>
+<tr>
+<td>高併發的大型模型服務</td>
+<td>B300</td>
+<td>模型愈大、同時使用者愈多，記憶體與互連的優勢愈明顯</td>
+</tr>
+<tr>
+<td>Omniverse／Isaac Sim／工廠 3D 模擬</td>
+<td>Pro 6000</td>
+<td>有光線追蹤核心；B300 沒有</td>
+</tr>
+</tbody>
+</table>
+<p>以上是方向性的判斷，不是量測結果。導入前應以客戶指定的模型、文件長度、精度與同時請求數實測。</p>
+<h2>來源（查詢日期 2026-12-11）</h2>
+<ul>
+<li><a href="https://www.nvidia.com/en-in/data-center/rtx-pro-6000-blackwell-server-edition/">NVIDIA RTX PRO 6000 Blackwell Server Edition</a></li>
+<li><a href="https://blogs.nvidia.com/blog/rtx-pro-6000-blackwell-server-edition">NVIDIA 部落格：RTX PRO 6000 Blackwell Server Edition</a></li>
+<li><a href="https://www.supermicro.com/en/products/system/datasheet/sys-822gs-nb3rt">Supermicro SYS-822GS-NB3RT（HGX B300 8-GPU）</a></li>
+<li><a href="https://docs.nvidia.com/datacenter/tesla/mig-user-guide/latest/supported-gpus.html">NVIDIA MIG User Guide：Supported GPUs</a></li>
+<li>整機報價：2026-09 取得的報價</li>
+</ul></main><script>(function(){
+document.querySelectorAll('table').forEach(function(t){
+  var ths=[].map.call(t.querySelectorAll('thead th'),function(x){return x.textContent.trim()});
+  var ia=ths.findIndex(function(x){return x.indexOf('優勢')>-1});
+  var necCols=[];ths.forEach(function(x,k){if(x.indexOf('必要性')>-1)necCols.push({i:k,label:x,state:{}});});
+  if(ia<0||!necCols.length)return;
+  var rows=[].slice.call(t.querySelectorAll('tbody tr'));
+  rows.forEach(function(r){var c=r.children;if(c.length&&[].slice.call(c,1).every(function(x){return !x.textContent.trim()}))r.classList.add('sec');});
+  var adv=['Run:ai','AIDMS','相當','皆無'],nec=['高','中','低'];var sa={};
+  var bar=document.createElement('div');bar.className='flt';
+  function grp(label,items,state){var l=document.createElement('span');l.className='lbl';l.textContent=label;bar.appendChild(l);
+    items.forEach(function(v){var b=document.createElement('button');b.textContent=v;b.onclick=function(){state[v]=!state[v];b.classList.toggle('on',!!state[v]);run();};bar.appendChild(b);});
+    var sp=document.createElement('span');sp.style.width='10px';bar.appendChild(sp);}
+  grp('優勢：',adv,sa);necCols.forEach(function(c){grp(c.label+'：',nec,c.state);});
+  var cnt=document.createElement('span');cnt.className='cnt';bar.appendChild(cnt);
+  function run(){var A=adv.filter(function(v){return sa[v]}),any=A.length>0,shown=0,total=0,lastSec=null,secHas=false;
+    var N=necCols.map(function(c){var sel=nec.filter(function(v){return c.state[v]});if(sel.length)any=true;return sel;});
+    rows.forEach(function(r){if(r.classList.contains('sec')){if(lastSec)lastSec.classList.toggle('hide',!secHas);lastSec=r;secHas=false;return;}
+      total++;var ta=r.children[ia].textContent;
+      var ok=!A.length||A.some(function(v){return ta.indexOf(v)>-1});
+      necCols.forEach(function(c,k){if(!ok||!N[k].length)return;var tn=(r.children[c.i]||{textContent:''}).textContent.trim();ok=N[k].some(function(v){return tn.charAt(0)===v});});
+      r.classList.toggle('hide',!ok);if(ok){shown++;secHas=true;}});
+    if(lastSec)lastSec.classList.toggle('hide',!secHas);
+    cnt.textContent=any?('顯示 '+shown+' / '+total+' 列'):(total+' 列');}
+  t.parentNode.insertBefore(bar,t);run();
+});})();</script></body></html>

@@ -1,13 +1,15 @@
 ---
 title: AIDMS 推論路由器：功能與操作流程
 created: 2026-09-10
-updated: 2026-09-10
-verified: null
+updated: 2026-12-10
+verified: 2026-12-10
 status: draft
 tags: [aidms, inference-router, llm-d, autoscaling]
 ---
 
 # AIDMS 推論路由器設計
+
+> 閱讀方式：[導覽頁：固定網址後面的多個工作](inference-router.html)（10 步，可切換分配方式、弄壞工作、調流量看擴縮與配額限制）。
 
 在 Project 下新增「推論路由器」Tab。使用者可以建立路由器，加入既有 LLM Job，或批次建立新的 LLM Job，並在此設定自動擴縮。每個路由器提供固定的推論 endpoint，由 llm-d 協助分配請求。
 
@@ -135,6 +137,14 @@ Job 暫時不可用時停止派送；恢復可用後重新納入。全部 Job �
 
 > 本文為功能設計草案，依使用者描述的 AIDMS 現況整理；尚未核對現有 API 或完成 llm-d 整合測試。
 
-參考：[AIDMS API 文件（尚未成功讀取）](https://10.1.2.1:20443/api/v1/docs) · [llm-d 官方架構](https://llm-d.ai/docs/architecture) · [llm-d 服務發現文件](https://llm-d.ai/docs/architecture/core/inferencepool)。官方連結沿用先前討論資料，本次未重新查證。
+參考：AIDMS API 文件（內部，尚未成功讀取） · [llm-d 官方架構](https://llm-d.ai/docs/architecture) · [llm-d 服務發現文件](https://llm-d.ai/docs/architecture/core/inferencepool)。
+
+## 08｜2026-12-10 重新核對 llm-d 的說法
+
+- llm-d 的路由由三個零件組成：InferencePool（以標籤圈出後端模型伺服器的 Kubernetes 資源）、Proxy（符合 Gateway API Inference Extension 的第七層代理，經 ext-proc 詢問選擇器）、Endpoint Picker（依即時指標、KV 快取親和性與政策替模型伺服器評分並選擇；亦稱 inference scheduler）。與本設計「由 llm-d 協助分配請求」的假設一致。
+- llm-d 另有自己的擴縮元件（Workload Variant Autoscaler）；本設計第 06 節是由 AIDMS 依專案資源增減工作，兩者是否並用、由誰主導，屬於第 07 節「同步與擴縮如何沿用現有資源分配流程」的待確認範圍。
+- 本設計仍是草案：尚未核對 AIDMS 現有 API，也未完成整合測試。
+
+來源：[llm-d Architecture](https://llm-d.ai/docs/architecture)、[Red Hat：Distributed Inference with llm-d core components](https://docs.redhat.com/en/documentation/red_hat_ai_inference/3.4/html/distributed_inference_with_llm-d/llmd-core-components_distributed-inference-with-llmd)、[Google Cloud：GKE Inference Gateway powered by llm-d](https://docs.cloud.google.com/kubernetes-engine/docs/concepts/about-gke-inference-gateway)。
 
 相關研究：[AIDMS 演進與 Inference Engineering](../inference-engineering/aidms-evolution-inference.html)。

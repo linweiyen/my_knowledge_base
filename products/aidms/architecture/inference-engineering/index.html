@@ -1,0 +1,191 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AIDMS 的演進與推論工程定位</title><style>body{margin:0;background:#f4f7fb;color:#172033;font-family:Segoe UI,Microsoft JhengHei,sans-serif;line-height:1.85}main{max-width:1180px;margin:30px auto;padding:32px;background:white;border-radius:18px}h1,h2{line-height:1.4}h2{margin-top:2.2em;border-bottom:1px solid #dde4ef;padding-bottom:10px}a{color:#1756b9}table{width:100%;border-collapse:collapse;font-size:.9rem;display:block;overflow-x:auto}td,th{border:1px solid #dce3ee;padding:8px 10px;text-align:left;vertical-align:top}th{background:#eef4fc;white-space:nowrap}tr td:first-child{font-weight:600}pre{overflow:auto;background:#eef3fa;padding:20px;border-radius:10px}code{background:#eef3fa;padding:1px 5px;border-radius:4px;font-size:.92em}pre code{background:none;padding:0}blockquote{margin:14px 0;padding:10px 16px;border-left:4px solid #9fb8f5;background:#f3f7ff;border-radius:0 8px 8px 0}nav{font-size:.9rem}.meta{color:#64748b;font-size:.88rem;margin:-6px 0 18px}.flt{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:14px 0 8px;font-size:.88rem}.flt .lbl{color:#64748b;margin-right:2px}.flt button{font:inherit;font-size:.82rem;padding:4px 10px;border:1px solid #cfd8e6;border-radius:999px;background:#fff;color:#334155;cursor:pointer}.flt button.on{background:#172033;color:#fff;border-color:#172033}.flt .cnt{color:#64748b;margin-left:auto}tr.sec td{background:#f6f8fc}tr.hide{display:none}@media(max-width:700px){main{margin:0;padding:20px;border-radius:0}}</style></head><body><main><nav><a href="../../../../index.html">知識庫首頁</a> · <a href="research.md">Markdown 原文</a> · <a href="inference-engineering.html"><b>導覽頁</b></a> · <a href="aidms-evolution-inference.html">原始報告</a></nav><h1>AIDMS 的演進與推論工程定位</h1><p class="meta">建立 2026-09-08・更新 2026-12-10・查證 2026-12-10・狀態 draft</p>
+<blockquote>
+<p>閱讀方式：<a href="inference-engineering.html">導覽頁：推論請求的路徑</a>（9 步，可調輸入長度、輸出長度與同時請求數，看等待時間怎麼變）。原始報告（投影片形式）：<a href="aidms-evolution-inference.html">aidms-evolution-inference.html</a>。</p>
+</blockquote>
+<p>本檔是原始報告的文字整理，並於 2026-12-10 重新核對其中引用的公開資料。產品歷史與現況依產品方說明；API 依 2026-09-08 的文件核對，屬文件核對、非實機驗收。</p>
+<h2>1. 產品演進</h2>
+<table>
+<thead>
+<tr>
+<th>面向</th>
+<th>AIDMS 1.0</th>
+<th>AIDMS 2.0</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>執行基礎</td>
+<td>單機 Docker</td>
+<td>Kubernetes，多節點管理</td>
+</tr>
+<tr>
+<td>工作類型</td>
+<td>CV 訓練、Instance job</td>
+<td>Instance、Train、LLM job</td>
+</tr>
+<tr>
+<td>資源配置</td>
+<td>以單機環境為中心</td>
+<td>以 Project 分配資源，Job 指定節點</td>
+</tr>
+<tr>
+<td>Project 與使用者</td>
+<td>可加入使用者並設定角色</td>
+<td>可加入使用者並設定角色</td>
+</tr>
+<tr>
+<td>LLM 推論</td>
+<td>後來確認可以跑</td>
+<td>支援 vLLM；規劃整合 llm-d</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>多節點「管理」是已確認的方向；單一模型跨節點「運算」未確認。建立 LLM job 的請求要求指定節點，不能據此宣稱具備跨節點的平行運算。</li>
+<li>更完整的版本對照見 <a href="../../version-comparison/index.html">AIDMS 1.0 與 2.0 功能比較</a>。</li>
+</ul>
+<h2>2. 推論請求的五種分工</h2>
+<table>
+<thead>
+<tr>
+<th>步驟</th>
+<th>負責元件</th>
+<th>工作</th>
+<th>與 AIDMS 的關係</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Client</td>
+<td>應用程式／Agent Harness</td>
+<td>組合提示、歷史與參數，呼叫模型 API</td>
+<td>不在 AIDMS 規劃內</td>
+</tr>
+<tr>
+<td>Gateway</td>
+<td>API Gateway／反向代理</td>
+<td>驗證、限流、統一入口</td>
+<td>不在 AIDMS 規劃內</td>
+</tr>
+<tr>
+<td>Router</td>
+<td>模型路由元件</td>
+<td>選模型與 worker，跨 worker 分流</td>
+<td>規劃整合 llm-d</td>
+</tr>
+<tr>
+<td>Worker</td>
+<td>vLLM</td>
+<td>載入模型、讀輸入、逐字輸出、快取與併批</td>
+<td>AIDMS 管生命週期</td>
+</tr>
+<tr>
+<td>Output</td>
+<td>vLLM 產生、Client 接收</td>
+<td>串流回應</td>
+<td>同上</td>
+</tr>
+</tbody>
+</table>
+<p>五項是功能分工，不必部署五套軟體；只有單一模型服務時不一定需要獨立的路由。</p>
+<h2>3. 控制面與請求路徑</h2>
+<ul>
+<li>AIDMS 是管理控制面：Project 資源配置、使用者指派、節點管理、LLM job 生命週期。</li>
+<li>模型請求走另一條路（應用 → 入口／分流 → vLLM）；AIDMS 不必是每個請求的必經之站。</li>
+<li>目前沒有租戶（Tenant）模型；有專案角色，但不能宣稱完整的多租戶隔離。</li>
+</ul>
+<h2>4. 指標分四層</h2>
+<table>
+<thead>
+<tr>
+<th>層級</th>
+<th>代表指標</th>
+<th>回答的問題</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>使用者等待</td>
+<td>TTFT、ITL／TPOT、整體延遲</td>
+<td>多久看到第一個字？後面順不順？</td>
+</tr>
+<tr>
+<td>推論服務</td>
+<td>每秒 token 數、排隊、KV 快取、goodput</td>
+<td>在延遲目標內能服務多少請求？</td>
+</tr>
+<tr>
+<td>基礎設施</td>
+<td>GPU 使用率、記憶體、節點與工作狀態</td>
+<td>資源夠不夠？工作健不健康？</td>
+</tr>
+<tr>
+<td>Agent 任務</td>
+<td>成功率、工具錯誤、總時間、總成本</td>
+<td>任務有沒有正確完成？</td>
+</tr>
+</tbody>
+</table>
+<p>AIDMS 有基礎設施層的監控入口（Grafana、Netdata 代理）；這不能直接證明已提供 TTFT、TPOT 或 SLO 儀表板。</p>
+<h2>5. 2026-12-10 重新核對</h2>
+<table>
+<thead>
+<tr>
+<th>項目</th>
+<th>結果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>TTFT、整體延遲、ITL／TPOT 的定義</td>
+<td>與 NVIDIA NIM 的效能量測文件一致：TTFT 為送出到收到第一個 token；整體延遲＝TTFT＋產生時間；ITL 亦稱 TPOT。不同工具的算法略有差異，比較前要先對齊定義。</td>
+</tr>
+<tr>
+<td>llm-d 的路由</td>
+<td>由 InferencePool、Proxy、Endpoint Picker 組成；Endpoint Picker 依即時指標與快取親和性選擇模型伺服器。與原報告「llm-d 提供模型感知的跨 worker 分流」一致。</td>
+</tr>
+<tr>
+<td>AIDMS 的 API 與功能</td>
+<td>本次沒有重新讀取 API 文件；沿用 2026-09-08 的核對結果。</td>
+</tr>
+</tbody>
+</table>
+<h2>6. 待確認</h2>
+<ul>
+<li>單一模型跨節點運算。</li>
+<li>原生的多副本與自動擴縮（設計草案見 <a href="../inference-router/index.html">推論路由器</a>）。</li>
+<li>推論服務層的指標儀表板。</li>
+<li>llm-d 的整合範圍。</li>
+</ul>
+<h2>來源（查詢日期 2026-12-10）</h2>
+<ul>
+<li><a href="https://docs.nvidia.com/nim/benchmarking/llm/metrics">NVIDIA NIM LLMs Benchmarking：Metrics</a></li>
+<li><a href="https://llm-d.ai/docs/architecture">llm-d：Architecture</a></li>
+<li><a href="https://docs.vllm.ai/">vLLM 文件</a></li>
+<li>產品方說明與 AIDMS API Reference（2026-09-08）</li>
+</ul></main><script>(function(){
+document.querySelectorAll('table').forEach(function(t){
+  var ths=[].map.call(t.querySelectorAll('thead th'),function(x){return x.textContent.trim()});
+  var ia=ths.findIndex(function(x){return x.indexOf('優勢')>-1});
+  var necCols=[];ths.forEach(function(x,k){if(x.indexOf('必要性')>-1)necCols.push({i:k,label:x,state:{}});});
+  if(ia<0||!necCols.length)return;
+  var rows=[].slice.call(t.querySelectorAll('tbody tr'));
+  rows.forEach(function(r){var c=r.children;if(c.length&&[].slice.call(c,1).every(function(x){return !x.textContent.trim()}))r.classList.add('sec');});
+  var adv=['Run:ai','AIDMS','相當','皆無'],nec=['高','中','低'];var sa={};
+  var bar=document.createElement('div');bar.className='flt';
+  function grp(label,items,state){var l=document.createElement('span');l.className='lbl';l.textContent=label;bar.appendChild(l);
+    items.forEach(function(v){var b=document.createElement('button');b.textContent=v;b.onclick=function(){state[v]=!state[v];b.classList.toggle('on',!!state[v]);run();};bar.appendChild(b);});
+    var sp=document.createElement('span');sp.style.width='10px';bar.appendChild(sp);}
+  grp('優勢：',adv,sa);necCols.forEach(function(c){grp(c.label+'：',nec,c.state);});
+  var cnt=document.createElement('span');cnt.className='cnt';bar.appendChild(cnt);
+  function run(){var A=adv.filter(function(v){return sa[v]}),any=A.length>0,shown=0,total=0,lastSec=null,secHas=false;
+    var N=necCols.map(function(c){var sel=nec.filter(function(v){return c.state[v]});if(sel.length)any=true;return sel;});
+    rows.forEach(function(r){if(r.classList.contains('sec')){if(lastSec)lastSec.classList.toggle('hide',!secHas);lastSec=r;secHas=false;return;}
+      total++;var ta=r.children[ia].textContent;
+      var ok=!A.length||A.some(function(v){return ta.indexOf(v)>-1});
+      necCols.forEach(function(c,k){if(!ok||!N[k].length)return;var tn=(r.children[c.i]||{textContent:''}).textContent.trim();ok=N[k].some(function(v){return tn.charAt(0)===v});});
+      r.classList.toggle('hide',!ok);if(ok){shown++;secHas=true;}});
+    if(lastSec)lastSec.classList.toggle('hide',!secHas);
+    cnt.textContent=any?('顯示 '+shown+' / '+total+' 列'):(total+' 列');}
+  t.parentNode.insertBefore(bar,t);run();
+});})();</script></body></html>
